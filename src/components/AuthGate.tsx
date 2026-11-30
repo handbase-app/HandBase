@@ -4,7 +4,10 @@ import { clearRole, isPlayerRole, myPlayerId, refreshRole, useRole } from '../ro
 import { claimDevice, keptSessionText, supabase, syncNow } from '../sync'
 import { TRIAL, TRIAL_LABEL } from '../db'
 import { useAppBrand } from '../appBrand'
-import { BRAND_FONT } from './Brand'
+import { isDefaultAppBrand } from '../appBrandCore'
+import { useSportConfig } from '../installation'
+import { SPORT_WORDS } from '../sportWordmark'
+import { BRAND_FONT, NextarLogo } from './Brand'
 import { useMe } from './ui'
 import { AccountWindows, LoginAccounts } from './TestAccounts'
 import { ConfirmHost } from './Confirm'
@@ -248,16 +251,25 @@ function ClaimCode() {
 }
 
 /**
- * Écran de connexion : logo de l'appli (Nextar par défaut, ou celui réglé ; dernière valeur connue sur l'appareil, la
- * configuration n'étant lisible qu'une fois connecté). Logo complet : il porte le nom ; sinon pictogramme + nom écrit.
+ * Écran de connexion : logo de l'appli. Nextar : l'écusson, le mot « Nextar » et le sport dessous, comme l'écran
+ * d'ouverture (sport de la construction ou dernier connu sur l'appareil, la configuration n'étant lisible qu'une fois
+ * connecté). Autre identité réglée : son logo complet (il porte le nom) ; sinon pictogramme + nom écrit.
  */
 function Shell({ children }: { children: ReactNode }) {
-  const { name, logo, mark } = useAppBrand()
+  const { name, logo, mark, brand } = useAppBrand()
+  const { sport } = useSportConfig()
+  const nextar = isDefaultAppBrand(brand)
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-6">
       <div className="text-center">
-        <img src={logo} alt={name} className="mx-auto h-44 w-44 object-contain" />
-        {logo === mark && <div className="mt-1.5 text-lg font-extrabold tracking-[-0.01em]" style={{ fontFamily: BRAND_FONT }}>
+        {nextar ? (
+          <div role="img" aria-label={name} className="flex justify-center text-fg">
+            <NextarLogo sport={SPORT_WORDS[sport]} />
+          </div>
+        ) : (
+          <img src={logo} alt={name} className="mx-auto h-44 w-44 object-contain" />
+        )}
+        {!nextar && logo === mark && <div className="mt-1.5 text-lg font-extrabold tracking-[-0.01em]" style={{ fontFamily: BRAND_FONT }}>
             {name}
           </div>}
         {TRIAL && <div className="mx-auto mt-2 w-fit rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold tracking-wider text-black">{TRIAL_LABEL}</div>}

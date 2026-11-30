@@ -25,7 +25,8 @@ const filesOf = (dir: string) => (readdirSync(dir, { recursive: true }) as strin
 
 /**
  * Dossier public de la construction. public/ porte les fichiers du handball (sport par défaut) ; public-sport/<sport>/ ceux
- * qui changent pour un autre sport (icônes de l'appli : tools/icones-sport.py), aux MÊMES chemins. Pour ce sport, Vite sert
+ * qui changent pour un autre sport, aux MÊMES chemins (aucun depuis le 30/11/2026 : l'écusson Nextar, icônes et favicons,
+ * est le même pour tous les sports ; dossier absent = public/ tel quel). Pour ce sport, Vite sert
  * et copie un dossier fusionné (node_modules/.cache/public-sport/<sport>) : public/, puis ses fichiers par-dessus. Manifeste,
  * index.html, service worker (empreintes de la mise en cache) et notifications (public/push-sw.js : icon-192.png) gardent
  * leurs chemins et voient les fichiers du sport. Fichiers réécrits seulement s'ils changent (serveurs lancés en parallèle).
@@ -98,8 +99,8 @@ function veilleSw(env: Record<string, string>, mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  // VITE_SPORT=volley : installation de volley par défaut (src/sportConfig.ts) ; ici, les icônes et le nom de l'appli
-  // installée, l'écran d'ouverture et la description.
+  // VITE_SPORT=volley : installation de volley par défaut (src/sportConfig.ts) ; ici, le nom de l'appli installée, l'écran
+  // d'ouverture et la description.
   const sport = (process.env.VITE_SPORT || loadEnv(mode, process.cwd(), 'VITE_').VITE_SPORT || '').trim().toLowerCase().replace(/[\s_-]+/g, '')
   const sportWord = sport === 'volley' || sport === 'volleyball' ? 'volley' : 'handball'
   // VITE_APP_NAME : nom de l'appli installée (sous l'icône, écran de démarrage, titre de l'onglet), figé à la construction.
@@ -173,9 +174,10 @@ export default defineConfig(({ mode }) => {
           display: 'standalone',
           start_url: './',
           scope: './',
-          // Chrome Android exige des icônes PNG 192 et 512 pour installer l'app. Icônes du sport (tools/icones-sport.py) : le
-          // logo Nextar (public/brand/nextar.svg) et le nom du sport dessous ; « maskable » : plein cadre bleu nuit, dessin
-          // dans la zone sûre (cercle de 80 %). Handball : public/ ; autre sport : public-sport/<sport>/ (sportPublicDir).
+          // Chrome Android exige des icônes PNG 192 et 512 pour installer l'app. L'écusson Nextar (30/11/2026,
+          // tools/icones-sport.py), le même pour tous les sports ; « maskable » : plein cadre bleu nuit, écusson dans la zone
+          // sûre (cercle de 80 %). Mêmes noms de fichiers qu'avant : les applis installées gardent leurs adresses d'icônes et
+          // Chrome (Android, ordinateur) remplace l'image à sa vérification du manifeste.
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

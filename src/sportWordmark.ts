@@ -1,6 +1,6 @@
 // Généré par tools/icones-sport.py (ne pas modifier à la main) : nom de chaque sport en tracés (Noto Sans Bold),
 // aux coordonnées du mot « Nextar » (viewBox de index.html et de NextarWordmark : « 50 60 870 215 »), placé comme
-// sur l'icône de l'appli. Sert à l'écran d'ouverture (index.html, vite.config.ts).
+// sur l'ancienne icône. Sert à l'écran d'ouverture (index.html, vite.config.ts) et à la connexion (NextarLogo).
 
 export interface SportWord {
   /** Texte écrit (capitales). */

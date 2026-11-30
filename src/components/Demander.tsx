@@ -836,15 +836,15 @@ export function useKeyboardInset(on: boolean) {
  *  - Téléphone, appui long (dictée disponible) : on parle tout de suite, relâcher envoie la phrase.
  *  - Pastille micro au bout de la capsule (dictée disponible seulement) : un toucher (ou un clic) lance la même dictée,
  *    un second toucher l'envoie ; pendant l'enregistrement, la capsule pulse en rouge et la pastille montre un carré.
- *  - `rail` (téléphone couché, plus d'en-tête : src/App.tsx) : en haut du menu de gauche, le pictogramme de l'appli (le X et
- *    l'étoile filante, l'étoile tourne pendant une demande) ; même toucher, même appui long ; la fenêtre s'ouvre à droite
+ *  - `rail` (téléphone couché, plus d'en-tête : src/App.tsx) : en haut du menu de gauche, l'écusson de l'appli (l'étoile
+ *    filante du X tourne pendant une demande) ; même toucher, même appui long ; la fenêtre s'ouvre à droite
  *    du menu, sur le fond voilé et flouté du téléphone.
  */
 export function AskButton({ rail = false, bar = false }: { rail?: boolean; bar?: boolean } = {}) {
   const brand = useAppBrand()
   const nextar = brand.name.toLowerCase() === DEFAULT_APP_NAME.toLowerCase()
   // Nom du sport de l'installation (« Handball », « Volley ») : dit aux lecteurs d'écran après « Nextar » (plus écrit dans
-  // la capsule ; il reste sous le logo de l'icône, tools/icones-sport.py).
+  // la capsule ; il reste sous le mot « Nextar » de l'écran d'ouverture et de la connexion).
   const { sportName } = useSportConfig()
   const nav = useNavigate()
   const loc = useLocation()
@@ -1075,7 +1075,7 @@ export function AskButton({ rail = false, bar = false }: { rail?: boolean; bar?:
   if (rail)
     return (
       <>
-        {/* Téléphone couché : le pictogramme de l'appli en haut du menu de gauche (même toucher, même appui long). */}
+        {/* Téléphone couché : l'écusson de l'appli en haut du menu de gauche (même toucher, même appui long). */}
         <button
           type="button"
           data-noswipe
@@ -1124,8 +1124,13 @@ export function AskButton({ rail = false, bar = false }: { rail?: boolean; bar?:
           style={{ fontFamily: BRAND_FONT }}
           {...press}
         >
+          {/* Écusson Nextar (30/11) puis le mot : le logo horizontal (public/brand/nextar.svg), l'étoile du mot tourne pendant
+              une demande. */}
           {nextar ? (
-            <NextarWordmark className="h-[26px]" spin={sending || !!flight} />
+            <>
+              <NextarPictogram className="h-[30px] w-[26px]" />
+              <NextarWordmark className="h-[26px]" spin={sending || !!flight} />
+            </>
           ) : (
             <>
               <span className={`ask-star flex ${sending || flight ? 'wait-spin' : ''}`} aria-hidden>
@@ -1190,7 +1195,7 @@ export function AskButton({ rail = false, bar = false }: { rail?: boolean; bar?:
           {...press}
         >
           {/* Le logo Nextar (le X en étoile filante), seul : le sport n'est plus écrit (choix de Geoffroy, 25/10 ; il reste sur
-              l'icône, l'écran d'ouverture et la connexion, et dans le nom accessible « Nextar Handball. Demander : … »). Une
+              l'écran d'ouverture et la connexion, et dans le nom accessible « Nextar Handball. Demander : … »). Une
               autre appli (nom réglé par l'administrateur) : étoile + son nom. */}
           {nextar ? (
             <NextarWordmark className="h-[23px]" spin={sending || !!flight} />
