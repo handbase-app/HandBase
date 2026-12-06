@@ -14,6 +14,7 @@
  * moyenne (jamais celle des autres). Données de santé de mineurs : fermé par défaut à l'échelle de l'installation (hb_config
  * « wellness » : { actif }), ouvert seulement en mode essai (données fictives) ; jamais envoyé à une IA.
  */
+import type { PictoId, PictoSet } from './wellnessPictos'
 
 // ---------- Constantes ----------
 
@@ -73,16 +74,18 @@ export function scaleWord(v: number | undefined | null): { emoji: string; word: 
 export interface LevelWord {
   emoji: string
   word: string
+  /** Picto maison (direction A, 06/12) affiché à la place de l'émoji (src/components/WellnessPicto.tsx). */
+  icon?: PictoId
 }
 /** Tranche d'une note de 1 à 10 : 0 (1-2), 1 (3-4), 2 (5-6), 3 (7-8), 4 (9-10) ; hors échelle : -1. */
 export const levelBand = (v: number | undefined | null): number => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 10 ? Math.floor((v - 1) / 2) : -1)
-const lw = (rows: readonly (readonly [string, string])[]): readonly LevelWord[] => rows.map(([emoji, word]) => ({ emoji, word }))
+const lw = (set: PictoSet, rows: readonly (readonly [string, string])[]): readonly LevelWord[] => rows.map(([emoji, word], i) => ({ emoji, word, icon: `${set}-${i}` as PictoId }))
 
 /** Les 4 notes du matin, en jauge : petite question fun au-dessus, mot et émoji par tranche (1-2, 3-4, 5-6, 7-8, 9-10). */
 export const LEVEL_WORDS: Record<WellnessKey, { question: string; levels: readonly LevelWord[] }> = {
   energie: {
     question: 'Ta batterie ce matin ?',
-    levels: lw([
+    levels: lw('energie', [
       ['🪫', 'À recharger'],
       ['🔋', 'En charge'],
       ['🔋', 'Batterie OK'],
@@ -92,7 +95,7 @@ export const LEVEL_WORDS: Record<WellnessKey, { question: string; levels: readon
   },
   fraicheur: {
     question: 'Tes jambes, elles disent quoi ?',
-    levels: lw([
+    levels: lw('fraicheur', [
       ['🦵', 'Jambes à reposer'],
       ['🦵', 'Ça tourne doucement'],
       ['🦵', 'Jambes OK'],
@@ -102,7 +105,7 @@ export const LEVEL_WORDS: Record<WellnessKey, { question: string; levels: readon
   },
   humeur: {
     question: 'Ton mood du jour ?',
-    levels: lw([
+    levels: lw('humeur', [
       ['😐', 'Mood tranquille'],
       ['🙂', 'Ça va'],
       ['😄', 'Good vibes'],
@@ -112,7 +115,7 @@ export const LEVEL_WORDS: Record<WellnessKey, { question: string; levels: readon
   },
   sommeil: {
     question: 'Ta nuit, c’était comment ?',
-    levels: lw([
+    levels: lw('sommeil', [
       ['🌙', 'Nuit courte'],
       ['🌙', 'Nuit moyenne'],
       ['😴', 'Bonne nuit'],
@@ -122,7 +125,7 @@ export const LEVEL_WORDS: Record<WellnessKey, { question: string; levels: readon
   },
 }
 /** Jauge pas encore touchée : le mot invite. */
-export const LEVEL_INVITE: LevelWord = { emoji: '👆', word: 'Touche ta jauge' }
+export const LEVEL_INVITE: LevelWord = { emoji: '👆', word: 'Touche ta jauge', icon: 'invite-0' }
 
 /** Mot et émoji d'une note du matin (null : pas de note, ou hors échelle). */
 export function levelWord(key: WellnessKey, v: number | undefined | null): LevelWord | null {
@@ -132,7 +135,7 @@ export function levelWord(key: WellnessKey, v: number | undefined | null): Level
 
 /** « Ma séance » en jauge : la question, puis le mot de l'intensité ressentie (RPE) par tranche. */
 export const RPE_QUESTION = 'Ta séance, ça a chauffé comment ?'
-export const RPE_LEVELS: readonly LevelWord[] = lw([
+export const RPE_LEVELS: readonly LevelWord[] = lw('rpe', [
   ['🛋️', 'Chill'],
   ['🚶', 'Tranquille'],
   ['🏃', 'Ça chauffe'],
