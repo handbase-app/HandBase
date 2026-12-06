@@ -188,17 +188,17 @@ html { scrollbar-gutter: stable; }
 .niv-ligue { --niv: var(--niv-ligue); }
 .niv-comite { --niv: var(--niv-comite); }
 
-/* Place prise par la navigation : en bas (capsule d'onglets de 52 px posée à 10 px du bord) ou à gauche (colonne). Les
+/* Place prise par la navigation (charte de la suite, 06/12) : en bas (barre de 74 px, rond « Demander » qui dépasse) ou à gauche (menu de 92 px). Les
    barres d'action collées en bas des formulaires s'accrochent juste au-dessus (bottom: var(--nav-b)). */
 :root {
-  --nav-b: calc(62px + env(safe-area-inset-bottom));
+  --nav-b: calc(74px + env(safe-area-inset-bottom));
   --nav-l: 0px;
 }
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --nav-b: env(safe-area-inset-bottom); --nav-l: calc(56px + env(safe-area-inset-left)); }
 }
 @media (min-width: 1024px) and (min-height: 521px) {
-  :root { --nav-b: 0px; --nav-l: 13rem; }
+  :root { --nav-b: 0px; --nav-l: 92px; }
 }
 /* Écran de notation sur téléphone tenu droit : menu du bas caché (App.tsx, data-nonav) ; la barre « Enregistrer » descend
    tout en bas et garde la marge du bord du téléphone (barre de gestes). */

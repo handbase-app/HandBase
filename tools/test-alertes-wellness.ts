@@ -288,8 +288,9 @@ ok('cœur de l’en-tête : staff seulement, un seul calcul partagé, page /aler
   const page = readFileSync(new URL('../src/pages/WellnessAlerts.tsx', import.meta.url), 'utf8')
   // « Mes suivis » ne montre plus la carte, ni pleine ni vide.
   assert.doesNotMatch(follows, /WellnessAlerts|alertes-wellness/)
-  // En-tête : le cœur entre le micro (AskButton) et « Mes suivis », titre et nom lisibles, vers la page.
-  const row = app.slice(app.indexOf('<AskButton bar />'), app.indexOf('<ProfileButton />', app.indexOf('<AskButton bar />')))
+  // En-tête : le cœur entre le nom de l'appli (AppTitle ; depuis la charte de la suite du 06/12/2026, « Demander » est le
+  // rond de la barre du bas, plus dans l'en-tête) et « Mes suivis », titre et nom lisibles, vers la page.
+  const row = app.slice(app.indexOf('<AppTitle '), app.indexOf('<ProfileButton />', app.indexOf('<AppTitle ')))
   assert.ok(row.indexOf('<WellnessHeart') > 0 && row.indexOf('<WellnessHeart') < row.indexOf('<FollowStar'), 'cœur avant « Mes suivis »')
   assert.match(app, /title="Alertes wellness"/)
   assert.match(app, /aria-label=\{n \? `Alertes wellness \(\$\{n\}\)` : 'Alertes wellness'\}/)

@@ -839,8 +839,12 @@ export function useKeyboardInset(on: boolean) {
  *  - `rail` (téléphone couché, plus d'en-tête : src/App.tsx) : en haut du menu de gauche, l'écusson de l'appli (l'étoile
  *    filante du X tourne pendant une demande) ; même toucher, même appui long ; la fenêtre s'ouvre à droite
  *    du menu, sur le fond voilé et flouté du téléphone.
+ *  - `round` (charte de la suite, 06/12/2026) : le gros bouton rond de la marque, étoile du logo, « Demander » écrit dessous ;
+ *    au milieu de la barre du bas (téléphone) ou en haut du menu de gauche (ordinateur, `side`). Même toucher (fenêtre
+ *    « Demander », micro prêt dedans), même appui long (dictée). Téléphone : la fenêtre s'ouvre en haut de l'écran, sous
+ *    l'en-tête (le clavier monte du bas) ; ordinateur : à droite du bouton.
  */
-export function AskButton({ rail = false, bar = false }: { rail?: boolean; bar?: boolean } = {}) {
+export function AskButton({ rail = false, bar = false, round = false, side = false }: { rail?: boolean; bar?: boolean; round?: boolean; side?: boolean } = {}) {
   const brand = useAppBrand()
   const nextar = brand.name.toLowerCase() === DEFAULT_APP_NAME.toLowerCase()
   // Nom du sport de l'installation (« Handball », « Volley ») : dit aux lecteurs d'écran après « Nextar » (plus écrit dans
@@ -865,18 +869,23 @@ export function AskButton({ rail = false, bar = false }: { rail?: boolean; bar?:
     const b = (cap.current ?? btn.current)?.getBoundingClientRect()
     if (!b) return null
     // Téléphone couché : à droite du menu de gauche, en haut de l'écran (le bouton est en haut du menu).
-    if (rail) {
-      const left = Math.round(b.right + 8)
+    if (rail || (round && side)) {
+      const left = Math.round(b.right + (round ? 14 : 8))
       return { left, top: Math.max(8, Math.round(b.top)), width: Math.min(520, window.innerWidth - left - 12) }
     }
     const width = Math.min(520, window.innerWidth - 16)
+    // Rond de la barre du bas (téléphone) : en haut de l'écran, juste sous l'en-tête.
+    if (round) {
+      const hdr = document.querySelector('header')?.getBoundingClientRect().bottom ?? 56
+      return { left: 8, top: Math.round(Math.max(8, hdr) + 8), width }
+    }
     // Centrée sous la bulle (au milieu de l'en-tête), sans sortir de l'écran.
     return { left: Math.round(Math.max(8, Math.min(b.left + b.width / 2 - width / 2, window.innerWidth - width - 8))), top: Math.round(b.bottom + 8), width }
   }
 
   const openPalette = () => {
     if (open) return input.current?.focus()
-    const ph = isPhone() || rail
+    const ph = (isPhone() || rail) && !(round && side)
     // Rendu tout de suite, pour donner le focus dans le même geste (le clavier du téléphone s'ouvre).
     flushSync(() => {
       setPhone(ph)
@@ -1099,6 +1108,42 @@ export function AskButton({ rail = false, bar = false }: { rail?: boolean; bar?:
         </button>
         {palette}
       </>
+    )
+
+  if (round)
+    return (
+      <div className={`flex flex-col items-center ${side ? 'gap-1' : 'gap-0.5'}`}>
+        {/* Gros bouton rond de la marque (charte de la suite) : l'étoile du logo ; rouge qui pulse pendant la dictée. */}
+        <button
+          type="button"
+          data-noswipe
+          aria-label={label}
+          aria-busy={sending || !!flight || undefined}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-keyshortcuts="/"
+          ref={btn}
+          title={`Demander à ${brand.name} (touche /) ; appui long : dicter`}
+          className={`relative flex shrink-0 touch-none items-center justify-center rounded-full transition select-none [-webkit-touch-callout:none] active:scale-95 ${
+            side ? 'h-[52px] w-[52px]' : 'h-[60px] w-[60px] border-4 border-bg'
+          } ${rec ? 'animate-pulse bg-red-600 text-white' : 'bg-marque text-sur-marque shadow-[0_6px_16px_color-mix(in_srgb,var(--marque)_38%,transparent)] hover:brightness-110'} ${open ? 'ring-2 ring-marque-forte ring-offset-2 ring-offset-bg' : ''}`}
+          {...press}
+        >
+          {sending ? (
+            <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-current border-t-transparent" aria-hidden />
+          ) : rec ? (
+            <span className="h-4 w-4 rounded-[3px] bg-current" aria-hidden />
+          ) : (
+            <span className={`flex ${flight ? 'wait-spin' : ''}`} aria-hidden>
+              <NextarStar className={side ? 'h-6 w-6' : 'h-[27px] w-[27px]'} />
+            </span>
+          )}
+        </button>
+        <span aria-hidden className={`font-bold whitespace-nowrap text-marque-forte ${side ? 'text-[11px]' : 'text-[11px] leading-tight'}`}>
+          {rec ? 'J’écoute…' : 'Demander'}
+        </span>
+        {palette}
+      </div>
     )
 
   // Pastille micro au bout de la capsule : seulement si la dictée est disponible (mêmes conditions que l'appui long et le

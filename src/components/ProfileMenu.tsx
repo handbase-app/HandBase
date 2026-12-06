@@ -133,9 +133,9 @@ export function ProfileButton({ rail = false, extra = [], badge = 0 }: { rail?: 
           setAnchor(rail ? { x: r.right + 10, y: r.top, top: r.bottom } : { x: r.right, y: r.bottom, top: r.top, alignRight: true })
         }}
         // .sync-badge : clignote une fois si l'on entre avant la fin de la synchro (src/splashScreen.ts, index.css).
-        className="sync-badge relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-panel-2 text-[11px] font-extrabold tracking-wide text-fg hover:border-accent"
+        className="sync-badge relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-marque-douce text-[13px] font-bold text-marque-forte hover:brightness-95"
       >
-        {name ? <span aria-hidden>{initials(name)}</span> : <Icon name="user" className="h-4 w-4 text-muted" />}
+        {name ? <span aria-hidden>{initials(name)}</span> : <Icon name="user" className="h-4 w-4" />}
         <span className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-bg ${sync.dot}`} aria-hidden />
         {badge > 0 && (
           <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-accent px-1 text-center text-[9px] leading-4 font-bold text-white" aria-hidden>

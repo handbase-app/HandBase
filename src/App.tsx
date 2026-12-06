@@ -1,5 +1,5 @@
 import { applyUpdate, useUpdateReady } from './pwa'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { pushSupport, setIconBadge, syncSubscription } from './push'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, type NavLinkProps } from 'react-router-dom'
 import { canLeave, ConfirmHost } from './components/Confirm'
@@ -19,13 +19,23 @@ import Feed from './pages/Feed'
 import { useAlertCount } from './alerts'
 import { warmCoverage } from './coverageCache'
 import { useFollowNewsCount } from './follows'
-import { Icon, ICONS } from './components/ui'
+import { Icon } from './components/ui'
 import { ProfileButton } from './components/ProfileMenu'
 import { AccountBanner, AccountWindows } from './components/TestAccounts'
 import { onTestAccount } from './comptes'
 import { can, useRole } from './roles'
 import { useThemeVersion } from './theme'
-import { appName } from './appBrand'
+import { appName, useAppBrand } from './appBrand'
+import { DEFAULT_APP_NAME } from './appBrandCore'
+import { AppMark, NextarPictogram, NextarStar } from './components/Brand'
+import { ItemMenu, type MenuAnchor, type MenuItem } from './components/ItemMenu'
+import { TalkDialog } from './components/PlayerJournal'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db'
+import { myPlayerId } from './roles'
+import { useSportProfile } from './installation'
+import { meTabOf, withMeTab, type MeTab } from './tabQuery'
+import { readMeTab, writeMeTab } from './meTab'
 import { SyncProgressBar } from './components/SyncProgress'
 import { BackTracker, useBack } from './backNav'
 import { useShowBackArrow } from './backArrowPref'
@@ -91,9 +101,9 @@ const Expressions = lazy(() => import('./pages/Expressions'))
 const WellnessAlertsPage = lazy(() => import('./pages/WellnessAlerts'))
 
 /**
- * Raccourci de l'en-tête (à gauche, en face de la bulle de profil) : pictogramme et nom (« Mes suivis ») dès que la place
- * le permet (sm), pictogramme seul sur téléphone ; le nombre de nouveautés en pastille, collée
- * au nom ou posée sur le pictogramme. `compact` (menu de gauche, téléphone couché) : pictogramme seul, toujours.
+ * Raccourci de l'en-tête (à droite, avant la bulle de profil) : pictogramme dans un rond de 38 px (charte de la suite,
+ * 06/12), le nombre de nouveautés en pastille de la marque posée sur le rond ; le nom en info-bulle et pour les lecteurs
+ * d'écran. `compact` (menu de gauche, téléphone couché) : pictogramme seul.
  */
 function HeaderShortcut({ to, icon, label, n, aria, compact }: { to: string; icon: 'star' | 'target'; label: string; n: number; aria: string; compact?: boolean }) {
   const count = n > 99 ? '99+' : String(n)
@@ -101,22 +111,16 @@ function HeaderShortcut({ to, icon, label, n, aria, compact }: { to: string; ico
     return (
       <GuardedLink to={to} aria-label={aria} title={label} className="relative inline-flex shrink-0 items-center rounded-full text-muted hover:text-fg">
         <Icon name={icon} className="h-6 w-6" />
-        {n > 0 && <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-accent px-1 text-center text-[9px] leading-4 font-bold text-white">{count}</span>}
+        {n > 0 && <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-marque px-1 text-center text-[9px] leading-4 font-bold text-sur-marque">{count}</span>}
       </GuardedLink>
     )
   return (
-    <GuardedLink
-      to={to}
-      aria-label={aria}
-      className="relative inline-flex shrink-0 items-center gap-1.5 rounded-full text-muted hover:text-fg sm:border sm:border-line sm:px-3 sm:py-1.5 sm:hover:border-accent"
-    >
-      <Icon name={icon} className="h-5 w-5 sm:h-4 sm:w-4" />
-      <span className="hidden text-xs font-bold whitespace-nowrap sm:inline">{label}</span>
+    <GuardedLink to={to} aria-label={aria} title={label} className="relative flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-panel-2 text-fg hover:brightness-95">
+      <Icon name={icon} className="h-[19px] w-[19px]" />
       {n > 0 && (
-        <>
-          <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-accent px-1 text-center text-[9px] leading-4 font-bold text-white sm:hidden">{count}</span>
-          <span className="hidden min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-bold text-white sm:inline">{count}</span>
-        </>
+        <span aria-hidden className="absolute -top-[3px] -right-[3px] grid h-[17px] min-w-[17px] place-items-center rounded-[9px] bg-marque px-1 text-[10.5px] font-bold text-sur-marque">
+          {count}
+        </span>
       )}
     </GuardedLink>
   )
@@ -167,9 +171,9 @@ function WellnessHeart({ n, compact }: { n: number | null; compact?: boolean }) 
       aria-label={n ? `Alertes wellness (${n})` : 'Alertes wellness'}
       title="Alertes wellness"
       data-testid="coeur-alertes-wellness"
-      className={`relative flex shrink-0 items-center justify-center rounded-full ${compact ? 'h-11 w-11' : 'h-9 w-9'} ${n ? 'text-red-400 hover:text-red-300' : 'text-muted hover:text-fg'}`}
+      className={`relative flex shrink-0 items-center justify-center rounded-full ${compact ? 'h-11 w-11' : 'h-[38px] w-[38px] bg-panel-2'} ${n ? 'text-red-400 hover:text-red-300' : compact ? 'text-muted hover:text-fg' : 'text-fg hover:brightness-95'}`}
     >
-      <Icon name="heartAlert" className={compact ? 'h-6 w-6' : 'h-6 w-6 side:h-5 side:w-5'} />
+      <Icon name="heartAlert" className={compact ? 'h-6 w-6' : 'h-5 w-5'} />
       {n > 0 && (
         <span aria-hidden className="absolute top-0 right-0 min-w-4 rounded-full bg-red-500 px-1 text-center text-[9px] leading-4 font-bold text-white">
           {n > 99 ? '99+' : n}
@@ -187,20 +191,200 @@ const FollowStar = ({ n, compact }: { n: number; compact?: boolean }) => <Header
  * bulle de profil de l'en-tête (src/components/ProfileMenu.tsx). Bilan : comptes qui voient le bilan de détection
  * (can.viewCoverage), actif sur /bilan et ses sous-pages.
  */
-const NAV = [
-  { to: '/', label: 'Accueil', icon: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z' },
-  { to: '/joueurs', label: 'Joueurs', icon: 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 4-6 8-6s8 2 8 6' },
-  { to: '/evenements', label: 'Événements', icon: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4' },
-  { to: '/groupes', label: 'Groupes', icon: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6M3 20c0-3 3-5 6-5s6 2 6 5M17 15c2.5 0 4 1.7 4 5' },
-  { to: '/bilan', label: 'Bilan', icon: ICONS.map },
+type NavItem = { to: string; label: string; icon: string; tab?: MeTab }
+
+/** Pictogrammes de la charte de la suite (maquette 01, trait de 1,8 px). */
+const PICTO = {
+  accueil: 'M4 11l8-7 8 7v9H4zM10 20v-5h4v5',
+  joueurs: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c0-4 4-6 8-6s8 2 8 6',
+  cal: 'M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4',
+  groupes: 'M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M14.5 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6 0',
+  bilan: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
+  coeur: 'M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z',
+  chrono: 'M4.5 13.5a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0M12 13.5V10M10 3h4M18.2 7.3l1.3-1.3',
+  ballon: 'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M12 7.5l3.4 2.5-1.3 4H9.9l-1.3-4zM12 3.5v4M15.4 10l4-1.3M14.1 14l2.4 3.6M9.9 14l-2.4 3.6M8.6 10l-4-1.3',
+  livre: 'M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a1 1 0 0 0 1 1h13v-3',
+  lampe: 'M3 14.5c3.5 0 4.5-3 9-3 3 0 5.5 1.5 9 0-1 3.8-4.5 5.5-9 5.5H7zM12 11.5V9M10 9h4M9 20h6',
+}
+
+/**
+ * Onglets du staff (charte de la suite, 06/12/2026). Téléphone tenu droit : barre du bas à 5 places, Accueil, Joueurs, le
+ * gros rond « Demander » au milieu, Événements, Groupes ; le Bilan devient une tuile de l'accueil. Ordinateur : menu de
+ * gauche, le rond « Demander » en haut puis les cinq onglets (Bilan compris). Téléphone couché : colonne d'icônes, comme
+ * avant. Réglages et Confidentialité sont dans le menu de la bulle de profil (src/components/ProfileMenu.tsx). Bilan :
+ * comptes qui voient le bilan de détection (can.viewCoverage), actif sur /bilan et ses sous-pages.
+ */
+const NAV: NavItem[] = [
+  { to: '/', label: 'Accueil', icon: PICTO.accueil },
+  { to: '/joueurs', label: 'Joueurs', icon: PICTO.joueurs },
+  { to: '/evenements', label: 'Événements', icon: PICTO.cal },
+  { to: '/groupes', label: 'Groupes', icon: PICTO.groupes },
+  { to: '/bilan', label: 'Bilan', icon: PICTO.bilan },
 ]
 
-/** Compte joueur (espace joueur, supabase/051) : sa page et des réglages réduits (apparence, déconnexion), rien d'autre. */
-const NAV_PLAYER = [
-  { to: '/moi', label: 'Ma page', icon: NAV[1].icon },
-  // Icône des Réglages (plus dans NAV : ils sont dans la bulle de profil pour le staff).
-  { to: '/parametres', label: 'Réglages', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 1-2-1V4h-4v3l-2 1-2-1-2 4 2 1v0l-2 1 2 4 2-1 2 1v3h4v-3l2-1 2 1 2-4z' },
+/**
+ * Compte joueur (espace joueur, supabase/051) : les onglets de sa page (src/pages/Me.tsx, ?onglet=…). Barre du bas :
+ * Aujourd'hui, Mes tests, le rond « Demander » (Mon cahier, Ma lampe, « J'ai besoin d'en parler »), Mes matchs, Moi ;
+ * ordinateur et téléphone couché : les six onglets. Réglages : bulle de profil.
+ */
+const NAV_PLAYER: NavItem[] = [
+  { to: '/moi', tab: 'aujourdhui', label: 'Aujourd’hui', icon: PICTO.coeur },
+  { to: '/moi', tab: 'tests', label: 'Mes tests', icon: PICTO.chrono },
+  { to: '/moi', tab: 'matchs', label: 'Mes matchs', icon: PICTO.ballon },
+  { to: '/moi', tab: 'moi', label: 'Moi', icon: PICTO.joueurs },
+  { to: '/moi', tab: 'cahier', label: 'Mon cahier', icon: PICTO.livre },
+  { to: '/moi', tab: 'lampe', label: 'Ma lampe', icon: PICTO.lampe },
 ]
+
+/** Pictogramme d'un onglet. */
+const NavPicto = ({ d, className = 'h-[21px] w-[21px]' }: { d: string; className?: string }) => (
+  <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+    <path d={d} />
+  </svg>
+)
+
+/**
+ * Nom de l'appli dans l'en-tête (charte de la suite, 06/12) : l'écusson mère de Nextar et « Nextar » en gros (Barlow
+ * Condensed), sans deuxième ligne. Un toucher ramène à l'accueil (compte joueur : à sa page). Autre appli (nom réglé par
+ * l'administrateur) : son pictogramme et son nom.
+ */
+function AppTitle({ home }: { home: string }) {
+  const brand = useAppBrand()
+  const nextar = brand.name.toLowerCase() === DEFAULT_APP_NAME.toLowerCase()
+  return (
+    <GuardedLink to={home} aria-label={`${brand.name} : accueil`} className="flex min-w-0 shrink items-center gap-2.5 rounded-lg active:opacity-70">
+      {nextar ? <NextarPictogram className="h-9 w-[30px]" /> : <AppMark className="h-8 w-8" />}
+      <span className="truncate font-cond text-[27px] leading-none font-extrabold tracking-[0.2px] text-fg">{brand.name}</span>
+    </GuardedLink>
+  )
+}
+
+/**
+ * Rond « Demander » du compte joueur : une bulle accrochée au rond (fond flouté) avec ce qui n'a pas d'onglet dans la barre
+ * du bas (Mon cahier, Ma lampe) et « J'ai besoin d'en parler ».
+ */
+function PlayerRound({ side, goTab }: { side: boolean; goTab: (t: MeTab, push?: boolean) => void }) {
+  const [anchor, setAnchor] = useState<MenuAnchor | null>(null)
+  const [talk, setTalk] = useState(false)
+  const pid = myPlayerId()
+  const sex = useLiveQuery(async () => (pid ? (await db.players.get(pid))?.sex : undefined), [pid])
+  const items: MenuItem[] = [
+    { label: 'J’ai besoin d’en parler', icon: 'heartAlert', onSelect: () => setTalk(true) },
+    { label: 'Mon cahier', icon: 'book', separated: true, onSelect: () => goTab('cahier', true) },
+    { label: 'Ma lampe', icon: 'lamp', onSelect: () => goTab('lampe', true) },
+  ]
+  return (
+    <div className={`flex flex-col items-center ${side ? 'gap-1' : 'gap-0.5'}`}>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        aria-label="Demander : mon cahier, ma lampe, j’ai besoin d’en parler"
+        onClick={(e) => {
+          if (anchor) return setAnchor(null)
+          const r = e.currentTarget.getBoundingClientRect()
+          setAnchor(side ? { x: r.right + 12, y: r.top, top: r.bottom } : { x: r.left + r.width / 2 - 120, y: r.top - 8, top: r.top - 8 })
+        }}
+        className={`flex shrink-0 items-center justify-center rounded-full bg-marque text-sur-marque shadow-[0_6px_16px_color-mix(in_srgb,var(--marque)_38%,transparent)] transition hover:brightness-110 active:scale-95 ${side ? 'h-[52px] w-[52px]' : 'h-[60px] w-[60px] border-4 border-bg'}`}
+      >
+        <NextarStar className={side ? 'h-6 w-6' : 'h-[27px] w-[27px]'} />
+      </button>
+      <span aria-hidden className="text-[11px] leading-tight font-bold whitespace-nowrap text-marque-forte">
+        Demander
+      </span>
+      {anchor && <ItemMenu anchor={anchor} title="Demander" items={items} onClose={() => setAnchor(null)} />}
+      {talk && <TalkDialog sex={sex} onClose={() => setTalk(false)} />}
+    </div>
+  )
+}
+
+/**
+ * Menu principal. `portrait` : barre du bas à 5 places (rond « Demander » au milieu) ; `side` : menu de gauche de 92 px
+ * (rond en haut, pictogramme au-dessus du nom, onglet ouvert sur la marque douce) ; sinon (téléphone couché) : colonne
+ * d'icônes. `items` : les onglets (dans l'ordre de la barre), `active` : l'onglet ouvert.
+ */
+function MainNav({
+  mode,
+  items,
+  active,
+  onGo,
+  round,
+  hidden,
+  badge,
+  top,
+  bottom,
+}: {
+  mode: 'portrait' | 'side' | 'rail'
+  items: NavItem[]
+  active: (n: NavItem) => boolean
+  onGo: (n: NavItem) => void
+  round: ReactNode
+  hidden: boolean
+  badge: (n: NavItem) => number
+  top?: ReactNode
+  bottom?: ReactNode
+}) {
+  const link = (n: NavItem) => {
+    const on = active(n)
+    const b = badge(n)
+    const href = n.tab ? `${n.to}?onglet=${n.tab}` : n.to
+    return (
+      <a
+        key={href}
+        href={href}
+        aria-current={on ? 'page' : undefined}
+        title={n.label}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+          e.preventDefault()
+          onGo(n)
+        }}
+        className={
+          mode === 'portrait'
+            ? `relative flex w-[68px] min-w-0 flex-col items-center gap-[3px] text-center text-[11.5px] leading-[1.1] font-semibold ${on ? 'text-marque-forte' : 'text-muted'}`
+            : mode === 'side'
+              ? `relative flex w-[76px] flex-col items-center gap-1 rounded-[14px] py-2 text-center text-[11.5px] leading-tight font-semibold transition ${on ? 'bg-marque-douce text-marque-forte' : 'text-muted hover:bg-panel-2 hover:text-fg'}`
+              : `relative flex items-center justify-center py-2 ${on ? 'text-marque-forte' : 'text-muted'}`
+        }
+      >
+        <span className="relative">
+          <NavPicto d={n.icon} className={mode === 'rail' ? 'h-6 w-6' : 'h-[21px] w-[21px]'} />
+          {b > 0 && <span className="absolute -top-1.5 -right-2.5 rounded-full bg-amber-400 px-1 text-[9px] leading-tight font-bold text-black">{b}</span>}
+        </span>
+        <span className={mode === 'rail' ? 'sr-only' : 'max-w-full truncate'}>{n.label}</span>
+      </a>
+    )
+  }
+  if (mode === 'portrait') {
+    const half = Math.ceil(items.length / 2)
+    return (
+      <nav aria-label="Menu principal" hidden={hidden} className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex h-[74px] max-w-2xl items-center justify-around px-1.5 pb-2">
+          {items.slice(0, half).map(link)}
+          <div className="-mt-[30px] flex w-[68px] justify-center">{round}</div>
+          {items.slice(half).map(link)}
+        </div>
+      </nav>
+    )
+  }
+  if (mode === 'side')
+    return (
+      <nav
+        aria-label="Menu principal"
+        className="no-print fixed top-[var(--hdr)] bottom-0 left-0 z-20 flex w-[var(--nav-l)] flex-col items-center gap-1.5 overflow-y-auto border-r border-line bg-panel pt-4 pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="mb-2.5">{round}</div>
+        {items.map(link)}
+      </nav>
+    )
+  return (
+    <nav aria-label="Menu principal" className="no-print fixed top-0 bottom-0 left-0 z-20 flex w-[var(--nav-l)] flex-col border-r border-line bg-bg/95 pl-[env(safe-area-inset-left)]">
+      <div className="flex shrink-0 flex-col items-center pt-2">{top}</div>
+      <div className="flex min-h-0 w-full flex-1 flex-col items-stretch justify-center gap-0.5">{items.map(link)}</div>
+      {bottom}
+    </nav>
+  )
+}
 
 /** Téléphone couché trop bas pour l'étoile et la cible dans le menu de gauche : elles passent dans le menu de la bulle de profil. */
 const RAIL_SHORT = '(orientation: landscape) and (max-height: 379px)'
@@ -362,8 +546,30 @@ export default function App() {
           ...(toValidate ? [{ label: `À valider · ${toValidate}`, icon: 'check' as const, onSelect: openPropositions }] : []),
         ]
       : []
-  // Compte joueur : sa navigation à lui ; staff : le Bilan seulement pour qui a le droit de le voir.
-  const nav = player ? NAV_PLAYER : NAV.filter((n) => n.to !== '/bilan' || can.viewCoverage(role))
+  // Compte joueur : les onglets de sa page ; staff : le Bilan seulement pour qui a le droit de le voir (téléphone tenu droit :
+  // plus d'onglet Bilan, il est en tuile sur l'accueil).
+  const loc = useLocation()
+  const sport = useSportProfile()
+  const meHidden: MeTab[] = sport.features.includes('feuilleMatchFFHB') ? [] : ['matchs']
+  const meTab = loc.pathname === '/moi' ? meTabOf(loc.search, readMeTab(), meHidden) : null
+  const staffNav = NAV.filter((n) => n.to !== '/bilan' || can.viewCoverage(role))
+  const playerNav = NAV_PLAYER.filter((n) => !n.tab || !meHidden.includes(n.tab))
+  // Barre du bas du compte joueur : 4 places autour du rond (sans Mes matchs : Mon cahier à sa place).
+  const playerBar = ['aujourdhui', 'tests', meHidden.includes('matchs') ? 'cahier' : 'matchs', 'moi'].map((t) => playerNav.find((n) => n.tab === t)!)
+  const nav = player ? (portrait ? playerBar : playerNav) : portrait ? staffNav.filter((n) => n.to !== '/bilan') : staffNav
+  /** Onglet de « Ma page » (compte joueur) : même adresse que ses propres onglets ; `push` : nouvelle entrée d'historique. */
+  const goMeTab = async (t: MeTab, push = false) => {
+    if (!(await canLeave())) return
+    writeMeTab(t)
+    const here = loc.pathname === '/moi'
+    navigate(`/moi${withMeTab(here ? loc.search : '', t)}`, { replace: here && !push, state: here ? loc.state : undefined })
+    window.scrollTo({ top: 0 })
+  }
+  const navActive = (n: NavItem) =>
+    n.tab ? meTab === n.tab : n.to === '/' ? loc.pathname === '/' : loc.pathname === n.to || loc.pathname.startsWith(n.to + '/')
+  const navGo = (n: NavItem) => (n.tab ? void goMeTab(n.tab) : void goGuarded(n.to)())
+  const navMode = portrait ? 'portrait' : side ? 'side' : 'rail'
+  const navRound = rail ? null : player ? <PlayerRound side={side} goTab={(t, push) => void goMeTab(t, push)} /> : <AskButton round side={side} />
   return (
     // Téléphone tenu droit : colonne étroite, onglets en bas. Paysage / ordinateur : navigation à gauche
     // (--nav-l, index.css), contenu élargi selon la page (PAGE_W).
@@ -376,46 +582,28 @@ export default function App() {
       <header
         ref={header}
         // Téléphone couché : pas d'en-tête (toute la hauteur pour la page) ; son contenu est dans le menu de gauche (plus bas).
-        // Fond uni de la page, comme les applis pro (Instagram : choix du 31/10) ; plus d'en-tête coloré par le style.
-        // z-30 sur ordinateur : « Nextar » déborde sur le haut du menu de gauche (plus bas), par-dessus lui.
-        className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur rail:hidden side:z-30"
+        // Fond uni de la page (charte : fond des écrans ; ordinateur : surface, comme le menu de gauche).
+        // Ordinateur : d'un bord à l'autre, au-dessus du menu de gauche (qui commence sous lui, top: --hdr).
+        className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur rail:hidden side:z-30 side:ml-[calc(var(--nav-l)*-1)] side:bg-panel/95"
       >
         {/* Version d'essai ou démonstration : une bande orange tout en haut, sur toute la largeur, qui porte son texte (plus
             de badge à côté du nom de l'appli, qu'il coupait sur téléphone). Dans l'en-tête : sa hauteur compte dans --hdr. */}
         {TRIAL && <div className="bg-amber-500 text-center text-[10px] leading-[18px] font-extrabold tracking-wider text-black">{TRIAL_LABEL}</div>}
-        {/* Comme l'en-tête d'Instagram (31/10) : « Nextar » à gauche (ouvre « Demander »), puis micro, « Mes suivis » et profil
-            à droite. Ordinateur : « Nextar » dans le carré en haut du menu de gauche, au-dessus d'« Accueil » (AskButton bar,
-            placé là depuis cette rangée). Compte joueur : la bulle de profil seule (plus bas). */}
-        {!rail && !player ? (
-          <div className={`mx-auto flex max-w-2xl items-center gap-3 px-4 pb-2.5 wide:max-w-none side:relative side:gap-4 side:px-6 ${TRIAL ? 'pt-1.5' : 'pt-2.5'}`}>
-            <HeaderBack split={split} />
-            <AskButton bar />
-            {/* Boîte « À valider » : un petit repère seulement quand des propositions de mesures attendent (src/components/Propositions.tsx). */}
-            <PropositionsPill />
-            <WellnessHeart n={wellnessAlerts} />
-            <FollowStar n={followNews} compact={!side} />
+        {/* Charte de la suite (06/12/2026) : l'écusson et « Nextar » en gros à gauche ; à droite la boîte « À valider » (si des
+            mesures attendent), le cœur des alertes wellness, « Mes suivis » et la bulle de profil. « Demander » est le rond de
+            la barre du bas (téléphone) ou du menu de gauche (ordinateur). Ordinateur : l'en-tête va d'un bord à l'autre, au-dessus
+            du menu de gauche. Compte joueur : l'écusson, le nom et la bulle de profil. Flèche ← sur les écrans qui ne sont
+            pas un onglet. */}
+        {!rail && (
+          <div className={`mx-auto flex h-[54px] max-w-2xl items-center gap-2.5 px-4 wide:max-w-none side:h-[62px] side:px-[22px]`}>
+            {!player && <HeaderBack split={split} />}
+            <AppTitle home={player ? '/moi' : '/'} />
+            <span aria-hidden className="flex-1" />
+            {!player && <PropositionsPill />}
+            {!player && <WellnessHeart n={wellnessAlerts} />}
+            {!player && <FollowStar n={followNews} />}
             <ProfileButton />
           </div>
-        ) : (
-        <div
-          className={`mx-auto grid max-w-2xl grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 px-4 pb-3 wide:max-w-none side:gap-3 side:px-6 ${TRIAL ? 'pt-0.5' : 'pt-3'}`}
-        >
-        {/* Trois colonnes partout : « Mes suivis » à gauche · capsule « Nextar » au milieu · bulle de profil (point de
-            synchro) à droite. Les deux colonnes du bord gardent la place de leur contenu (max-content) : sur téléphone étroit, la
-            capsule glisse un peu plutôt que de passer sous un bouton. Compte joueur : ni capsule, ni suivis (outils du staff) ; la bulle de profil reste (synchro, réglages, déconnexion). */}
-        {/* Plus de logo ici : le nom de l'appli est dans le bouton « ★ Nextar » du milieu (sur ordinateur, le logo reste en haut du menu). */}
-        {/* À gauche, en face de la bulle de profil : « Mes suivis » (nom dès que la place le permet). « Profils recherchés » est
-            une tuile de l'Accueil (choix du 26/10). */}
-        <div className="flex min-w-0 items-center gap-3 sm:gap-2">
-          {!player && !rail && <FollowStar n={followNews} />}
-        </div>
-        {/* Bulle ✦ « Demander » (toutes les pages ; raccourci « / » ; appui long : dictée) : src/components/Demander.tsx. */}
-        {player || rail ? <span aria-hidden /> : <AskButton />}
-        <div className="flex min-w-0 items-center justify-end gap-3">
-          {/* Bulle de profil : initiales, point de synchro ; menu Réglages, Confidentialité, déconnexion (ProfileMenu.tsx). */}
-          {!rail && <ProfileButton />}
-        </div>
-        </div>
         )}
         {!rail && <SyncProgressBar />}
         {/* Compte de test actif (« Changer de compte ») : lequel, et « Revenir sur … » (src/components/TestAccounts.tsx). */}
@@ -525,62 +713,23 @@ export default function App() {
         </Suspense>
       </main>
 
-      {/* Onglets : capsule flottante en bas, icônes seules (tenu droit, choix du 30/10), fine colonne d'icônes (téléphone
-          couché), menu à gauche (ordinateur). « Demander » reste au milieu de l'en-tête. Écran plus large (tablette tenue droite,
-          fenêtre zoomée) : la capsule garde la largeur de la colonne, comme l'en-tête (31/10). */}
-      <nav
-        aria-label="Menu principal"
+      {/* Onglets (charte de la suite, 06/12/2026) : barre du bas à 5 places et rond « Demander » au milieu (téléphone tenu
+          droit), menu de gauche de 92 px avec le rond en haut (ordinateur), colonne d'icônes (téléphone couché). */}
+      <MainNav
+        mode={navMode}
+        items={nav}
+        active={navActive}
+        onGo={navGo}
+        round={navRound}
         hidden={noNav}
-        className={`fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-[calc(42rem-1.5rem)] rounded-full border border-line bg-panel/95 shadow-lg backdrop-blur wide:top-0 wide:bottom-0 wide:left-0 wide:right-auto wide:mx-0 wide:max-w-none wide:w-[var(--nav-l)] wide:rounded-none wide:border-0 wide:border-r wide:bg-bg/95 wide:pb-[env(safe-area-inset-bottom)] wide:shadow-none rail:flex rail:flex-col rail:pl-[env(safe-area-inset-left)]`}
-      >
-        {/* Ordinateur : le haut du menu a la hauteur de l'en-tête (--hdr, bande orange comprise) ; la ligne
-            sous l'en-tête continue jusqu'au bord gauche et « Accueil » commence dessous (choix du 30/10). Plus de logo ici :
-            « Nextar » est à gauche de l'en-tête, comme sur téléphone (31/10). */}
-        <div className="hidden shrink-0 flex-col border-b border-line side:flex side:h-[var(--hdr)]">
-          {TRIAL && <div aria-hidden className="h-[18px] shrink-0 bg-amber-500" />}
-        </div>
-        {/* Téléphone couché : en haut, le repère « version d'essai » et le bouton « Demander » (pictogramme de l'appli). */}
-        {rail && (
-          <div className="flex shrink-0 flex-col items-center pt-2">
+        badge={(n) => (n.to === '/' && !n.tab ? toReview : 0)}
+        top={
+          <>
             <TrialMark />
             {!player && <AskButton rail />}
-          </div>
-        )}
-        <div className="mx-auto flex h-[50px] max-w-2xl items-center justify-around px-1 wide:h-auto wide:max-w-none wide:flex-col wide:items-stretch rail:min-h-0 rail:w-full rail:flex-1 rail:justify-center rail:gap-0.5 rail:px-0 side:gap-0.5 side:px-2 side:pt-4">
-          {nav.map((n) => (
-            <GuardedLink
-              key={n.to}
-              to={n.to}
-              end={n.to === '/'}
-              title={n.label}
-              className={({ isActive }) =>
-                `flex min-w-0 flex-auto flex-col items-center justify-center text-xs font-bold wide:flex-none rail:py-2 side:flex-row side:justify-start side:gap-3 side:rounded-lg side:px-3 side:py-2.5 side:text-sm side:hover:bg-panel-2 ${isActive ? 'text-accent side:bg-accent/10 side:hover:bg-accent/15' : 'text-muted side:hover:text-fg'}`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {/* Tenu droit : l'onglet ouvert dans une pastille teintée, pictogramme et nom ; les autres, pictogramme seul
-                      (choix du 30/10). */}
-                  <span className={`flex h-10 items-center justify-center gap-1.5 rounded-full wide:h-auto wide:w-auto wide:bg-transparent wide:px-0 side:gap-3 ${isActive ? 'bg-accent/15 px-3.5' : 'w-10'}`}>
-                    <span className="relative">
-                      <svg viewBox="0 0 24 24" className="h-6 w-6 side:h-5 side:w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
-                        <path d={n.icon} />
-                      </svg>
-                      {/* Propositions à valider : pastille sur l'accueil (le bouton Propositions y est). */}
-                      {n.to === '/' && toReview > 0 && (
-                        <span className="absolute -top-1.5 -right-2.5 rounded-full bg-amber-400 px-1 text-[9px] leading-tight text-black">{toReview}</span>
-                      )}
-                    </span>
-                    {/* Nom écrit : onglet ouvert (tenu droit) et ordinateur ; ailleurs lu par les lecteurs d'écran et en info-bulle. */}
-                    <span className={`whitespace-nowrap ${isActive ? 'rail:sr-only' : 'sr-only side:not-sr-only'}`}>{n.label}</span>
-                  </span>
-                </>
-              )}
-            </GuardedLink>
-          ))}
-        </div>
-        {/* Téléphone couché : en bas, l'étoile des suivis et la cible (si la hauteur le permet), puis la bulle de profil. */}
-        {rail && (
+          </>
+        }
+        bottom={
           <div className="flex shrink-0 flex-col items-center gap-3.5 pt-1 pb-2.5">
             {!player && !railShort && <PropositionsPill compact />}
             {!player && !railShort && <WellnessHeart n={wellnessAlerts} compact />}
@@ -588,11 +737,8 @@ export default function App() {
             {!player && !railShort && <AlertBell n={alerts} />}
             <ProfileButton rail extra={railExtra} badge={railShort && !player ? followNews + alerts + toValidate + (wellnessAlerts ?? 0) : 0} />
           </div>
-        )}
-      </nav>
-      {/* Tenu droit : un voile du fond sous la capsule, pour que la page qui défile dessous (et sous les barres « Enregistrer »
-          collées au-dessus) ne se lise pas autour des boutons. */}
-      {portrait && !noNav && <div aria-hidden className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-[15] h-[calc(var(--nav-b)+1rem)] bg-linear-to-t from-bg from-70% to-transparent" />}
+        }
+      />
       <UpdateBanner />
       {/* Lecteur vidéo, hors des pages : il reste ouvert quand la mise en page change (téléphone tourné). */}
       {!player && <VideoDock />}

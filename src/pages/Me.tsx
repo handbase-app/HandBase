@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { PictoTabs, type PictoTab } from '../components/PictoTabs'
 import { meTabOf, withMeTab, type MeTab } from '../tabQuery'
+import { readMeTab, writeMeTab } from '../meTab'
 import { BackButton } from '../backNav'
 import { playerName, SectionTitle } from '../components/ui'
 import { PlayerAvatar } from '../components/LevelRing'
@@ -135,23 +136,6 @@ const writeDraft = (id: string, f: Form | null) => {
   }
 }
 
-/** Dernier onglet ouvert de « Ma page » sur cet appareil (sans paramètre dans l'adresse : menu, lien simple). */
-const TAB_KEY = `handbase${TRIAL ? '-essai' : ''}.moi.onglet`
-const readTab = (): string | null => {
-  try {
-    return localStorage.getItem(TAB_KEY)
-  } catch {
-    return null
-  }
-}
-const writeTab = (t: MeTab) => {
-  try {
-    localStorage.setItem(TAB_KEY, t)
-  } catch {
-    /* stockage indisponible : on revient sur « Aujourd'hui » */
-  }
-}
-
 /**
  * Onglets de « Ma page » (09/11 : « descendre toute la page, c'est pénible »), même allure que ceux de la fiche
  * (src/components/PictoTabs.tsx) ; mêmes identifiants que l'adresse (src/tabQuery.ts : ME_TABS).
@@ -207,10 +191,10 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
   const [, setParams] = useSearchParams()
   const { search, state } = useLocation()
   const hidden: MeTab[] = sheets ? [] : ['matchs']
-  const tab = meTabOf(search, readTab(), hidden)
+  const tab = meTabOf(search, readMeTab(), hidden)
   const tabsAnchor = useRef<HTMLHeadingElement>(null)
   const setTab = (t: MeTab) => {
-    writeTab(t)
+    writeMeTab(t)
     setParams(new URLSearchParams(withMeTab(search, t)), { replace: true, state })
     // Onglets collés en haut (page défilée) : le nouvel onglet s'ouvre à son début, juste sous eux (place normale des
     // onglets : 1 rem sous le titre).
