@@ -88,7 +88,7 @@ function Face({ p, size }: { p: Pick<Player, 'firstName' | 'lastName' | 'photo' 
 const posName = (code: string) => POSITIONS.find((x) => x.id === code)?.label ?? code
 
 /** « ● DC » (couleur du poste), « +ARG » (postes secondaires, gris), niveaux « FR », « Pôle », « LIG », « COM » (couleurs des niveaux). */
-function PosMarks({ p, compact }: { p: Player; compact: boolean }) {
+export function PosMarks({ p, compact }: { p: Player; compact: boolean }) {
   const sec = (p.secondaryPositions ?? []).filter((x) => x && x !== p.position)
   const hue = positionHue(p.position)
   const size = compact ? 'text-[10px]' : 'text-[11px]'

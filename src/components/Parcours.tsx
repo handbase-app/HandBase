@@ -78,6 +78,9 @@ type Anchor = { x: number; top: number; bottom: number; palier?: PalierId }
  * Frise fine sous le nom : un point par palier atteint, l'année d'entrée ou le nombre d'étapes (« ×7 ») et le nom court ;
  * le dernier palier atteint est plein. Un appui ouvre le parcours complet dans une bulle, à l'endroit touché.
  */
+/** Couleur d'un palier de la frise : celle de son niveau (src/levels.ts : --niv-*), Repéré en gris doux. */
+const palierColor = (id: PalierId) => (id === 'repere' ? 'var(--color-muted)' : `var(--niv-${id})`)
+
 export function ParcoursStrip({ paliers }: { paliers: Palier[] }) {
   const [anchor, setAnchor] = useState<Anchor | null>(null)
   if (!paliers.length) return null
@@ -98,21 +101,31 @@ export function ParcoursStrip({ paliers }: { paliers: Palier[] }) {
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         aria-label={`Parcours : ${paliers.map((p) => p.short).join(', ')}. Voir le détail`}
-        className="-mx-1 flex max-w-xl items-center rounded-lg px-1 py-0.5 text-left transition hover:bg-panel-2"
+        // Charte de la suite (06/12/2026) : la frise dans une carte, un point par palier dans la couleur de son niveau
+        // (Repéré : gris doux), reliés par un trait en dégradé d'un niveau au suivant.
+        className="flex w-full items-center rounded-[16px] border border-line bg-panel px-3 py-2.5 text-left transition hover:border-marque/60"
         data-testid="parcours-frise"
       >
         <span className="relative flex min-w-0 flex-1">
           {/* Un cinquième de la largeur par palier (cinq au plus), à partir de la gauche : même écart d'une fiche à l'autre.
-              Filet qui relie les points, du centre du premier au centre du dernier. */}
-          {n > 1 && <span aria-hidden className="absolute top-[5px] left-[10%] h-px bg-emerald-400/50" style={{ width: `${(n - 1) * 20}%` }} />}
+              Traits entre deux points voisins, du centre de l'un au centre de l'autre. */}
+          {paliers.slice(1).map((p, i) => (
+            <span
+              key={p.id}
+              aria-hidden
+              className="absolute top-[5.5px] h-[3px] rounded-sm opacity-65"
+              style={{ left: `calc(${i * 20 + 10}% + 10px)`, width: 'calc(20% - 20px)', background: `linear-gradient(90deg, ${palierColor(paliers[i].id)}, ${palierColor(p.id)})` }}
+            />
+          ))}
           {paliers.map((p, i) => (
-            <span key={p.id} data-palier={p.id} className="relative flex w-1/5 min-w-0 flex-col items-center">
+            <span key={p.id} data-palier={p.id} className="relative flex w-1/5 min-w-0 flex-col items-center gap-1">
               <span
                 aria-hidden
-                className={`h-[11px] w-[11px] rounded-full border-2 border-emerald-400 ${i === last ? 'bg-emerald-400 shadow-[0_0_0_3px] shadow-emerald-400/25' : 'bg-bg'}`}
+                className="h-[14px] w-[14px] rounded-full"
+                style={{ background: palierColor(p.id), boxShadow: `0 0 0 3px color-mix(in srgb, ${palierColor(p.id)} 22%, transparent)` }}
               />
-              <span className="mt-0.5 font-mono text-[10px] leading-3 text-muted tabular-nums">{stripTag(p)}</span>
-              <span className={`max-w-full truncate text-[10px] leading-3 ${i === last ? 'font-extrabold text-fg' : 'text-muted'}`}>{p.short}</span>
+              <span className={`max-w-full truncate text-[11.5px] leading-3 font-bold ${i === last ? 'text-fg' : 'text-fg/85'}`}>{p.short}</span>
+              <span className="text-[10px] leading-3 text-muted tabular-nums">{stripTag(p)}</span>
             </span>
           ))}
         </span>

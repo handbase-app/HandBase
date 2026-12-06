@@ -13,11 +13,12 @@ export function FollowButton({ kind, id, sex }: { kind: FollowKind; id: string; 
       onClick={() => void setFollow(kind, id, !on)}
       aria-pressed={on}
       title={on ? 'Ne plus suivre' : `Suivre : ses nouvelles mesures et ses nouveaux avis arrivent dans « Mes suivis » (personne d’autre ne le voit)`}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
-        on ? 'border-accent bg-accent/15 text-fg' : 'border-line text-muted hover:border-accent hover:text-fg'
+      // Charte de la suite (06/12/2026) : pastille de 34 px, marque douce quand on suit.
+      className={`inline-flex h-[34px] shrink-0 items-center gap-[5px] rounded-[17px] border px-[11px] text-[13px] font-bold transition ${
+        on ? 'border-transparent bg-marque-douce text-marque-forte' : 'border-line text-muted hover:border-marque/60 hover:text-fg'
       }`}
     >
-      <Icon name="star" filled={on} className={`h-3.5 w-3.5 ${on ? 'text-accent' : ''}`} />
+      <Icon name="star" filled={on} className="h-3.5 w-3.5" />
       {on ? (kind === 'player' && sex === 'F' ? 'Suivie' : 'Suivi') : 'Suivre'}
     </button>
   )

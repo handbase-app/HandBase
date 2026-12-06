@@ -14,8 +14,9 @@ import { possibleDuplicates } from '../merge'
 import { expiryDate } from '../purge'
 import { ReviewActions, ReviewBadge, ReviewNote } from '../components/Review'
 import { CourtPicker, CourtView } from '../components/CourtPicker'
-import { PlayerAvatar, usePlayerAllLevels } from '../components/LevelRing'
-import { fmtValue, Icon, playerName, PosBadges, QuarterBadge, Segmented, type IconName } from '../components/ui'
+
+import { PosMarks, RowAvatar } from '../components/PlayerRow'
+import { fmtValue, Icon, playerName, QuarterBadge, Segmented, type IconName } from '../components/ui'
 import { age, alive, criterionApplies, db, fmtDate, POLE_EXITS, poleName, lateralityLabel, remove, save, today, type Measurement, type Player, dayOf } from '../db'
 import { teamSummary } from '../rencontres'
 import { sportContent } from '../sportContent'
@@ -139,8 +140,6 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
   }, [id])
   // Parcours par palier (src/parcours.ts) : frise sous le nom, sur téléphone comme sur ordinateur (choix du 31/10).
   const paliers = usePlayerParcours(data?.player) ?? []
-  // Niveaux en pastilles sous le nom (France, Pôle, Ligue, Comité), comme les étiquettes de la liste.
-  const allLevels = usePlayerAllLevels(data?.player ?? {})
   // Repères des tests (src/reperes.ts) : médailles dans l'onglet Tests et le bilan à imprimer.
   const reperes = useReperes()
   // « Bilan à imprimer » (menu ⋮) : fenêtre d'aperçu.
@@ -224,12 +223,14 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
 
       {/* Initiales alignées en haut avec le nom ; au bout de la rangée du nom : « Suivre » puis le ⋮ (actions de la fiche,
           Supprimer en dernier, avec confirmation). */}
-      <div className="flex items-start gap-4">
-        <PlayerAvatar p={p} size={64} />
+      {/* Charte de la suite (06/12/2026) : initiales dans la couleur du poste (comme les lignes de liste), anneau des niveaux,
+          nom en Barlow Condensed. */}
+      <div className="flex items-start gap-3.5">
+        <RowAvatar p={p} size={64} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h1 className="min-w-0 text-lg font-extrabold">{playerName(p)}</h1>
-            <div className="flex shrink-0 items-center gap-1">
+            <h1 className="min-w-0 font-cond text-[26px] leading-[1.05] font-extrabold">{playerName(p)}</h1>
+            <div className="flex shrink-0 items-center gap-1.5">
               <FollowButton kind="player" id={p.id} sex={p.sex} />
               <HeaderMenu
                 title={playerName(p)}
@@ -269,8 +270,9 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
               />
             </div>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-            <PosBadges p={p} levels={allLevels} />
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
+            {/* Charte : « ● DC +ARG Pôle LIG », comme les lignes de liste. */}
+            <PosMarks p={p} compact={false} />
             {a !== null && <span>{a} ans</span>}
             <QuarterBadge birthDate={p.birthDate} />
             {/* « Mon équipe » (src/rencontres.ts) : « U15 · Équipe 1 · Régional ». */}
@@ -358,11 +360,11 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
         {/* « À revoir » (le reste de l'ancienne carte « Repérage » est dans le parcours). */}
         <RewatchHistory playerId={p.id} sex={p.sex} />
 
-        <div className="card divide-y divide-line">
+        <div className="card divide-y divide-line px-3.5 py-1">
           {info
             .filter(([, v]) => v)
             .map(([k, v]) => (
-              <div key={k} className="flex justify-between px-4 py-2 text-xs">
+              <div key={k} className="flex justify-between gap-3 py-2 text-[13.5px]">
                 <span className="text-muted">{k}</span>
                 <span className="font-bold">{v}</span>
               </div>
