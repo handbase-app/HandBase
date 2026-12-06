@@ -48,9 +48,10 @@ export type RecipeModel = { names: Names; criteria: QCriterion[]; events?: { id:
 const fr = (n: number, d = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: d })
 
 
+/** Pastille d'un filtre posé (charte de la suite, 06/12/2026) : 12 px de coin, marque douce ; ouverte : la marque. */
 export const chipCls = (on: boolean) =>
-  `flex min-h-9 max-w-full items-center gap-1 rounded-full border px-3 py-1 text-left text-xs font-bold transition ${
-    on ? 'border-accent bg-accent text-white' : 'border-accent/50 bg-accent/10 text-fg hover:border-accent'
+  `flex min-h-8 max-w-full items-center gap-1 rounded-[12px] border px-2.5 py-1 text-left text-[12.5px] font-semibold transition ${
+    on ? 'border-marque bg-marque text-sur-marque' : 'border-transparent bg-marque-douce text-marque-forte hover:border-marque/50'
   }`
 
 /**
@@ -71,15 +72,15 @@ export function FilterChip({ label, open, edit, onToggle, onRemove, opensWindow 
     )
   return (
     <span
-      className={`flex min-h-9 max-w-full items-stretch rounded-full border text-xs font-bold transition ${
-        open ? 'border-accent bg-accent text-white' : 'border-accent/50 bg-accent/10 text-fg hover:border-accent'
+      className={`flex min-h-8 max-w-full items-stretch rounded-[12px] border text-[12.5px] font-semibold transition ${
+        open ? 'border-marque bg-marque text-sur-marque' : 'border-transparent bg-marque-douce text-marque-forte hover:border-marque/50'
       }`}
     >
-      <button type="button" className="flex min-w-0 items-center gap-1 rounded-l-full py-1 pr-1 pl-3 text-left" {...tap} onClick={onToggle}>
+      <button type="button" className="flex min-w-0 items-center gap-1 rounded-l-[12px] py-1 pr-1 pl-2.5 text-left" {...tap} onClick={onToggle}>
         <span className="min-w-0 truncate">{label}</span>
         {edit && <span className="shrink-0 text-[10px] opacity-60">▾</span>}
       </button>
-      <button type="button" className="flex w-8 shrink-0 items-center justify-center rounded-r-full opacity-70 hover:opacity-100" aria-label={`Retirer « ${label} »`} title="Retirer" onClick={onRemove}>
+      <button type="button" className="flex w-7 shrink-0 items-center justify-center rounded-r-[12px] opacity-70 hover:opacity-100" aria-label={`Retirer « ${label} »`} title="Retirer" onClick={onRemove}>
         <span aria-hidden className="text-sm leading-none">
           ×
         </span>

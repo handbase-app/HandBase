@@ -47,19 +47,19 @@ function dayLabel(day: string) {
 function Row({ it, seen, withDay = false }: { it: FeedItem; seen: number; withDay?: boolean }) {
   const today = it.day === localDay(Date.now())
   const body = (
-    <div className="flex gap-2.5 py-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-panel-2 text-muted">
-        <Icon name={icon(it.kind)} />
+    <div className="flex items-start gap-[11px] py-[9px]">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-panel-2 text-muted">
+        <Icon name={icon(it.kind)} className="h-[17px] w-[17px]" />
       </span>
-      <div className="min-w-0 flex-1 text-xs">
+      <div className="min-w-0 flex-1 text-[13.5px] leading-[1.3]">
         <div>
           {it.author && <b>{it.author} · </b>}
           {it.author ? it.text : it.text.charAt(0).toUpperCase() + it.text.slice(1)}
-          {it.time > seen && !it.mine && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" title="Nouveau" />}
+          {it.time > seen && !it.mine && <span className="ml-[5px] inline-block h-[7px] w-[7px] rounded-full bg-marque align-middle" title="Nouveau" />}
         </div>
-        {it.detail && <div className="truncate text-[11px] text-muted">{it.detail}</div>}
+        {it.detail && <div className="mt-px truncate text-xs text-muted">{it.detail}</div>}
       </div>
-      <span className="shrink-0 text-[10px] text-muted">
+      <span className="shrink-0 pt-0.5 text-[11px] text-muted">
         {!withDay || today ? time(it.time) : dayLabel(it.day) === 'Hier' ? 'hier' : new Date(it.time).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
       </span>
     </div>
@@ -81,27 +81,30 @@ function Upcoming({ n, className = '' }: { n: number; className?: string }) {
     <div className={`flex flex-col gap-1.5 ${className}`}>
       {evs.map((e) => {
         const d = new Date(e.date + 'T00:00:00')
+        const isToday = e.date === today
         return (
-          <div key={e.id} className="flex items-center gap-2 rounded-lg border border-line bg-panel-2 pr-2 hover:border-accent">
-          <Link to={`/evenements/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2">
-            <div className="w-10 shrink-0 text-center leading-tight">
-              <div className="text-[9px] font-bold text-muted uppercase">{d.toLocaleDateString('fr-FR', { weekday: 'short' })}</div>
-              <div className="text-base font-extrabold text-accent">{d.getDate()}</div>
-              <div className="text-[9px] text-muted">{d.toLocaleDateString('fr-FR', { month: 'short' })}</div>
-            </div>
-            <div className="min-w-0 text-xs">
-              <div className="truncate font-bold">{e.name}</div>
-              <div className="truncate text-[11px] text-muted">
-                {[EVENT_TYPES.find((t) => t.value === e.type)?.label, e.place].filter(Boolean).join(' · ')}
+          // Charte de la suite (06/12/2026) : carte d'événement sur le fond de l'écran, le jour en gros (Barlow Condensed),
+          // « auj. » et la marque le jour même ; « Évaluer » sur la carte du jour (plus d'onglet Évaluer).
+          <div key={e.id} className="flex items-center gap-2 rounded-[14px] border border-line bg-bg pr-3 transition hover:border-marque/60">
+            <Link to={`/evenements/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3">
+              <div className={`w-[46px] shrink-0 text-center leading-none ${isToday ? 'text-marque-forte' : ''}`}>
+                <b className="block font-cond text-2xl leading-none font-extrabold">{d.getDate()}</b>
+                <small className={`text-[10.5px] font-bold tracking-[0.6px] uppercase ${isToday ? '' : 'text-muted'}`}>
+                  {isToday ? 'auj.' : d.toLocaleDateString('fr-FR', { month: 'short' })}
+                </small>
               </div>
-            </div>
-          </Link>
-          {/* Le jour J : on note directement (il n'y a plus d'onglet Évaluer). */}
-          {e.date === today && (
-            <Link to={`/evaluer?evenement=${e.id}`} className="btn-primary shrink-0 px-3 py-1.5 text-xs">
-              Évaluer
+              <div className="min-w-0">
+                <div className="truncate text-[14.5px] font-bold">{e.name}</div>
+                <div className="truncate text-[13px] text-muted">
+                  {[isToday ? null : d.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()), EVENT_TYPES.find((t) => t.value === e.type)?.label, e.place].filter(Boolean).join(' · ')}
+                </div>
+              </div>
             </Link>
-          )}
+            {isToday && (
+              <Link to={`/evaluer?evenement=${e.id}`} className="btn-primary min-h-[34px] shrink-0 rounded-[11px] px-3 text-[13.5px]">
+                Évaluer
+              </Link>
+            )}
           </div>
         )
       })}
@@ -116,14 +119,16 @@ export function HomeFeed() {
   const items = useThrottledQuery(() => buildFeed({ days: 14, alerts }), [alerts], FEED_TABLES, undefined, [])
   const fresh = items.filter((i) => i.time > seen && !i.mine).length
   return (
-    <div className="card flex w-full flex-col gap-3 p-4">
+    <div className="card flex w-full flex-col gap-2 p-3.5">
       <div className="flex items-center justify-between">
-        <div className="section-title mb-0">
+        {/* Sur-titre de la charte : petites capitales espacées, éclair devant, pastille « n nouveaux ». */}
+        <div className="surtitre">
+          <Icon name="famBolt" className="h-[15px] w-[15px]" />
           Quoi de neuf
-          {fresh > 0 && <span className="ml-2 rounded-full bg-accent px-1.5 py-px text-[10px] text-white normal-case">{fresh > 99 ? '99+' : fresh} nouveau{fresh > 1 ? 'x' : ''}</span>}
+          {fresh > 0 && <span className="chip-m px-[7px] py-px text-[11.5px] tracking-normal normal-case">{fresh > 99 ? '99+' : fresh} nouveau{fresh > 1 ? 'x' : ''}</span>}
         </div>
-        <Link to="/actualite" className="text-[11px] font-bold text-accent">
-          Tout voir →
+        <Link to="/actualite" className="text-[13px] font-bold text-marque-forte">
+          Tout voir
         </Link>
       </div>
       {/* Ordinateur : prochains événements à gauche, nouveautés à droite (le cadre prend toute la largeur). */}

@@ -343,7 +343,7 @@ body {
    gris doux), carte (18 px), bouton rond de la marque. */
 @utility chip { @apply inline-flex items-center gap-1.5 rounded-[12px] bg-panel-2 px-2.5 py-0.5 text-[12.5px] font-semibold whitespace-nowrap; }
 @utility chip-m { @apply chip bg-marque-douce text-marque-forte; }
-@utility overline { @apply flex items-center gap-2 text-[11.5px] leading-none font-bold tracking-[0.06em] text-muted uppercase; }
+@utility surtitre { @apply flex items-center gap-2 text-[11.5px] leading-none font-bold tracking-[0.06em] text-muted uppercase; }
 @utility font-cond { font-family: var(--font-cond); }
 
 /* Thèmes clairs : les couleurs d'état pensées pour un fond sombre (texte orange, vert, rouge clair…)
