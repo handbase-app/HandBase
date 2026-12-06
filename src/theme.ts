@@ -9,8 +9,9 @@ import { DEFAULT_APPEARANCE, cleanAppearance, paletteOf, STYLE_ATTRS, styleById,
 /*
  * Thèmes de couleurs et style de l'installation.
  *
- * Style (src/uiStyle.ts) : choisi par l'organisation (table hb_config, clé « apparence », lue par src/installation.ts) ;
- * gardé aussi sur l'appareil pour être posé avant le premier affichage. « Actuel » (par défaut) : l'appli d'origine, avec
+ * Style (src/uiStyle.ts) : choisi par l'organisation (table hb_config, clé « apparence », lue par src/installation.ts ;
+ * rien de réglé : la charte de la suite Nextar depuis le 06/12/2026) ;
+ * gardé aussi sur l'appareil pour être posé avant le premier affichage. « Actuel » : l'appli d'origine, avec
  * ses six thèmes de couleurs au choix de chacun. Autres styles : chacun choisit Clair, Sombre ou Auto (les thèmes clairs
  * donnent la version claire du style, les sombres la version sombre).
  *

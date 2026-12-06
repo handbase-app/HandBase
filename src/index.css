@@ -38,6 +38,11 @@
   /* « Demander » (src/components/Demander.tsx) : bleu, distinct de l'accent, pour tout ce qui est la barre unique. */
   --color-ai: #7cacf8;
   --color-ai-soft: #7cacf826;
+  /* Charte de la suite Nextar (maquette 01, 06/12/2026) : jetons communs branchés sur Tailwind (bg-surface, text-doux,
+     bg-marque, bg-marque-douce, text-vert-fort…). Les neutres sont ceux du style (src/uiStyle.ts, style « nextar » : mêmes
+     valeurs que la charte) ; la marque et les couleurs d'état, plus bas (:root, :root[data-light]). */
+  --font-cond: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --radius-btn: var(--radius-bouton);
   /* Coins de TOUTES les fenêtres (ce qui s'ouvre par-dessus la page : bulle ✦, Filtres, menus, confirmations, listes à
      cocher, infobulles…), ordinateur et téléphone ; feuilles du bas : coins du haut seulement. Réglage unique (décidé le
      20/10/2026), à part des styles de l'installation (src/uiStyle.ts) : utilitaires rounded-win, rounded-t-win, win. */
@@ -54,6 +59,91 @@
     from { transform: translateX(-45%); opacity: 0; }
     to { transform: none; opacity: 1; }
   }
+}
+
+/* Jetons de la charte, en couleurs Tailwind (@theme inline : la classe lit la variable là où elle est posée, donc suit un
+   bloc qui la redéfinit). fond, surface, encre, doux, trait, puce = les neutres du style (--color-bg, --color-panel…). */
+@theme inline {
+  --color-salle: var(--salle);
+  --color-fond: var(--color-bg);
+  --color-surface: var(--color-panel);
+  --color-encre: var(--color-fg);
+  --color-doux: var(--color-muted);
+  --color-trait: var(--color-line);
+  --color-puce: var(--color-panel-2);
+  --color-marque: var(--marque);
+  --color-marque-forte: var(--marque-forte);
+  --color-marque-douce: var(--marque-douce);
+  --color-sur-marque: var(--sur-marque);
+  --color-vert: var(--vert);
+  --color-vert-fort: var(--vert-fort);
+  --color-vert-doux: var(--vert-doux);
+  --color-ambre: var(--ambre);
+  --color-ambre-doux: var(--ambre-doux);
+  --color-bleu: var(--bleu);
+  --color-bleu-doux: var(--bleu-doux);
+  --color-violet: var(--violet);
+  --color-violet-doux: var(--violet-doux);
+  --color-rouge: var(--rouge);
+}
+
+/* Charte de la suite Nextar (06/12/2026) : sombre par défaut (comme l'appli), clair avec data-light (posé par src/theme.ts :
+   Clair, Sombre ou Auto qui suit le téléphone). Nextar en bleu ciel : marque (bouton plein, bouton rond, barres), marque
+   forte (texte coloré, onglet actif, texte des pastilles), marque douce (fond des pastilles, du micro, de l'onglet actif),
+   texte sur la marque. Les autres applis de la suite changent seulement ces quatre-là. */
+:root {
+  --salle: #060c16;
+  --marque: #4cc3f5;
+  --marque-forte: #9bdcfa;
+  --marque-douce: #0c2b40;
+  --sur-marque: #04192a;
+  --vert: #4cd38a;
+  --vert-fort: #7ee3ac;
+  --vert-doux: #113322;
+  --ambre: #f5b84a;
+  --ambre-doux: #33270f;
+  --bleu: #6fa2ff;
+  --bleu-doux: #14264a;
+  --violet: #b9a2ff;
+  --violet-doux: #211b45;
+  --rouge: #ff8f6b;
+  --voile: rgba(2, 6, 14, 0.45);
+  /* Arrondis de la charte : boutons 14 (cartes 18, pastilles 12, avatars 10, bulles 20 : variables du style). */
+  --radius-bouton: 14px;
+}
+:root[data-light] {
+  --salle: #e6ecf3;
+  --marque: #0277bd;
+  --marque-forte: #075985;
+  --marque-douce: #e0f2fe;
+  --sur-marque: #ffffff;
+  --vert: #11975a;
+  --vert-fort: #0b7a47;
+  --vert-doux: #e2f5ea;
+  --ambre: #a8620a;
+  --ambre-doux: #fdf1dc;
+  --bleu: #2563c9;
+  --bleu-doux: #e6eefb;
+  --violet: #5b41e0;
+  --violet-doux: #eeeafe;
+  --rouge: #b42318;
+  --voile: rgba(14, 24, 43, 0.28);
+}
+/* Autres styles de l'installation (Actuel, Sport, Officiel, Salle) : les pièces de la charte prennent leur couleur à eux. */
+:root:not([data-style="nextar"]) {
+  --marque: var(--color-primary, var(--color-accent));
+  --marque-forte: var(--color-accent-text, var(--color-accent));
+  --marque-douce: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  --sur-marque: var(--color-on-primary, #ffffff);
+  --voile: rgb(0 0 0 / 0.4);
+  --radius-bouton: 9999px;
+}
+/* Style Nextar : bulles et fenêtres à 20 px, cadres des listes comme les cartes (18 px), voile flouté de 6 px. */
+:root[data-style="nextar"] {
+  --radius-win: 20px;
+  --radius-list: 18px;
+  --scrim-blur: 6px;
+  --scrim-light-blur: 4px;
 }
 
 html, body, #root { min-height: 100%; }
@@ -181,15 +271,15 @@ html { scrollbar-gutter: stable; }
   :not([data-pitem], .contents) + [data-pitem],
   [data-pitem][data-pedge~="t"] {
     border-top-color: var(--color-line);
-    border-top-left-radius: var(--radius-win);
-    border-top-right-radius: var(--radius-win);
+    border-top-left-radius: var(--radius-list, var(--radius-win));
+    border-top-right-radius: var(--radius-list, var(--radius-win));
   }
   [data-pitem]:nth-last-child(1 of [data-pitem]),
   [data-pitem]:has(+ :not([data-pitem], .contents)),
   [data-pitem][data-pedge~="b"] {
     border-bottom-width: 1px;
-    border-bottom-left-radius: var(--radius-win);
-    border-bottom-right-radius: var(--radius-win);
+    border-bottom-left-radius: var(--radius-list, var(--radius-win));
+    border-bottom-right-radius: var(--radius-list, var(--radius-win));
   }
   /* Ligne dans un élément plus grand (page d'un événement) : sa teinte suit les coins de l'élément. */
   [data-pitem] > [data-prow] { border-radius: inherit; }
@@ -219,21 +309,36 @@ body {
 /* Fond des fenêtres et des bulles (31/10, « marque de fabrique » voulue par Geoffroy et Stef) : dès qu'une fenêtre, une bulle ou
    un menu s'ouvre, l'arrière-plan est assombri et flouté. scrim : fenêtres (formulaires, filtres, confirmations, feuilles du
    bas) ; scrim-light : bulles et menus accrochés à l'endroit touché (parcours, ⋮, choix multiples, Demander). */
-@utility scrim { @apply bg-black/40 backdrop-blur-[3px]; }
-@utility scrim-light { @apply bg-black/25 backdrop-blur-[2px]; }
-/* Tous les boutons en gélule (31/10 : l'appli homogène, plus de boutons à coins carrés). */
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition active:scale-[.98] disabled:opacity-40; }
+/* Charte de la suite (06/12) : voile de la charte (--voile, bleu nuit) et flou de 6 px ; autres styles : noir 40 % / 25 %. */
+@utility scrim {
+  background-color: var(--voile, rgb(0 0 0 / 0.4));
+  backdrop-filter: blur(var(--scrim-blur, 3px));
+  -webkit-backdrop-filter: blur(var(--scrim-blur, 3px));
+}
+@utility scrim-light {
+  background-color: color-mix(in srgb, var(--voile, rgb(0 0 0 / 0.4)) 75%, transparent);
+  backdrop-filter: blur(var(--scrim-light-blur, 2px));
+  -webkit-backdrop-filter: blur(var(--scrim-light-blur, 2px));
+}
+/* Boutons : coins de 14 px dans la charte de la suite (06/12) ; gélule dans les autres styles (31/10). */
+@utility btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold transition active:scale-[.98] disabled:opacity-40; border-radius: var(--radius-bouton, 9999px); }
 @utility btn-primary { @apply btn bg-accent text-white hover:brightness-110; }
 @utility btn-ghost { @apply btn border border-line bg-panel-2 text-fg hover:border-accent; }
 /* Action en tête d'un contenu (« + Ajouter des joueurs », « + Nouvelle séance de tests », « + Donner un avis », « Évaluer les
    joueurs ») : pastille teintée comme les onglets (31/10), plus légère que le bouton plein ; toute la largeur sur téléphone,
    largeur de son texte à partir de 640 px. Les validations de formulaire gardent btn-primary / btn-save. */
-@utility btn-soft { @apply btn min-h-10 w-full rounded-full bg-accent/15 text-accent hover:bg-accent/25 sm:w-fit; }
+@utility btn-soft { @apply btn min-h-10 w-full bg-marque-douce text-marque-forte hover:brightness-95 sm:w-fit; }
 @utility section-title { @apply mb-2 text-[11px] font-extrabold uppercase tracking-wider text-accent; }
 /* Barres « Enregistrer / Annuler » collées en bas d'un formulaire (écran d'avis, fiche joueur, séance de tests) : capsule
    pleine dans la couleur du texte du thème (blanche en sombre, foncée en clair ; texte inversé), « Annuler » en capsule fine. */
-@utility btn-save { @apply btn min-h-11 rounded-full bg-fg text-panel hover:brightness-110; }
-@utility btn-save-ghost { @apply btn min-h-11 rounded-full border-[1.5px] border-line bg-transparent px-4 text-fg hover:border-muted; }
+@utility btn-save { @apply btn min-h-11 bg-fg text-panel hover:brightness-110; }
+@utility btn-save-ghost { @apply btn min-h-11 border-[1.5px] border-line bg-transparent px-4 text-fg hover:border-muted; }
+/* Pièces de la charte de la suite (06/12) : pastille (12 px, neutre ou marque douce), sur-titre (petites capitales espacées,
+   gris doux), carte (18 px), bouton rond de la marque. */
+@utility chip { @apply inline-flex items-center gap-1.5 rounded-[12px] bg-panel-2 px-2.5 py-0.5 text-[12.5px] font-semibold whitespace-nowrap; }
+@utility chip-m { @apply chip bg-marque-douce text-marque-forte; }
+@utility overline { @apply flex items-center gap-2 text-[11.5px] leading-none font-bold tracking-[0.06em] text-muted uppercase; }
+@utility font-cond { font-family: var(--font-cond); }
 
 /* Thèmes clairs : les couleurs d'état pensées pour un fond sombre (texte orange, vert, rouge clair…)
    passent en version foncée pour rester lisibles (src/theme.ts pose data-light sur <html>). */
@@ -261,6 +366,11 @@ body {
    attribut data-style), qui reste l'appli d'origine. Règles hors couche (@layer) : elles passent devant les classes Tailwind.
    Polices : texte (body, plus haut), titres, chiffres. */
 :root[data-style] :is(h1, h2, h3, .section-title, .label) { font-family: var(--font-heading); }
+/* Charte de la suite : titres en Barlow Condensed (règle ci-dessus) ; sur-titres de section et libellés de champ en Barlow,
+   petites capitales espacées, gris doux (« OBJECTIFS DE TRAVAIL »). */
+:root[data-style="nextar"] :is(.section-title, .label) { font-family: var(--font-body); letter-spacing: 0.06em; }
+:root[data-style="nextar"] .section-title { color: var(--color-muted); font-size: 11.5px; font-weight: 700; }
+:root[data-style="nextar"] :is(h1, h2, h3) { letter-spacing: 0.005em; }
 :root[data-upper] :is(h1, h2, h3) { text-transform: uppercase; letter-spacing: 0.01em; font-weight: 800; }
 :root[data-upper] h1 { font-size: 1.375rem; line-height: 1.1; }
 :root[data-upper] .section-title { font-size: 0.8125rem; letter-spacing: 0.06em; }

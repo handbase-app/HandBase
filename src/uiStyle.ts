@@ -13,7 +13,7 @@
 
 import { neonVars, type Neon } from './neon'
 
-export type StyleId = 'actuel' | 'sport' | 'officiel' | 'sombre'
+export type StyleId = 'nextar' | 'actuel' | 'sport' | 'officiel' | 'sombre'
 
 /** Couleurs d'une version (claire ou sombre) d'un style. */
 export interface Palette {
@@ -62,7 +62,10 @@ export interface UiStyle {
   label: string
   /** Une ligne sous le nom (vignette). */
   note: string
-  /** Polices : texte, titres, chiffres ; feuille Google Fonts chargée à la demande (hors ligne : polices du système). */
+  /**
+   * Polices : texte, titres, chiffres ; feuille Google Fonts chargée à la demande (hors ligne : polices du système). `href`
+   * vide : polices servies par l'appli elle-même (@fontsource, src/main.tsx), disponibles hors ligne (style Nextar).
+   */
   fonts?: { body: string; heading: string; figures: string; href: string; names: string }
   /** Arrondis (variables de Tailwind : rounded-sm, -md, -lg, -xl, -2xl suivent). */
   radius?: { sm: string; md: string; lg: string; xl: string; '2xl': string }
@@ -76,7 +79,59 @@ const SYS = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
 const GF = 'https://fonts.googleapis.com/css2?'
 
 export const STYLES: UiStyle[] = [
-  { id: 'actuel', label: 'Actuel', note: 'l’appli telle qu’elle est, six thèmes de couleurs' },
+  {
+    // Charte de la suite Nextar (maquette 01 validée le 06/12/2026, même style que Nextar Training ; une couleur par appli,
+    // Nextar en bleu ciel). Style par défaut depuis le 06/12. Jetons communs : fond, surface (cartes), encre, doux, trait,
+    // puce ; marque #0277BD (bouton plein, bouton rond), marque forte #075985 (texte coloré, onglet actif, sélection), marque
+    // douce #E0F2FE (src/index.css : --marque*). Polices Barlow et Barlow Condensed servies en local (hors ligne).
+    id: 'nextar',
+    label: 'Nextar',
+    note: 'la charte de la suite Nextar : Barlow, cartes arrondies, bleu ciel',
+    fonts: {
+      body: `"Barlow", ${SYS}`,
+      heading: `"Barlow Condensed", "Roboto Condensed", "Arial Narrow", ${SYS}`,
+      figures: `"Barlow", ${SYS}`,
+      href: '',
+      names: 'Barlow · Barlow Condensed',
+    },
+    // Avatars 10 · pastilles 12 · cartes 18 · bulles 20 (boutons 14 : utilitaire btn, src/index.css).
+    radius: { sm: '6px', md: '10px', lg: '12px', xl: '18px', '2xl': '20px' },
+    light: {
+      bg: '#f3f6fa',
+      panel: '#ffffff',
+      panel2: '#edf1f6',
+      line: '#dce3ec',
+      muted: '#5a6a80',
+      fg: '#12223a',
+      accent: '#075985',
+      accentText: '#075985',
+      onAccent: '#ffffff',
+      brand: '#0277bd',
+      brandText: '#075985',
+      onBrand: '#ffffff',
+      emph: { bg: '#075985', bg2: '#0a5078', fg: '#ffffff', muted: '#d6ebf8', accent: '#e0f2fe', onAccent: '#04192a', line: '#2a7fb0' },
+      scale: '#0277bd',
+      neon: { a: '#34d399', b: '#06b6d4', ink: '#0a182d', text: '#0f766e' },
+    },
+    dark: {
+      bg: '#0a111d',
+      panel: '#121c2c',
+      panel2: '#1a263a',
+      line: '#24334a',
+      muted: '#97a6bb',
+      fg: '#e5ecf6',
+      accent: '#9bdcfa',
+      accentText: '#9bdcfa',
+      onAccent: '#04192a',
+      brand: '#4cc3f5',
+      brandText: '#4cc3f5',
+      onBrand: '#04192a',
+      emph: { bg: '#0c2b40', bg2: '#123a55', fg: '#e5ecf6', muted: '#a9c6da', accent: '#4cc3f5', onAccent: '#04192a', line: '#1f4c6b' },
+      scale: '#4cc3f5',
+      neon: { a: '#89f7b3', b: '#61d0d1', ink: '#0a182d', text: '#89f7b3' },
+    },
+  },
+  { id: 'actuel', label: 'Actuel', note: 'l’appli d’avant la charte de la suite, six thèmes de couleurs' },
   {
     id: 'sport',
     label: 'Sport',
@@ -228,8 +283,9 @@ export const STYLES: UiStyle[] = [
   },
 ]
 
-export const DEFAULT_STYLE: StyleId = 'actuel'
-export const styleById = (id?: string | null): UiStyle => STYLES.find((s) => s.id === id) ?? STYLES[0]
+/** Style par défaut (rien de réglé, valeur inconnue) : la charte de la suite Nextar depuis le 06/12/2026 (avant : Actuel). */
+export const DEFAULT_STYLE: StyleId = 'nextar'
+export const styleById = (id?: string | null): UiStyle => STYLES.find((s) => s.id === id) ?? STYLES.find((s) => s.id === DEFAULT_STYLE)!
 
 // ---------- Choix de l'organisation (table hb_config, clé « apparence ») ----------
 
@@ -294,7 +350,7 @@ export function logoOk(v: string): boolean {
   }
 }
 
-/** Valeur stockée relue : style inconnu → Actuel ; nom coupé ; logo refusé s'il n'est pas une petite image. */
+/** Valeur stockée relue : style inconnu → le style par défaut (Nextar) ; nom coupé ; logo refusé s'il n'est pas une petite image. */
 export function cleanAppearance(v: unknown): Appearance {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return { ...DEFAULT_APPEARANCE }
   const o = v as Record<string, unknown>
@@ -372,7 +428,7 @@ export function styleLook(s: UiStyle, light: boolean): StyleLook {
   return {
     vars,
     attrs: { 'data-style': true, 'data-emph': true, 'data-header': !!p.header, 'data-map': !!p.map, 'data-upper': !!s.upperHeadings },
-    fontHref: s.fonts?.href,
+    fontHref: s.fonts?.href || undefined,
     themeColor: p.header?.bg ?? p.bg,
   }
 }

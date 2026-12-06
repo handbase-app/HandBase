@@ -1,5 +1,5 @@
-// Test des styles d'interface (src/uiStyle.ts, src/theme.ts) : rien de réglé = l'appli d'origine (mêmes variables, aucun
-// attribut de style) ; résolution du choix de l'organisation (clé « apparence » de hb_config) ; Clair / Sombre / Auto de
+// Test des styles d'interface (src/uiStyle.ts, src/theme.ts) : rien de réglé = la charte de la suite Nextar (06/12/2026) ;
+// Actuel = l'appli d'origine (mêmes variables, aucun attribut de style) ; résolution du choix de l'organisation (clé « apparence » de hb_config) ; Clair / Sombre / Auto de
 // chacun ; contrastes WCAG de chaque palette (texte 4,5:1 au moins) et couleurs d'état / graphiques encore lisibles.
 //
 //   npx jiti tools/test-styles.ts          (ajouter --table pour afficher tous les rapports de contraste)
@@ -31,7 +31,7 @@ assert.ok(Math.abs(contrast('#767676', '#ffffff') - 4.54) < 0.01)
 assert.equal(flatten('#ffffff80', '#000000'), '#808080')
 assert.equal(flatten('#123456', '#ffffff'), '#123456')
 
-// ---------- Actuel (par défaut) : exactement les variables d'avant ----------
+// ---------- Actuel : exactement les variables d'avant ----------
 for (const t of THEMES) {
   const look = computeLook('actuel', t.id)
   assert.deepEqual(look.vars, {
@@ -55,12 +55,15 @@ assert.equal(computeLook('actuel', 'auto', true).theme.id, 'clair')
 assert.equal(computeLook('actuel', 'auto', false).theme.id, 'nuit')
 
 // ---------- Choix de l'organisation ----------
-assert.deepEqual(resolveAppearance([]), { style: 'actuel' }, 'rien de réglé : Actuel')
+// Depuis le 06/12/2026, rien de réglé (ou valeur illisible) donne la charte de la suite Nextar (avant : Actuel) ; une
+// installation qui a enregistré « actuel » le garde.
+assert.deepEqual(resolveAppearance([]), { style: 'nextar' }, 'rien de réglé : Nextar')
+assert.deepEqual(resolveAppearance([{ id: APPEARANCE_KEY, key: APPEARANCE_KEY, value: { style: 'actuel' } }]), { style: 'actuel' }, 'Actuel enregistré : gardé')
 assert.deepEqual(resolveAppearance([{ id: APPEARANCE_KEY, key: APPEARANCE_KEY, value: { style: 'sport' } }]), { style: 'sport' })
-assert.deepEqual(resolveAppearance([{ id: APPEARANCE_KEY, key: APPEARANCE_KEY, value: { style: 'sport' }, deleted: true }]), { style: 'actuel' }, 'ligne supprimée')
-assert.deepEqual(resolveAppearance([{ id: 'sport', key: 'sport', value: { style: 'sport' } }]), { style: 'actuel' }, 'autre clé ignorée')
-assert.deepEqual(cleanAppearance({ style: 'inconnu' }), { style: 'actuel' })
-assert.deepEqual(cleanAppearance('sport'), { style: 'actuel' })
+assert.deepEqual(resolveAppearance([{ id: APPEARANCE_KEY, key: APPEARANCE_KEY, value: { style: 'sport' }, deleted: true }]), { style: 'nextar' }, 'ligne supprimée')
+assert.deepEqual(resolveAppearance([{ id: 'sport', key: 'sport', value: { style: 'sport' } }]), { style: 'nextar' }, 'autre clé ignorée')
+assert.deepEqual(cleanAppearance({ style: 'inconnu' }), { style: 'nextar' })
+assert.deepEqual(cleanAppearance('sport'), { style: 'nextar' })
 assert.deepEqual(cleanAppearance({ style: 'officiel', name: '  Ligue Fictive  ' }), { style: 'officiel', name: 'Ligue Fictive' })
 assert.equal(cleanAppearance({ style: 'sport', name: 'x'.repeat(80) }).name?.length, 40)
 const png = 'data:image/png;base64,iVBORw0KGgo='
@@ -102,7 +105,9 @@ for (const s of STYLES.filter((x) => x.id !== 'actuel')) {
   assert.equal(computeLook(s.id, 'auto', false).vars['--color-bg'], s.dark!.bg)
   const look = styleLook(s, true)
   assert.equal(look.attrs['data-style'], true)
-  assert.ok(look.fontHref?.startsWith('https://fonts.googleapis.com/'), 'polices : Google Fonts seulement')
+  // Polices : servies par l'appli (Nextar, @fontsource : hors ligne) ou Google Fonts, rien d'autre.
+  if (s.id === 'nextar') assert.equal(look.fontHref, undefined, 'Nextar : polices locales, aucune feuille chargée')
+  else assert.ok(look.fontHref?.startsWith('https://fonts.googleapis.com/'), 'polices : Google Fonts seulement')
   for (const k of ['sm', 'md', 'lg', 'xl', '2xl']) assert.ok(look.vars[`--radius-${k}`], `${s.id} : --radius-${k}`)
 }
 assert.equal(styleLook(STYLES.find((s) => s.id === 'officiel')!, true).attrs['data-header'], true, 'Officiel : en-tête coloré')
