@@ -40,8 +40,8 @@ t('mots de la maquette, par tranche', () => {
   const uniq = (k: keyof typeof LEVEL_WORDS) => [...new Set(words((v) => levelWord(k, v)))]
   assert.deepEqual(uniq('energie'), ['À recharger', 'En charge', 'Batterie OK', 'Pleine forme', 'Full charge'])
   assert.deepEqual(uniq('fraicheur'), ['Jambes à reposer', 'Ça tourne doucement', 'Jambes OK', 'Jambes légères', 'Jambes de feu'])
-  assert.deepEqual(uniq('humeur'), ['Mood tranquille', 'Ça va', 'Good vibes', 'Grosse vibe', 'Au max'])
-  assert.deepEqual(uniq('sommeil'), ['Nuit courte', 'Nuit moyenne', 'Bonne nuit', 'Grosse nuit', 'Nuit de champion'])
+  assert.deepEqual(uniq('humeur'), ['Mood tranquille', 'Ça va', 'Good vibes', 'Le sourire', 'Au max'])
+  assert.deepEqual(uniq('sommeil'), ['Nuit courte', 'Nuit moyenne', 'Bonne nuit', 'Belle nuit', 'Nuit de champion'])
   assert.equal(levelWord('energie', 7)!.word, 'Pleine forme')
   assert.equal(levelWord('sommeil', 9)!.word, 'Nuit de champion')
   assert.equal(levelWord('humeur', 1)!.word, 'Mood tranquille')
