@@ -52,7 +52,7 @@ export function LevelFrame({ levels, size, children }: { levels: readonly Level[
     : levelCss(left)
   const ring = 'linear-gradient(#000 0 0)'
   return (
-    <span className="relative inline-flex shrink-0 rounded-lg" style={{ width: size, height: size }} title={levelLabel(levels)} data-niveaux={levels.join(' ')}>
+    <span className="relative inline-flex shrink-0 rounded-md" style={{ width: size, height: size }} title={levelLabel(levels)} data-niveaux={levels.join(' ')}>
       {children}
       <span
         aria-hidden
@@ -60,7 +60,7 @@ export function LevelFrame({ levels, size, children }: { levels: readonly Level[
         style={{
           inset: -(w + RING_GAP),
           padding: w,
-          borderRadius: `calc(var(--radius-lg) + ${w + RING_GAP}px)`,
+          borderRadius: `calc(var(--radius-md) + ${w + RING_GAP}px)`,
           background: fill,
           WebkitMask: `${ring} content-box, ${ring}`,
           WebkitMaskComposite: 'xor',

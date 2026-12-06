@@ -71,13 +71,13 @@ export function RowAvatar({ p, size }: { p: Pick<Player, 'firstName' | 'lastName
 
 function Face({ p, size }: { p: Pick<Player, 'firstName' | 'lastName' | 'photo' | 'position'>; size: number }) {
   const src = photoSrc(p.photo)
-  if (src) return <img src={src} alt="" className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />
+  if (src) return <img src={src} alt="" className="shrink-0 rounded-md object-cover" style={{ width: size, height: size }} />
   const hue = positionHue(p.position)
   const initials = ((p.lastName?.[0] ?? '') + (p.firstName?.[0] ?? '')).toUpperCase()
   return (
     <div
       aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-lg font-bold tracking-tight ${hue ? '' : 'bg-panel-2 text-muted'}`}
+      className={`flex shrink-0 items-center justify-center rounded-md font-bold tracking-tight ${hue ? '' : 'bg-panel-2 text-muted'}`}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.34), ...hueBg(hue) }}
     >
       {initials || '?'}
@@ -335,7 +335,7 @@ function Row({
           onClick={avatarLink.onClick}
           title="Voir la fiche"
           aria-label={`Fiche de ${p.firstName} ${p.lastName}`}
-          className="relative z-[1] shrink-0 rounded-lg hover:ring-2 hover:ring-accent/60"
+          className="relative z-[1] shrink-0 rounded-md hover:ring-2 hover:ring-accent/60"
         >
           {avatar}
         </Link>

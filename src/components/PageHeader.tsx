@@ -57,9 +57,9 @@ export function PageHeader({
 }
 
 /**
- * « ⋮ » d'une page de liste (Joueurs, Événements, Groupes) : toutes les actions de la liste (« Nouveau joueur » en premier,
- * « Ajouter à un groupe », « Exporter »…) dans ce menu (petite fenêtre accrochée au bouton, sur téléphone aussi). Posé au
- * bout de la barre « Demander » de la liste, juste à droite de la pilule (BarActions) : rond, même hauteur que la pilule.
+ * « ⋯ » d'une page de liste (Joueurs, Événements, Groupes) : toutes les actions de la liste (« Nouveau joueur » en premier,
+ * « Ajouter à un groupe », « Exporter »…) dans ce menu (petite fenêtre accrochée au bouton, sur téléphone aussi). Posé DANS
+ * la barre « Demander » de la liste, après « Filtres » (BarActions ; charte de la suite du 06/12/2026, avant : rond à côté).
  */
 export function MoreActions({ title, subtitle, items, label = 'Plus d’actions' }: { title: ReactNode; subtitle?: ReactNode; items: (MenuItem | false | undefined | null)[]; label?: string }) {
   const menu = useRowMenu()
@@ -78,13 +78,13 @@ export function MoreActions({ title, subtitle, items, label = 'Plus d’actions'
           const r = e.currentTarget.getBoundingClientRect()
           menu.open({ x: r.right, y: r.bottom, top: r.top, alignRight: true })
         }}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border bg-panel text-fg shadow-sm transition hover:border-accent ${menu.anchor ? 'border-accent' : 'border-line'}`}
+        className={`flex h-[38px] w-[30px] shrink-0 items-center justify-center rounded-full transition hover:text-fg ${menu.anchor ? 'text-marque-forte' : 'text-muted'}`}
       >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-          {/* ⋮ vertical, comme tous les menus de l'appli (31/10). */}
-          <circle cx="12" cy="5" r="1.7" />
+        <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="currentColor" aria-hidden>
+          {/* ⋯ dans la barre (charte de la suite). */}
+          <circle cx="5" cy="12" r="1.7" />
           <circle cx="12" cy="12" r="1.7" />
-          <circle cx="12" cy="19" r="1.7" />
+          <circle cx="19" cy="12" r="1.7" />
         </svg>
       </button>
       {menu.anchor && <ItemMenu anchor={menu.anchor} title={title} subtitle={subtitle} items={list} onClose={menu.close} />}
@@ -127,7 +127,7 @@ export function BelowBar({ actions, children }: { actions?: ReactNode; children:
   )
 }
 
-/** BelowBar avec ce que BarActions a donné (barre de useListQuery). */
+/** Ce que BarActions a donné sous la barre (barre de useListQuery), à toute sa largeur : « ⋯ » est dans la barre. */
 export function BarBelowRow() {
-  return <BelowBar actions={useContext(BarActionsCtx)}>{useContext(BarBelowCtx)}</BelowBar>
+  return <BelowBar>{useContext(BarBelowCtx)}</BelowBar>
 }

@@ -329,7 +329,7 @@ export function ItemMenu({ anchor, title, subtitle, items, onClose }: { anchor: 
       >
         {!phone && (
           <div role="presentation" className="flex flex-col border-b border-line px-3 pt-1.5 pb-2">
-            <span className="truncate text-[13px] font-extrabold">{title}</span>
+            <span className="truncate font-cond text-[17px] leading-tight font-bold">{title}</span>
             {subtitle && <span className="truncate text-[11px] text-muted">{subtitle}</span>}
           </div>
         )}

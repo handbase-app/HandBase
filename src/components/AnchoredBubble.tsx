@@ -88,7 +88,7 @@ export function AnchoredBubble({
         )}
         <div className="flex shrink-0 items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className={`${wide ? 'text-lg' : 'text-[15px]'} leading-tight font-extrabold`}>{title}</div>
+            <div className={`font-cond ${wide ? 'text-[21px]' : 'text-[19px]'} leading-tight font-bold`}>{title}</div>
             {sub && <div className={`mt-0.5 flex items-center gap-1.5 ${wide ? 'text-xs' : 'text-[11px]'} text-muted`}>{sub}</div>}
           </div>
           <button className="-mt-1.5 -mr-2 min-h-9 min-w-9 shrink-0 text-muted" aria-label="Fermer" onClick={onClose}>

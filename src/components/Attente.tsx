@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { NextarStar } from './Brand'
 import { useAiFlight, waitStat } from '../aiWait'
 import { etaText, expectedMs, isSlow, progressAt, waitText } from '../attente'
 
@@ -48,9 +49,10 @@ export function useWait(active: boolean, mode = 'question'): Wait {
 
 /** ✦ de l'assistant ; pendant une demande, il tourne doucement (immobile si « Réduire les animations »). */
 export function Spark({ busy, className = '' }: { busy?: boolean; className?: string }) {
+  // Charte de la suite (06/12/2026) : l'étoile du logo Nextar, couleur de la marque, à la place du ✦.
   return (
-    <span className={`shrink-0 text-ai ${busy ? 'wait-spin' : ''} ${className}`} aria-hidden>
-      ✦
+    <span className={`inline-flex shrink-0 text-ai ${busy ? 'wait-spin' : ''} ${className}`} aria-hidden>
+      <NextarStar className="h-[1.1em] w-[1.1em]" />
     </span>
   )
 }

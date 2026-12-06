@@ -1015,7 +1015,15 @@ export function usePlayersQuery(
       calculating={calculating || !!hosted?.busy}
       compact={hosted?.compact}
       label={questionReady ? 'Demander : filtrer ou poser une question' : 'Rechercher un joueur'}
-      trailing={!hosted ? filtersChip : undefined}
+      // Charte de la suite (06/12/2026) : « ⋯ » (actions de la liste) DANS la barre, après « Filtres ».
+      trailing={
+        !hosted ? (
+          <>
+            {filtersChip}
+            <BarActionsSlot />
+          </>
+        ) : undefined
+      }
       saved={
         !hosted
           ? {
@@ -1140,7 +1148,7 @@ export function usePlayersQuery(
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
       <div className="flex items-center gap-2">
         {field}
-        <BarActionsSlot />
+        {hosted && <BarActionsSlot />}
       </div>
       {/* Onglets de la page sous la barre, à sa largeur (BarActions `below` : Événements → « Autour de moi »). */}
       <BarBelowRow />

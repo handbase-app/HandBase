@@ -48,7 +48,9 @@ export function PictoTabs<T extends string>({
     // Dans le panneau de droite (marge haute pt-3), les onglets collent au bord même du cadre : sinon une bande
     // de 0,75 rem laisse voir le contenu qui défile au-dessus d'eux.
     <div data-fiche-onglets className={`sticky z-10 -mx-4 border-b border-line px-4 ${inPanel ? 'bg-bg' : 'bg-bg/95 backdrop-blur'}`} style={{ top: inPanel ? '-0.75rem' : top }}>
-      <div className="flex items-center gap-1 py-1.5">
+      {/* Charte de la suite (06/12/2026) : onglets en pastilles de 38 px bordées, l'onglet ouvert sur la marque douce ; nom
+          écrit dans l'onglet ouvert, et dans tous à partir de 640 px. */}
+      <div className="flex items-center gap-1.5 py-2">
         {tabs
           .filter((t) => !hidden.includes(t.id))
           .map((t) => {
@@ -64,23 +66,21 @@ export function PictoTabs<T extends string>({
                 aria-current={on ? 'true' : undefined}
                 title={dot ? `${t.label} : ${dot}` : t.label}
                 data-onglet={t.id}
-                className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-full text-xs font-bold transition ${on ? 'flex-none bg-accent/15 px-3 text-accent' : 'flex-1 text-muted hover:text-fg'}`}
+                className={`flex h-[38px] min-w-0 items-center justify-center gap-1.5 rounded-[19px] border text-[13.5px] font-semibold transition sm:flex-none sm:px-3 ${on ? 'flex-none border-transparent bg-marque-douce px-3 text-marque-forte' : 'flex-1 border-line bg-panel text-muted hover:text-fg'}`}
               >
                 <span className="relative shrink-0">
                   <Icon name={t.icon} className="h-[18px] w-[18px]" />
                   {!on && n > 0 && (
-                    <span aria-hidden className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-line px-1 text-center text-[9px] leading-4 font-bold text-fg">
+                    <span aria-hidden className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-line px-1 text-center text-[9px] leading-4 font-bold text-fg sm:hidden">
                       {n}
                     </span>
                   )}
                   {dot && <span aria-hidden data-testid="point-onglet" className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-accent ring-2 ring-bg" />}
                 </span>
-                {on && (
-                  <span aria-hidden className="whitespace-nowrap">
-                    {t.label}
-                    {n > 0 && <span className="ml-1 text-[10px] opacity-70">{n}</span>}
-                  </span>
-                )}
+                <span aria-hidden className={`whitespace-nowrap ${on ? '' : 'hidden sm:inline'}`}>
+                  {t.label}
+                  {n > 0 && <span className="ml-1.5 rounded-lg bg-panel-2 px-[5px] text-[11px] leading-4 font-bold text-fg">{n}</span>}
+                </span>
               </button>
             )
           })}

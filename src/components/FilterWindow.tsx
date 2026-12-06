@@ -61,7 +61,7 @@ export function FiltersButton({
 }) {
   const cls =
     variant === 'chip'
-      ? `flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-bold whitespace-nowrap transition ${w.open || n ? 'bg-accent/15 text-fg' : 'bg-panel-2 text-muted hover:text-fg'}`
+      ? `flex h-[38px] shrink-0 items-center rounded-[19px] pr-2.5 pl-3 text-[13.5px] font-semibold whitespace-nowrap transition ${w.open || n ? 'bg-marque-douce text-marque-forte' : 'bg-panel-2 text-fg hover:brightness-95'}`
       : `${compact ? 'min-h-8' : 'min-h-11'} shrink-0 rounded-full border px-3 text-xs font-bold ${w.open || n ? 'border-accent text-fg' : 'border-line text-muted'} ${w.open ? 'bg-accent/15' : 'bg-panel-2'}`
   const name = n ? `Filtres : ${n} posé${n > 1 ? 's' : ''}` : 'Filtres'
   return (
@@ -78,7 +78,7 @@ export function FiltersButton({
       >
         {count && (
           <>
-            <span className="wait-count text-fg tabular-nums">{count.shown}</span>
+            <span className={`wait-count font-cond text-[15px] leading-none font-bold tabular-nums ${variant === 'chip' ? '' : 'text-fg'}`}>{count.shown}</span>
             <span className="mx-1 opacity-60" aria-hidden>
               ·
             </span>
@@ -86,7 +86,7 @@ export function FiltersButton({
         )}
         Filtres
         {n > 0 && (
-          <span className="ml-1 rounded-full bg-accent px-1.5 text-[10px] text-white" aria-hidden>
+          <span className="ml-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-marque px-1 text-[11px] font-bold text-sur-marque" aria-hidden>
             {n}
           </span>
         )}
@@ -310,10 +310,10 @@ function Win({ w, count, onClear, children, title, modal, footer, closeLabel = '
       }
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-line py-1.5 pr-1.5 pl-3.5">
-        <h2 id={titleId} className="min-w-0 flex-1 text-sm font-extrabold">
+        <h2 id={titleId} className="min-w-0 flex-1 text-[19px] leading-tight font-bold">
           {title}
         </h2>
-        <button type="button" className="flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted hover:bg-panel-2 hover:text-fg" aria-label={closeLabel} onClick={() => close(true)}>
+        <button type="button" className="flex min-h-10 min-w-10 items-center justify-center rounded-full text-muted hover:text-fg" aria-label={closeLabel} onClick={() => close(true)}>
           <span aria-hidden className="text-base leading-none">
             ✕
           </span>
@@ -385,7 +385,7 @@ export function FilterField({ label, children, id, k }: { label: string; childre
 
 /** Pastille à bascule des réglages (cochée : pleine, couleur d'accent). `small` : 32 px de haut, texte de 11 px. */
 export const pillClass = (on: boolean, small?: boolean) =>
-  `${small ? 'min-h-8 px-2 text-[11px]' : 'min-h-9 px-2.5 text-xs'} rounded-full border font-bold transition disabled:opacity-40 ${on ? 'border-accent bg-accent text-white' : 'border-line bg-panel-2 text-muted hover:text-fg'}`
+  `${small ? 'min-h-8 px-2 text-[11px]' : 'min-h-9 px-2.5 text-[12.5px]'} rounded-[12px] border font-semibold transition disabled:opacity-40 ${on ? 'border-marque/60 bg-marque-douce text-marque-forte' : 'border-transparent bg-panel-2 text-fg hover:brightness-95'}`
 
 /**
  * Pastilles à cocher (listes courtes : postes, latéralité, trimestre, type…) : « Tous » (rien de coché) puis chaque valeur,

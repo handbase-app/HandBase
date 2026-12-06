@@ -272,7 +272,13 @@ export function useListQuery<F extends object, T, C>(o: ListQueryOptions<F, T, C
       disabled={sending || rec}
       wait={busy ? { phrase: busy, cancel: () => abort.current?.abort() } : null}
       label={micReady ? 'Demander : filtrer ou poser une question' : 'Rechercher'}
-      trailing={filtersButton}
+      // Charte de la suite (06/12/2026) : « ⋯ » (actions de la liste) DANS la barre, après « Filtres ».
+      trailing={
+        <>
+          {filtersButton}
+          <BarActionsSlot />
+        </>
+      }
     />
   )
   const shownResult = result && (result.nothing || !result.after || sameListQuery(spec, result.after, qy)) ? result : null
@@ -346,10 +352,7 @@ export function useListQuery<F extends object, T, C>(o: ListQueryOptions<F, T, C
   // Barre « Demander », pastilles et filtres : largeur maximale, centrés (façon Google) sur grand écran.
   const ui = (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-      <div className="flex items-center gap-2">
-        {field}
-        <BarActionsSlot />
-      </div>
+      <div className="flex items-center gap-2">{field}</div>
       <BarBelowRow />
       {status}
       {chips}

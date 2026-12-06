@@ -26,7 +26,7 @@ export function CapsuleTabs<T extends string>({
   className?: string
 }) {
   return (
-    <div role="tablist" aria-label={label} className={`flex rounded-full border border-line bg-panel p-0.5 text-xs font-bold shadow-sm ${className}`}>
+    <div role="tablist" aria-label={label} className={`flex rounded-[14px] bg-panel-2 p-[3px] text-[13.5px] font-semibold ${className}`}>
       {items.map((it) => {
         const on = it.value === value
         return (
@@ -38,7 +38,7 @@ export function CapsuleTabs<T extends string>({
             data-tab={it.value}
             onClick={() => onChange(it.value)}
             aria-label={it.count !== undefined && typeof it.label === 'string' ? `${it.label} (${it.count})` : undefined}
-            className={`flex min-w-0 flex-1 items-center justify-center rounded-full px-1.5 transition-colors ${compact ? 'py-1.5' : 'py-2'} ${on ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-fg/5 hover:text-fg'}`}
+            className={`flex min-w-0 flex-1 items-center justify-center rounded-[11px] px-1.5 transition-colors ${compact ? 'py-1.5' : 'py-[7px]'} ${on ? 'bg-panel text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]' : 'text-muted hover:text-fg'}`}
           >
             <span className="min-w-0 leading-tight text-balance">
               {it.label}

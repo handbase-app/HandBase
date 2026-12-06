@@ -1731,8 +1731,18 @@ export default function Coverage() {
             pas de barre de question (le « ⋯ » reste, au bout de la ligne des filtres). */}
         {(!phone || oneBar) && (
           <div className="mx-auto flex w-full max-w-3xl items-start gap-2">
-            <AskQuestion className="min-w-0 flex-1" trailing={oneBar ? bar.filtersChip : undefined} calculating={busy} notice={false} />
-            {moreActions}
+            {/* Charte de la suite (06/12/2026) : « ⋯ » dans la barre, après « Filtres ». */}
+            <AskQuestion
+              className="min-w-0 flex-1"
+              trailing={
+                <>
+                  {oneBar && bar.filtersChip}
+                  {moreActions}
+                </>
+              }
+              calculating={busy}
+              notice={false}
+            />
           </div>
         )}
         {savedQuestions}

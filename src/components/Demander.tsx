@@ -604,7 +604,8 @@ export function Demander(p: DemanderProps) {
     <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[min(70vh,28rem)] overflow-y-auto overscroll-contain rounded-win border border-ai/40 bg-panel shadow-2xl">{menuBody}</div>
   )
 
-  const h = p.compact ? 'min-h-9' : 'min-h-12'
+  // Charte de la suite (06/12) : barre de 50 px, toute arrondie, bordure de 1,5 px.
+  const h = p.compact ? 'min-h-9' : 'min-h-[50px]'
   return (
     <div ref={wrap} className={`relative min-w-0 flex-1 ${p.className ?? ''}`}>
       <form
@@ -616,9 +617,9 @@ export function Demander(p: DemanderProps) {
       >
         {/* Barre en pilule, façon Google : tout est DANS la barre (✦, texte, ✕, envoi ou micro, « Filtres »). */}
         <div
-          className={`flex ${h} min-w-0 flex-1 items-center gap-1 rounded-full border border-line bg-panel py-0 pr-1.5 pl-4 shadow-sm transition-shadow focus-within:border-ai focus-within:shadow-md ${p.compact ? 'text-xs' : ''}`}
+          className={`flex ${h} min-w-0 flex-1 items-center gap-1.5 rounded-full border-[1.5px] border-line bg-panel py-0 pr-1.5 pl-3.5 transition-shadow focus-within:border-marque focus-within:shadow-md ${p.compact ? 'text-xs' : 'text-[14.5px]'}`}
         >
-          <Spark busy={wait.on} />
+          <Spark busy={wait.on} className={p.compact ? '' : 'text-[19px]'} />
           <input
             ref={inputRef}
             id={`${id}-in`}
@@ -694,7 +695,7 @@ export function Demander(p: DemanderProps) {
             // Une phrase tapée : l'envoi remplace le micro (une seule action à droite).
             <button
               type="submit"
-              className={`flex ${p.compact ? 'h-7 w-7' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-ai text-white hover:opacity-90 disabled:opacity-60`}
+              className={`flex ${p.compact ? 'h-7 w-7' : 'h-[38px] w-[38px]'} shrink-0 items-center justify-center rounded-full bg-marque text-sur-marque hover:opacity-90 disabled:opacity-60`}
               disabled={p.disabled}
               aria-label="Envoyer la demande"
               title="Envoyer (Entrée)"
@@ -712,8 +713,8 @@ export function Demander(p: DemanderProps) {
                 aria-pressed={rec}
                 title={rec ? 'Arrêter : la phrase est transcrite puis appliquée' : `Touchez et dites par exemple « ${p.micHint ?? 'les gauchers de 2011'} » ; touchez à nouveau pour finir (ou maintenez pendant que vous parlez)`}
                 disabled={sending || p.disabled}
-                className={`relative flex ${p.compact ? 'h-7 w-7' : 'h-9 w-9'} shrink-0 touch-none items-center justify-center rounded-full transition select-none [-webkit-touch-callout:none] ${
-                  rec ? 'bg-red-600 text-white shadow-[0_0_0_4px_rgba(220,38,38,0.35)]' : 'text-fg hover:bg-panel-2 active:bg-ai active:text-white'
+                className={`relative flex ${p.compact ? 'h-7 w-7' : 'h-[38px] w-[38px]'} shrink-0 touch-none items-center justify-center rounded-full transition select-none [-webkit-touch-callout:none] ${
+                  rec ? 'bg-red-600 text-white shadow-[0_0_0_4px_rgba(220,38,38,0.35)]' : 'bg-marque-douce text-marque-forte hover:brightness-95 active:bg-marque active:text-sur-marque'
                 } disabled:opacity-70`}
                 {...p.mic.buttonProps}
               >
@@ -722,7 +723,7 @@ export function Demander(p: DemanderProps) {
                 ) : rec ? (
                   <span className="h-3.5 w-3.5 rounded-sm bg-white" />
                 ) : (
-                  <Icon name="mic" className={p.compact ? 'h-4 w-4' : 'h-5 w-5'} />
+                  <Icon name="mic" className={p.compact ? 'h-4 w-4' : 'h-[17px] w-[17px]'} />
                 )}
               </button>
             )

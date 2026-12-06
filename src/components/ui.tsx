@@ -42,10 +42,10 @@ export const photoSrc = (s?: string) => (s?.startsWith('data:image/') ? s : unde
 export function Avatar({ p, size = 40 }: { p: Pick<Player, 'firstName' | 'lastName' | 'photo'>; size?: number }) {
   const initials = ((p.lastName?.[0] ?? '') + (p.firstName?.[0] ?? '')).toUpperCase()
   return photoSrc(p.photo) ? (
-    <img src={photoSrc(p.photo)} alt="" className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />
+    <img src={photoSrc(p.photo)} alt="" className="shrink-0 rounded-md object-cover" style={{ width: size, height: size }} />
   ) : (
     <div
-      className="flex shrink-0 items-center justify-center rounded-lg border border-line bg-panel-2 font-extrabold text-accent"
+      className="flex shrink-0 items-center justify-center rounded-md border border-line bg-panel-2 font-extrabold text-accent"
       style={{ width: size, height: size, fontSize: size * 0.32 }}
     >
       {initials || '?'}
@@ -121,8 +121,9 @@ export function PosBadges({ p, levels }: { p: Pick<Player, 'position' | 'seconda
  * texte discret, survol léger. Pour les bascules faites à la main (sens du tri, filtres « Tous / … », vues Tableau / Radar…) ;
  * sinon Segmented ou CapsuleTabs.
  */
-export const SEG_BOX = 'flex gap-[3px] rounded-full border border-line bg-panel p-[3px]'
-export const segItem = (on: boolean) => `rounded-full font-bold transition ${on ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-fg/5 hover:text-fg'}`
+// Charte de la suite (06/12/2026) : segmenté sur fond de pastille, l'élément choisi en carte blanche (ombre légère).
+export const SEG_BOX = 'flex gap-[3px] rounded-[14px] bg-panel-2 p-[3px]'
+export const segItem = (on: boolean) => `rounded-[11px] font-semibold transition ${on ? 'bg-panel text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]' : 'text-muted hover:text-fg'}`
 
 export function Segmented<T extends string>({
   value,

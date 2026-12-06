@@ -145,6 +145,12 @@
   --scrim-blur: 6px;
   --scrim-light-blur: 4px;
 }
+/* « Demander » (étoile, barre d'attente, fenêtre) dans la couleur de la marque, plus dans son bleu à part. html:root passe
+   devant :root[data-light] (plus bas). */
+html:root[data-style="nextar"] {
+  --color-ai: var(--marque);
+  --color-ai-soft: var(--marque-douce);
+}
 
 html, body, #root { min-height: 100%; }
 /* Pas de zoom à deux doigts ni de double appui (appli de terrain) : le défilement reste. Voir aussi index.html et main.tsx (iPhone). */
