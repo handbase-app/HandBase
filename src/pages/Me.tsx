@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PictoTabs, type PictoTab } from '../components/PictoTabs'
 import { meTabOf, withMeTab, type MeTab } from '../tabQuery'
 import { readMeTab, writeMeTab } from '../meTab'
 import { BackButton } from '../backNav'
-import { playerName, SectionTitle } from '../components/ui'
+import { Icon, playerName, SectionTitle, type IconName } from '../components/ui'
 import { PlayerAvatar } from '../components/LevelRing'
 import { selectionSummary } from '../selections'
 import { alive, db, fmtDate, dayOf, poleSummary, POSITIONS, positionLabel, today, TRIAL, type Player, type PlayerSelf } from '../db'
@@ -204,6 +204,13 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
     if (natural < header) window.scrollTo({ top: window.scrollY + natural - header })
   }
   const panel = (t: MeTab) => (t === tab ? 'flex flex-col gap-4' : 'hidden')
+  // Onglet ouvert depuis une carte d'Aujourd'hui : nouvelle entrée d'historique (« Retour » revient sur Aujourd'hui).
+  const navigate = useNavigate()
+  const openTab = (t: MeTab) => {
+    writeMeTab(t)
+    navigate(`/moi${withMeTab(search, t)}`, { state })
+    window.scrollTo({ top: 0 })
+  }
   // Wellness du jour demandé et pas encore rempli : point sur l'onglet Aujourd'hui (prévenu par la carte, toujours montée).
   const [wellnessPending, setWellnessPending] = useState(false)
   // Aujourd'hui en tableau de bord (TODAY_HUD, coupé) : « J'ai besoin d'en parler » y est déjà (pas une 2e fois en bas de cet onglet).
@@ -326,15 +333,25 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
           <BackButton fallback={`/joueurs/${p.id}`} label="FICHE" className="shrink-0" />
         </div>
       )}
-      <h1 ref={tabsAnchor} className="text-lg font-extrabold">{preview ? `La page ${g.duJoueur}` : 'Ma page'}</h1>
+      {/* Charte de la suite (06/12/2026) : « Salut Lucas ! » en Barlow Condensed, la date en sur-titre à droite. Compte joueur :
+          les onglets sont dans la barre du bas (Aujourd'hui, Mes tests, Mes matchs, Moi ; Mon cahier et Ma lampe par le rond
+          « Demander » et les cartes d'Aujourd'hui) ; aperçu d'un administrateur : les onglets à pictogrammes, comme avant. */}
+      <div className="flex items-end justify-between gap-3">
+        <h1 ref={tabsAnchor} className="min-w-0 font-cond text-[26px] leading-none font-extrabold">
+          {preview ? `La page ${g.duJoueur}` : `Salut ${p.firstName || 'toi'} !`}
+        </h1>
+        <span className="surtitre mb-[3px] shrink-0">{todayLabel()}</span>
+      </div>
 
-      <PictoTabs
-        tabs={TABS}
-        tab={tab}
-        setTab={setTab}
-        hidden={hidden}
-        dots={{ aujourdhui: wellnessPending && 'wellness à remplir', moi: dirty && canWrite && 'pas encore enregistré' }}
-      />
+      {!isPlayerRole(role) && (
+        <PictoTabs
+          tabs={TABS}
+          tab={tab}
+          setTab={setTab}
+          hidden={hidden}
+          dots={{ aujourdhui: wellnessPending && 'wellness à remplir', moi: dirty && canWrite && 'pas encore enregistré' }}
+        />
+      )}
 
       {/* Onglets : tous gardés montés (cachés quand ils sont fermés), comme quand tout était sur une seule page : rien de ce
           qui est en cours de saisie (wellness, séance, équipe, note du journal…) ne se perd en changeant d'onglet. */}
@@ -357,6 +374,12 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
           )}
         </div>
         <p className="card hidden p-4 text-xs text-muted peer-empty:block">Rien à remplir aujourd’hui : tes objectifs et tes questionnaires apparaîtront ici.</p>
+        {/* Ma lampe et Mon cahier (charte : carte « Ma lampe » sous la forme du matin) ; nouvelle entrée d'historique : « Retour »
+            ramène ici. */}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <TabCard icon="lamp" tone="bg-ambre-doux text-ambre" title="Ma lampe" sub="Forme, séance, cahier : allume-la chaque jour" onClick={() => openTab('lampe')} />
+          <TabCard icon="book" tone="bg-marque-douce text-marque-forte" title="Mon cahier" sub="Tes notes du hand, à toi" onClick={() => openTab('cahier')} />
+        </div>
       </div>
 
       <div className={panel('tests')} role="tabpanel" aria-label="Mes tests">
@@ -562,6 +585,28 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
         )}
       </div>
     </div>
+  )
+}
+
+/** « Lundi 7 décembre ». */
+const todayLabel = () => {
+  const s = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/** Carte qui ouvre un onglet de « Ma page » (Ma lampe, Mon cahier) : picto dans un carré teinté, titre, ligne grise, chevron. */
+function TabCard({ icon, tone, title, sub, onClick }: { icon: IconName; tone: string; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="card flex min-h-[64px] items-center gap-3 px-3 py-2.5 text-left transition hover:border-marque/60">
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${tone}`}>
+        <Icon name={icon} className="h-[22px] w-[22px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[14.5px]">{title}</b>
+        <span className="block truncate text-[13px] text-muted">{sub}</span>
+      </span>
+      <Icon name="chevron" className="h-[18px] w-[18px] shrink-0 text-muted" />
+    </button>
   )
 }
 

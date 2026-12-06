@@ -27,7 +27,6 @@ import {
   PAIN_TEXT_MAX,
   PAIN_TYPES,
   rpeWord,
-  scaleWord,
   searchAreas,
   sessionLoad,
   SESSIONS_PER_DAY,
@@ -35,6 +34,11 @@ import {
   SILHOUETTE_POINTS,
   wellnessEnabledOf,
   WELLNESS_ITEMS,
+  isTopLevel,
+  LEVEL_INVITE,
+  LEVEL_WORDS,
+  levelWord,
+  type LevelWord,
   type BodyView,
   type PainEntry,
   type PainSide,
@@ -47,7 +51,8 @@ import {
 } from '../wellness'
 import { fetchMyWellness, isLocalWellness, removeMySession, saveMySession, saveMyWellness, type MyWellness } from '../wellnessApi'
 import { ask } from './Confirm'
-import { SectionTitle } from './ui'
+import { Icon, SectionTitle, SEG_BOX, segItem } from './ui'
+import { WellnessPicto } from './WellnessPicto'
 
 /*
  * Wellness, côté JEUNE (page /moi ; src/wellness.ts, supabase/073_wellness.sql) :
@@ -218,10 +223,68 @@ function Scale({ label, hint, value, onChange, word, small }: { label: string; h
   )
 }
 
-const scoreWord = (v?: number) => {
-  const s = scaleWord(v)
-  return s ? `${s.emoji} ${s.word}` : null
+// ---------- Jauge du matin (charte de la suite) ----------
+
+/**
+ * Jauge à toucher de « Ma forme du matin » (charte de la suite, maquette 01 du 06/12/2026 ; mêmes 10 cases que HudGauge,
+ * src/components/WellnessHud.tsx) : la question fun en petit, le picto (direction A, src/components/WellnessPicto.tsx) et le
+ * mot de la tranche en gros (Barlow Condensed), la note /10 à droite ; 10 cases de 26 px, remplies de la marque jusqu'à la
+ * note, du vert à 9 et 10. Toucher la note choisie l'enlève. Clavier : flèches, Début / Fin. Avant de toucher : « Touche ta
+ * jauge », en gris.
+ */
+function Gauge({ label, question, value, onChange, level }: { label: string; question: string; value?: number; onChange: (v: number | undefined) => void; level: (v?: number) => LevelWord | null }) {
+  const group = useRef<HTMLDivElement>(null)
+  const lv = level(value)
+  const shown = lv ?? LEVEL_INVITE
+  const top = isTopLevel(value)
+  const tone = top ? 'var(--vert)' : 'var(--marque)'
+  const pick = (v: number) => {
+    onChange(v)
+    ;(group.current?.children[v - 1] as HTMLElement | undefined)?.focus()
+  }
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const cur = value ?? 0
+    const next = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? Math.min(10, cur + 1) : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? Math.max(1, cur - 1) : e.key === 'Home' ? 1 : e.key === 'End' ? 10 : 0
+    if (!next) return
+    e.preventDefault()
+    pick(next)
+  }
+  return (
+    <fieldset className="min-w-0" data-testid="jauge">
+      <legend className="sr-only">{label}</legend>
+      <div className="text-[12.5px] font-bold text-muted" aria-hidden>
+        {question}
+      </div>
+      <div className="mt-1 flex min-w-0 items-center gap-2.5" aria-live="polite">
+        <WellnessPicto icon={shown.icon} size={30} style={{ color: lv ? tone : undefined }} className={lv ? '' : 'text-muted'} />
+        <span className={`min-w-0 flex-1 font-cond text-[21px] leading-[1.05] font-extrabold break-words ${lv ? '' : 'text-muted'}`}>{shown.word}</span>
+        <span className={`shrink-0 font-cond text-[26px] leading-none font-extrabold tabular-nums ${top ? 'text-vert-fort' : 'text-marque-forte'}`}>
+          {value ?? '–'}
+          <small className="ml-px font-sans text-[11px] font-bold text-muted">/10</small>
+        </span>
+      </div>
+      <div ref={group} role="radiogroup" aria-label={label} onKeyDown={onKey} className="mt-[7px] flex gap-1">
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => {
+          const on = typeof value === 'number' && v <= value
+          return (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={value === v}
+              aria-label={`${label} : ${v} sur 10`}
+              tabIndex={value === v || (value === undefined && v === 1) ? 0 : -1}
+              className={`h-[26px] min-w-0 flex-1 touch-manipulation rounded-[7px] border transition-colors ${on ? 'border-transparent' : 'border-line bg-panel-2'}`}
+              style={on ? { background: tone } : undefined}
+              onClick={() => onChange(value === v ? undefined : v)}
+            />
+          )
+        })}
+      </div>
+    </fieldset>
+  )
 }
+
 
 // ---------- Où ? Silhouette, liste ----------
 
@@ -483,20 +546,23 @@ function MorningForm({ initial, onSaved, onCancel, playerId }: { initial: Wellne
     onSaved(r.value)
   }
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col">
+      {/* Charte de la suite (06/12/2026) : une jauge par question, séparées par un filet fin. */}
       {WELLNESS_ITEMS.map((it) => (
-        <Scale key={it.key} label={it.label} hint={it.hint} value={f.scores[it.key]} onChange={(v) => setScore(it.key, v)} word={scoreWord} />
+        <div key={it.key} className="border-line py-[7px] [&+&]:border-t">
+          <Gauge label={it.label} question={LEVEL_WORDS[it.key].question} value={f.scores[it.key]} onChange={(v) => setScore(it.key, v)} level={(v) => levelWord(it.key, v)} />
+        </div>
       ))}
-      <fieldset className="min-w-0">
-        <legend className="text-sm font-bold">Douleurs, gênes</legend>
-        <div className="mt-1 grid grid-cols-2 overflow-hidden rounded-lg border border-line bg-panel-2" role="radiogroup" aria-label="Douleurs, gênes">
+      <fieldset className="min-w-0 border-t border-line pt-[7px]">
+        <legend className="float-left mb-[7px] w-full text-[14.5px] font-bold">Douleurs, gênes</legend>
+        <div className={`${SEG_BOX} clear-both grid grid-cols-2`} role="radiogroup" aria-label="Douleurs, gênes">
           {([false, true] as const).map((v) => (
             <button
               key={String(v)}
               type="button"
               role="radio"
               aria-checked={f.pain === v}
-              className={`min-h-11 border-l border-line text-sm font-bold first:border-l-0 ${f.pain === v ? 'bg-accent text-white' : ''}`}
+              className={`min-h-10 text-[13.5px] ${segItem(f.pain === v)}`}
               onClick={() => setF((x) => ({ ...x, pain: v }))}
             >
               {v ? 'Oui' : 'Non'}
@@ -513,10 +579,22 @@ function MorningForm({ initial, onSaved, onCancel, playerId }: { initial: Wellne
           <PainPicker pains={f.pains} update={(fn) => setF((x) => ({ ...x, pains: fn(x.pains) }))} />
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <button className="btn-primary min-h-11 px-5" disabled={busy || !answered || !painOk} onClick={() => void submit()}>
+      {/* Avancée (questions notées sur 4) et « Enregistrer » sur la même ligne. */}
+      <div className="mt-3 flex items-center gap-2.5">
+        <div className="min-w-0 flex-1">
+          <div className="h-2 overflow-hidden rounded bg-panel-2">
+            <i className="block h-full rounded bg-marque transition-[width]" style={{ width: `${(100 * WELLNESS_ITEMS.filter((it) => typeof f.scores[it.key] === 'number').length) / WELLNESS_ITEMS.length}%` }} />
+          </div>
+          <div className="mt-1 text-[13px] text-muted">
+            {WELLNESS_ITEMS.filter((it) => typeof f.scores[it.key] === 'number').length} sur {WELLNESS_ITEMS.length}
+          </div>
+        </div>
+        <button className="btn-primary min-h-[46px] px-6" disabled={busy || !answered || !painOk} onClick={() => void submit()}>
+          {!busy && <Icon name="check" className="h-[18px] w-[18px]" />}
           {busy ? 'Enregistrement…' : 'Enregistrer'}
         </button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-3 empty:hidden">
         {onCancel && (
           <button className="btn-ghost min-h-11 px-4 text-sm" onClick={onCancel}>
             Annuler
@@ -708,10 +786,12 @@ export function MyWellnessCard({ player: p, canWrite, onPending }: { player: Pla
   const recentSessions = data.sessions.filter((s) => s.day === t || s.day === addDays(t, -1))
 
   return (
-    <section className="card flex flex-col gap-3 p-4" data-testid="mon-wellness">
-      <SectionTitle info="Chaque matin du lundi au vendredi, quelques secondes pour dire comment tu te sens. Pas de bonne ou de mauvaise réponse : ça aide ton encadrant à adapter l’entraînement. Seul le staff de ton groupe le lit.">
-        Mon wellness du jour
+    // Charte de la suite (06/12/2026) : « Ma forme du matin », sur-titre en petites capitales et une ligne d'explication.
+    <section className="card flex flex-col gap-2 px-3.5 pt-3 pb-3.5" data-testid="mon-wellness">
+      <SectionTitle className="mb-0" info="Chaque matin du lundi au vendredi, quelques secondes pour dire comment tu te sens. Pas de bonne ou de mauvaise réponse : ça aide ton encadrant à adapter l’entraînement. Seul le staff de ton groupe le lit.">
+        Ma forme du matin
       </SectionTitle>
+      {open && <p className="-mt-1 text-[13px] text-muted">4 questions, 30 secondes. Ton encadrant peut le lire.</p>}
       {open ? (
         <MorningForm
           playerId={p.id}

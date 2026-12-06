@@ -375,7 +375,7 @@ body {
 /* Charte de la suite : titres en Barlow Condensed (règle ci-dessus) ; sur-titres de section et libellés de champ en Barlow,
    petites capitales espacées, gris doux (« OBJECTIFS DE TRAVAIL »). */
 :root[data-style="nextar"] :is(.section-title, .label) { font-family: var(--font-body); letter-spacing: 0.06em; }
-:root[data-style="nextar"] .section-title { color: var(--color-muted); font-size: 11.5px; font-weight: 700; }
+html:root[data-style="nextar"] .section-title { color: var(--color-muted); font-size: 11.5px; font-weight: 700; }
 :root[data-style="nextar"] :is(h1, h2, h3) { letter-spacing: 0.005em; }
 :root[data-upper] :is(h1, h2, h3) { text-transform: uppercase; letter-spacing: 0.01em; font-weight: 800; }
 :root[data-upper] h1 { font-size: 1.375rem; line-height: 1.1; }
