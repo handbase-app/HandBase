@@ -79,6 +79,7 @@ import {
   type AlertSettings,
   type AskHit,
 } from '../wellnessAlert'
+import { WellnessPicto } from '../components/WellnessPicto'
 
 /*
  * Wellness d'un groupe, côté STAFF (/groupes/:id/wellness ; supabase/073_wellness.sql, src/wellness.ts) :
@@ -665,7 +666,7 @@ function DaySummary({ gday, concerned, pains, waiting }: { gday: ReturnType<type
           <div className="text-sm font-extrabold">
             {word ? (
               <>
-                {word.emoji} {word.word}
+                <WellnessPicto icon={word.icon} size={16} className="-mt-0.5 mr-0.5" /> {word.word}
               </>
             ) : waiting ? (
               'En attente des réponses'
@@ -947,7 +948,7 @@ function WellnessRow({
             {p.position && <span className="block truncate text-[10px] text-muted">{positionLabel(p.position)}</span>}
             {word && (
               <span className="block truncate text-[11px] font-bold">
-                {word.emoji} {word.word}
+                <WellnessPicto icon={word.icon} size={16} className="-mt-0.5 mr-0.5" /> {word.word}
               </span>
             )}
           </span>
@@ -1046,7 +1047,7 @@ function PlayerBubble({
             <span className="text-lg leading-none font-black tabular-nums">{fmt1(forme.value)}</span>
             <span className="min-w-0 text-[11px] leading-tight">
               <b>
-                Forme du jour · {formeWord(forme.value).emoji} {formeWord(forme.value).word}
+                Forme du jour · <WellnessPicto icon={formeWord(forme.value).icon} size={15} className="-mt-0.5" /> {formeWord(forme.value).word}
               </b>
               <span className="block text-fg/80">
                 Notes {fmt1(forme.notes)} de moyenne{forme.pain !== null ? `, gêne ${forme.pain}/10 : −${fmt1(forme.minus)}` : ', pas de gêne'}.

@@ -22,6 +22,7 @@ import {
 import { fetchMyWellness, isLocalWellness, removeMySession, saveMySession, saveMyWellness, type MyWellness } from '../wellnessApi'
 import { ask } from './Confirm'
 import { draftComplete, draftToPain, fromEntry, PainLines, PainPicker, type Form } from './Wellness'
+import { WellnessPicto } from './WellnessPicto'
 
 /*
  * Wellness du jeune en « tableau de bord de jeu » (maquette du 09/11, thème NEXTAR, bloc .hud de src/index.css), pour l'onglet
@@ -81,9 +82,7 @@ export function HudGauge({
         {question}
       </div>
       <div className="mt-1 flex min-w-0 items-center gap-2.5" aria-live="polite">
-        <span className="text-[32px] leading-none" aria-hidden>
-          {shown.emoji}
-        </span>
+        <WellnessPicto icon={shown.icon} size={34} style={{ color: lv ? (top ? 'var(--hud-top)' : 'var(--hud-accent)') : undefined }} className={lv ? '' : 'text-muted'} />
         <span className={`hud-big min-w-0 flex-1 text-[22px] break-words ${lv ? '' : 'text-muted'}`}>{shown.word}</span>
         <span className="hud-big shrink-0 text-[30px] tabular-nums" style={{ color: top ? 'var(--hud-top)' : 'var(--hud-accent)' }}>
           {value ?? '–'}
@@ -210,9 +209,7 @@ export function HudWellnessSummary({ entry }: { entry: WellnessEntry }) {
             return (
               <li key={it.key} className="hud-skew hud-tile min-w-0 px-2.5 py-1.5" title={`${it.label} : ${v}/10`}>
                 <div className="hud-unskew flex min-w-0 items-center gap-1.5">
-                  <span aria-hidden className="text-lg leading-none">
-                    {lv?.emoji}
-                  </span>
+                  <WellnessPicto icon={lv?.icon} size={20} style={{ color: top ? 'var(--hud-top)' : 'var(--hud-accent)' }} />
                   <span className="min-w-0 flex-1 text-[11px] leading-tight font-extrabold break-words italic">
                     <span className="sr-only">{it.short} : </span>
                     {lv?.word}
@@ -338,9 +335,7 @@ export function HudRecentSessions({ sessions, canWrite, playerId, onEdit, onChan
         return (
           <li key={s.id} className="hud-skew hud-tile px-3 py-1.5">
             <div className="hud-unskew flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span aria-hidden className="text-xl leading-none">
-                {lv?.emoji}
-              </span>
+              <WellnessPicto icon={lv?.icon} size={22} style={{ color: 'var(--hud-accent)' }} />
               <span className="min-w-0 flex-1 text-xs">
                 <b className="italic">{lv?.word}</b> <span className="text-muted">· {s.day === t ? 'aujourd’hui' : 'hier'} · {s.rpe}/10 · {s.minutes} min · charge {sessionLoad(s)}</span>
               </span>
