@@ -108,6 +108,29 @@
   --violet-doux: #211b45;
   --rouge: #ff8f6b;
   --voile: rgba(2, 6, 14, 0.45);
+  /* Jauges du matin (maquette 02 du 08/12, variante A choisie par Geoffroy) : chaque case garde sa couleur, du rouge (1)
+     à l'orange (4-5), au jaune (6) puis au vert (dès 7-8), passage régulier calculé en OKLCH ; « texte » : la note écrite
+     dans la couleur de sa case, assez contrastée pour se lire. Les 4 notes du matin seulement (pas l'intensité d'une séance). */
+  --jauge-1: #f14d4c;
+  --jauge-2: #fc633d;
+  --jauge-3: #ff782b;
+  --jauge-4: #ff9024;
+  --jauge-5: #ffa62b;
+  --jauge-6: #ffce27;
+  --jauge-7: #cad228;
+  --jauge-8: #85d353;
+  --jauge-9: #63c95d;
+  --jauge-10: #3bbe65;
+  --jauge-texte-1: #ff7a73;
+  --jauge-texte-2: #ff815a;
+  --jauge-texte-3: #ff8940;
+  --jauge-texte-4: #ff932a;
+  --jauge-texte-5: #ffa62b;
+  --jauge-texte-6: #ffce27;
+  --jauge-texte-7: #cad228;
+  --jauge-texte-8: #85d353;
+  --jauge-texte-9: #6dd366;
+  --jauge-texte-10: #56d57b;
   /* Arrondis de la charte : boutons 14 (cartes 18, pastilles 12, avatars 10, bulles 20 : variables du style). */
   --radius-bouton: 14px;
 }
@@ -128,6 +151,26 @@
   --violet-doux: #eeeafe;
   --rouge: #b42318;
   --voile: rgba(14, 24, 43, 0.28);
+  --jauge-1: #de3b3d;
+  --jauge-2: #ea522b;
+  --jauge-3: #f3680f;
+  --jauge-4: #f77f00;
+  --jauge-5: #f99603;
+  --jauge-6: #efbd00;
+  --jauge-7: #bac100;
+  --jauge-8: #76c341;
+  --jauge-9: #53b94d;
+  --jauge-10: #24ae56;
+  --jauge-texte-1: #d73337;
+  --jauge-texte-2: #d43c11;
+  --jauge-texte-3: #cf4700;
+  --jauge-texte-4: #c65300;
+  --jauge-texte-5: #bc5e00;
+  --jauge-texte-6: #a17200;
+  --jauge-texte-7: #7e8200;
+  --jauge-texte-8: #459000;
+  --jauge-texte-9: #279223;
+  --jauge-texte-10: #00943e;
 }
 /* Autres styles de l'installation (Actuel, Sport, Officiel, Salle) : les pièces de la charte prennent leur couleur à eux. */
 :root:not([data-style="nextar"]) {

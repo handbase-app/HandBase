@@ -34,7 +34,6 @@ import {
   SILHOUETTE_POINTS,
   wellnessEnabledOf,
   WELLNESS_ITEMS,
-  isTopLevel,
   LEVEL_INVITE,
   LEVEL_WORDS,
   levelWord,
@@ -228,16 +227,16 @@ function Scale({ label, hint, value, onChange, word, small }: { label: string; h
 /**
  * Jauge à toucher de « Ma forme du matin » (charte de la suite, maquette 01 du 06/12/2026 ; mêmes 10 cases que HudGauge,
  * src/components/WellnessHud.tsx) : la question fun en petit, le picto (direction A, src/components/WellnessPicto.tsx) et le
- * mot de la tranche en gros (Barlow Condensed), la note /10 à droite ; 10 cases de 26 px, remplies de la marque jusqu'à la
- * note, du vert à 9 et 10. Toucher la note choisie l'enlève. Clavier : flèches, Début / Fin. Avant de toucher : « Touche ta
+ * mot de la tranche en gros (Barlow Condensed), la note /10 à droite ; 10 cases de 26 px remplies jusqu'à la note, chaque
+ * case dans sa couleur, du rouge (1) au vert (10) (maquette 02 du 08/12, variante A : --jauge-1 … --jauge-10 de index.css) ;
+ * le picto et la note prennent la couleur de la dernière case. Toucher la note choisie l'enlève. Clavier : flèches, Début / Fin. Avant de toucher : « Touche ta
  * jauge », en gris.
  */
 function Gauge({ label, question, value, onChange, level }: { label: string; question: string; value?: number; onChange: (v: number | undefined) => void; level: (v?: number) => LevelWord | null }) {
   const group = useRef<HTMLDivElement>(null)
   const lv = level(value)
   const shown = lv ?? LEVEL_INVITE
-  const top = isTopLevel(value)
-  const tone = top ? 'var(--vert)' : 'var(--marque)'
+  const tone = value ? `var(--jauge-texte-${value})` : undefined
   const pick = (v: number) => {
     onChange(v)
     ;(group.current?.children[v - 1] as HTMLElement | undefined)?.focus()
@@ -258,7 +257,7 @@ function Gauge({ label, question, value, onChange, level }: { label: string; que
       <div className="mt-1 flex min-w-0 items-center gap-2.5" aria-live="polite">
         <WellnessPicto icon={shown.icon} size={30} style={{ color: lv ? tone : undefined }} className={lv ? '' : 'text-muted'} />
         <span className={`min-w-0 flex-1 font-cond text-[21px] leading-[1.05] font-extrabold break-words ${lv ? '' : 'text-muted'}`}>{shown.word}</span>
-        <span className={`shrink-0 font-cond text-[26px] leading-none font-extrabold tabular-nums ${top ? 'text-vert-fort' : 'text-marque-forte'}`}>
+        <span className="shrink-0 font-cond text-[26px] leading-none font-extrabold tabular-nums" style={{ color: tone }}>
           {value ?? '–'}
           <small className="ml-px font-sans text-[11px] font-bold text-muted">/10</small>
         </span>
@@ -275,7 +274,7 @@ function Gauge({ label, question, value, onChange, level }: { label: string; que
               aria-label={`${label} : ${v} sur 10`}
               tabIndex={value === v || (value === undefined && v === 1) ? 0 : -1}
               className={`h-[26px] min-w-0 flex-1 touch-manipulation rounded-[7px] border transition-colors ${on ? 'border-transparent' : 'border-line bg-panel-2'}`}
-              style={on ? { background: tone } : undefined}
+              style={on ? { background: `var(--jauge-${v})` } : undefined}
               onClick={() => onChange(value === v ? undefined : v)}
             />
           )
