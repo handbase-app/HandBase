@@ -27,7 +27,7 @@ import { accord } from '../gender'
 import { dow, lampContext, lampView, pctText, TASK, todayLine, WISHES_MAX, type LampView, type LampWish, type TaskKey } from '../lamp'
 import { fetchMyCahiers, fetchMyLamp, saveCahier, saveMyWishes, type MyLamp } from '../lampApi'
 import { shareNote } from '../playerJournal'
-import { wishSkyLabel } from '../wishStar'
+import { wishHeadline, wishSkyLabel } from '../wishStar'
 import type { JournalNote } from '../playerSpace'
 import { isPlayerRole, useRole } from '../roles'
 import { supabase } from '../sync'
@@ -138,6 +138,8 @@ export function PlayerLamp({
   const weekendDay = matchDays.find((d) => dow(d) === 6 || dow(d) === 0)
   const doneChip = (k: TaskKey) => !!(view.today.bits & TASK[k])
   const chosenWishes = data.wishes.map((id) => data.settings.catalogue.find((w) => w.id === id)).filter((w): w is LampWish => !!w)
+  // Vœu réalisé (083), choisi par les encadrants : l'étoile l'éclaire.
+  const grantedWish = data.granted ? chosenWishes.find((w) => w.id === data.granted) : undefined
 
   return (
     <div className="flex flex-col gap-4" data-testid="ma-lampe">
@@ -152,16 +154,14 @@ export function PlayerLamp({
         >
           Mes vœux
         </SectionTitle>
-        <WishSky pct={view.pct} wishes={chosenWishes} label={wishSkyLabel(view.pct, chosenWishes, null, true)} />
+        <WishSky pct={view.pct} wishes={chosenWishes} granted={grantedWish?.id} label={wishSkyLabel(view.pct, chosenWishes, grantedWish?.id, true)} />
         <div>
           <div className="text-4xl font-extrabold tabular-nums" data-testid="lampe-pct">
             {pctText(view.pct)}
           </div>
-          <div className="mt-0.5 text-xs text-muted">{view.pct >= 100
-            ? 'Ton étoile est arrivée ! Un lot t’attend : tes encadrants te diront lequel.'
-            : view.maxPct >= 100
-              ? 'Ton étoile peut encore aller jusqu’à 100 % : continue comme ça !'
-              : `Ton étoile peut encore avancer jusqu’à ${pctText(view.maxPct)}.`}</div>
+          <div className={`mt-0.5 text-xs ${grantedWish && view.pct >= 100 ? 'font-bold text-fg' : 'text-muted'}`} data-testid="voeux-ligne">
+            {wishHeadline(view.pct, view.maxPct, grantedWish?.label)}
+          </div>
         </div>
 
         {/* Aujourd'hui */}
@@ -265,7 +265,7 @@ export function PlayerLamp({
 
       <CahiersList notes={cahiers} today={t} canWrite={canWrite} playerId={playerId} onOpen={(kind, day) => (setMsg(''), setOpen({ kind, day }))} onChange={setCahiers} />
 
-      <WishesCard catalogue={data.settings.catalogue} wishes={data.wishes} canWrite={canWrite} onEdit={() => setWishOpen(true)} />
+      <WishesCard catalogue={data.settings.catalogue} wishes={data.wishes} granted={grantedWish?.id} canWrite={canWrite} onEdit={() => setWishOpen(true)} />
 
       {open && (
         <CahierWindow
@@ -520,7 +520,7 @@ function matchParts(d: Record<string, string>): Record<string, unknown> {
 
 // ---------- Choisis tes 3 vœux ----------
 
-function WishesCard({ catalogue, wishes, canWrite, onEdit }: { catalogue: LampWish[]; wishes: string[]; canWrite: boolean; onEdit: () => void }) {
+function WishesCard({ catalogue, wishes, granted, canWrite, onEdit }: { catalogue: LampWish[]; wishes: string[]; granted?: string; canWrite: boolean; onEdit: () => void }) {
   if (!catalogue.length) return null
   const chosen = wishes.map((id) => catalogue.find((w) => w.id === id)).filter((w): w is LampWish => !!w)
   return (
@@ -535,6 +535,11 @@ function WishesCard({ catalogue, wishes, canWrite, onEdit }: { catalogue: LampWi
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber-500/20 text-xs font-extrabold">{i + 1}</span>
               <span className="min-w-0">
                 {w.label}
+                {w.id === granted && (
+                  <span className="ml-1.5 rounded-full border border-amber-500/60 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold" data-testid="mon-voeu-realise">
+                    ✨ se réalise
+                  </span>
+                )}
                 {w.by && <span className="block text-[10px] text-muted">offert par {w.by}</span>}
               </span>
             </li>
@@ -543,7 +548,8 @@ function WishesCard({ catalogue, wishes, canWrite, onEdit }: { catalogue: LampWi
       ) : (
         <p className="text-xs text-muted">Pas encore de vœu : que voudrais-tu gagner ?</p>
       )}
-      {canWrite && (
+      {/* Un vœu réalisé (083) : ses vœux ne se changent plus (l'étoile l'éclaire). */}
+      {canWrite && !granted && (
         <button className="btn-soft min-h-11 self-start px-4 text-sm" onClick={onEdit}>
           {chosen.length ? 'Changer mes vœux' : 'Choisir mes vœux'}
         </button>

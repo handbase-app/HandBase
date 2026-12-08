@@ -401,6 +401,14 @@ export function cleanWishes(v: unknown, catalogue: readonly LampWish[]): string[
   return out
 }
 
+/**
+ * Vœu réalisé (supabase/083 : choisi par les encadrants) : gardé seulement s'il est encore parmi les vœux du jeune (même règle
+ * que le serveur : s'il change ses vœux, l'ancien vœu réalisé ne s'affiche plus) ; sinon null.
+ */
+export function cleanGranted(v: unknown, wishes: readonly string[]): string | null {
+  return typeof v === 'string' && wishes.includes(v) ? v : null
+}
+
 // ---------- La lampe ----------
 
 export interface LampInput {

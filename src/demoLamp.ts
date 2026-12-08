@@ -7,9 +7,9 @@ import { WELLNESS_KEYS, type WellnessEntry, type WellnessSession } from './welln
  * Lampe d'Aladin FICTIVE de la démonstration (src/demo.ts, mode essai) : pure et déterministe (tirée des identifiants, jamais
  * de hasard), testée par tools/test-lampe.ts. Part du wellness fictif des 5 dernières semaines (src/demoWellness.ts, gardé tel
  * quel : ses scénarios restent vrais) et le prolonge jusqu'à la rentrée, puis ajoute cahiers du hand, cahiers de match, points
- * des encadrants et vœux. Sur `ids` (joueurs du groupe de démonstration, dans l'ordre) :
+ * des encadrants, vœux et un vœu réalisé (083). Sur `ids` (joueurs du groupe de démonstration, dans l'ordre) :
  *  - le 1er : tout rempli depuis la rentrée (aujourd'hui compris), un cahier de match chaque samedi, encadrants au maximum →
- *    en route vers 100 % ;
+ *    en route vers 100 %, et son 2e vœu se réalise (choisi par les encadrants : l'étoile l'éclaire) ;
  *  - le 2e : tout rempli, sauf le cahier du hand d'aujourd'hui (« Encore ton cahier du hand… »), une partie des encadrants ;
  *  - les autres : des taux variés (wellness ~6 jours sur 7, séance ~85 %, cahier de 40 à 90 %), quelques cahiers de match.
  * Zone B (site de démonstration dans le Var). Textes courts, positifs, sans aucun nom.
@@ -56,6 +56,8 @@ export interface DemoLampPlayer {
   notes: JournalNote[]
   coach: Record<string, number>
   wishes: string[]
+  /** Vœu réalisé (083), choisi par les encadrants : le 1er joueur, pour qu'on le voie. */
+  granted?: string
 }
 export interface DemoLamp {
   zone: Zone
@@ -138,6 +140,7 @@ export function buildDemoLamp(ids: readonly string[], today: string, base: Recor
       notes: notes.sort((a, c) => (a.at < c.at ? 1 : -1)),
       coach,
       wishes,
+      ...(i === 0 && wishes.length > 1 ? { granted: wishes[1] } : {}),
     }
   })
   return { zone: DEMO_LAMP_ZONE, players }

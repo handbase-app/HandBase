@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs'
 import {
   addDays,
   cleanCoach,
+  cleanGranted,
   cleanLampSettings,
   cleanWishes,
   coachLowered,
@@ -378,6 +379,9 @@ eq(writableDays('match', '2026-11-09').length, 4, 'cahier de match : 3 jours en 
   const others = ids.slice(2).map((id) => round1(view(id).pct))
   ok(new Set(others).size >= 4 && Math.max(...others) < round1(v1.pct), `les autres : des pourcentages variés, en dessous du 1er (${others.join(' ; ')} / ${round1(v1.pct)})`)
   ok(Object.values(a.players).every((p) => p.wishes.length <= 3), 'vœux : 3 au plus')
+  const granted = Object.entries(a.players).filter(([, p]) => p.granted)
+  ok(granted.length === 1 && granted[0][0] === ids[0] && a.players[ids[0]].wishes.includes(granted[0][1].granted!), 'vœu réalisé (083) : le 1er joueur, un de ses vœux')
+  eq(cleanGranted(a.players[ids[0]].granted, a.players[ids[0]].wishes), a.players[ids[0]].wishes[1], '… gardé par cleanGranted')
   ok(Object.values(a.players).some((p) => p.notes.some((x) => x.kind === 'match')), 'des cahiers de match')
   ok(a.players[ids[3]].wellness.entries.every((e) => e.day !== today), 'joueur 4 : n’a toujours pas répondu aujourd’hui (scénario du wellness gardé)')
 }

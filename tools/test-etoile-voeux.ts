@@ -6,7 +6,7 @@
 //
 //   npx jiti tools/test-etoile-voeux.ts
 import assert from 'node:assert/strict'
-import { DEFAULT_WISHES } from '../src/lamp'
+import { cleanGranted, DEFAULT_WISHES } from '../src/lamp'
 import {
   backgroundStars,
   glide,
@@ -25,6 +25,7 @@ import {
   WISH_AT,
   WISH_PATHS,
   wishHalo,
+  wishHeadline,
   wishIcon,
   wishScale,
   wishSkyLabel,
@@ -235,6 +236,32 @@ t('phrase pour les lecteurs d’écran : pourcentage et vœux, en positif', () =
   assert.match(wishSkyLabel(10, [], null, true), /tes vœux sont à choisir/)
   assert.match(wishSkyLabel(100, wishes, 'ballon'), /Vœu réalisé : Un ballon signé/)
   for (const x of [s, wishSkyLabel(0, []), wishSkyLabel(30, wishes)]) assert.doesNotMatch(x, /lampe|retard|dernier|classement/i)
+})
+
+t('vœu réalisé (083) : seulement un des vœux choisis', () => {
+  assert.equal(cleanGranted('ballon', ['maillot', 'ballon']), 'ballon')
+  assert.equal(cleanGranted('pro', ['maillot', 'ballon']), null)
+  assert.equal(cleanGranted(undefined, ['maillot']), null)
+  assert.equal(cleanGranted(3, ['maillot']), null)
+  assert.equal(cleanGranted('ballon', []), null)
+})
+
+t('ligne sous le pourcentage : vœu réalisé à 100 %, sinon toujours en positif', () => {
+  assert.equal(wishHeadline(100, 100, 'Un ballon signé'), 'Ton vœu se réalise : Un ballon signé !')
+  assert.match(wishHeadline(100, 100), /^Ton étoile est arrivée/)
+  assert.match(wishHeadline(100, 100, null), /^Ton étoile est arrivée/)
+  // Avant 100 % : le vœu réalisé ne change pas la ligne (l'étoile l'éclaire déjà).
+  assert.equal(wishHeadline(60, 100, 'Un ballon signé'), 'Ton étoile peut encore aller jusqu’à 100 % : continue comme ça !')
+  assert.equal(wishHeadline(40, 72.5), `Ton étoile peut encore avancer jusqu’à 72,5 %.`)
+  for (const x of [wishHeadline(0, 30), wishHeadline(50, 100), wishHeadline(100, 100), wishHeadline(100, 100, 'Un maillot dédicacé')])
+    assert.doesNotMatch(x, /perdu|raté|dommage|retard|lampe|classement/i)
+})
+
+t('phrase d’accessibilité : le vœu réalisé est dit, les autres vœux aussi', () => {
+  const ws = DEFAULT_WISHES.slice(1, 4)
+  const s = wishSkyLabel(100, ws, 'ballon', true)
+  assert.ok(ws.every((w) => s.includes(w.label)))
+  assert.match(s, /Vœu réalisé : Un ballon signé$/)
 })
 
 console.log(`test-etoile-voeux : ${n} vérifications, tout est bon.`)

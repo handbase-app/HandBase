@@ -1,6 +1,6 @@
 import { cahierText, cleanParts, isEmptyParts, partsCount, type CahierKind, type CahierParts, type MatchParts } from './cahiers'
 import { db, newId, today, TRIAL } from './db'
-import { cleanCoach, cleanLampSettings, cleanWishes, coachLowered, dayFlags, LAMP_KEY, type LampSettings } from './lamp'
+import { cleanCoach, cleanGranted, cleanLampSettings, cleanWishes, coachLowered, dayFlags, LAMP_KEY, type LampSettings } from './lamp'
 import { fromRow, isLocalJournal, readLocal as readLocalNotes, writeLocal as writeLocalNotes } from './playerJournal'
 import { sortNotes, type JournalNote } from './playerSpace'
 import { supabase } from './sync'
@@ -31,6 +31,7 @@ export const LAMP_ERRORS: Record<string, string> = {
   groupe_inconnu: 'Groupe introuvable, ou tu n’en es pas l’encadrant.',
   pas_joueur: 'Réservé au compte du jeune.',
   sans_fiche: 'Ton compte n’est pas encore relié à ta fiche.',
+  voeu_inconnu: 'Ce vœu n’est plus parmi ceux que le jeune a choisis : la page a été rechargée.',
 }
 const missingCode = (code?: string) => code === 'PGRST202' || code === 'PGRST205' || code === '42P01' || code === '42883' || code === '42703'
 export function lampErrorText(message?: string | null, code?: string): string {
@@ -47,11 +48,14 @@ const LAMP_PREFIX = `handbase${TRIAL ? '-essai' : ''}.lampe.`
 interface LocalLamp {
   coach: Record<string, number>
   wishes: string[]
+  /** Vœu réalisé (083), choisi par les encadrants. */
+  granted?: string
 }
 function readLocal(playerId: string): LocalLamp {
   try {
     const v = JSON.parse(localStorage.getItem(LAMP_PREFIX + playerId) ?? '{}') as Partial<LocalLamp>
-    return { coach: v.coach && typeof v.coach === 'object' ? v.coach : {}, wishes: Array.isArray(v.wishes) ? v.wishes.filter((x): x is string => typeof x === 'string') : [] }
+    const wishes = Array.isArray(v.wishes) ? v.wishes.filter((x): x is string => typeof x === 'string') : []
+    return { coach: v.coach && typeof v.coach === 'object' ? v.coach : {}, wishes, ...(typeof v.granted === 'string' ? { granted: v.granted } : {}) }
   } catch {
     return { coach: {}, wishes: [] }
   }
@@ -97,6 +101,8 @@ export interface MyLamp {
   days: Map<string, number>
   coach: Record<string, number>
   wishes: string[]
+  /** Vœu réalisé (083 : choisi par les encadrants, un de ses vœux) ; null : pas encore. */
+  granted: string | null
 }
 
 const toMap = (o: unknown) => {
@@ -110,6 +116,7 @@ export async function fetchMyLamp(playerId: string): Promise<Res<MyLamp>> {
     const settings = await localLampSettings()
     const wl = await fetchMyWellness(playerId, 1)
     const l = readLocal(playerId)
+    const wishes = cleanWishes(l.wishes, settings.catalogue)
     return {
       ok: true,
       value: {
@@ -119,7 +126,8 @@ export async function fetchMyLamp(playerId: string): Promise<Res<MyLamp>> {
         today: today(),
         days: await localDays(playerId, settings),
         coach: cleanCoach(l.coach, settings.criteria, settings.rules.coachPointsMax),
-        wishes: cleanWishes(l.wishes, settings.catalogue),
+        wishes,
+        granted: cleanGranted(l.granted, wishes),
       },
     }
   }
@@ -128,6 +136,7 @@ export async function fetchMyLamp(playerId: string): Promise<Res<MyLamp>> {
   if (error) return fail(error)
   const r = (data ?? {}) as Record<string, unknown>
   const settings = cleanLampSettings({ ...((r.reglage as object) ?? {}), actif: r.actif === true })
+  const wishes = cleanWishes(r.voeux, settings.catalogue)
   return {
     ok: true,
     value: {
@@ -137,7 +146,9 @@ export async function fetchMyLamp(playerId: string): Promise<Res<MyLamp>> {
       today: typeof r.aujourdhui === 'string' ? r.aujourdhui : today(),
       days: toMap(r.jours),
       coach: cleanCoach(r.coach, settings.criteria, settings.rules.coachPointsMax),
-      wishes: cleanWishes(r.voeux, settings.catalogue),
+      wishes,
+      // Avant supabase/083 : pas de clé « realise » (null).
+      granted: cleanGranted(r.realise, wishes),
     },
   }
 }
@@ -212,6 +223,13 @@ export interface StaffLampRow {
   coach: Record<string, number>
   coachAt?: string
   wishes: string[]
+  /** Vœu réalisé (083), un de ses vœux. */
+  granted?: string
+  /**
+   * Le vœu réalisé de cette fiche se pose : fiche de l'appareil (mode essai, démonstration), ou serveur qui a supabase/083
+   * (drapeau « voeuRealise » de hb_lampe_groupe). Faux avant 083 : pas de bouton, aucun message.
+   */
+  grantable: boolean
 }
 export interface GroupLamps {
   enabled: boolean
@@ -231,7 +249,9 @@ export async function fetchGroupLamps(groupId: string, playerIds: readonly strin
   for (const id of local) {
     const l = readLocal(id)
     accounts.add(id)
-    rows.set(id, { days: await localDays(id, settings), coach: cleanCoach(l.coach, settings.criteria, settings.rules.coachPointsMax), wishes: cleanWishes(l.wishes, settings.catalogue) })
+    const wishes = cleanWishes(l.wishes, settings.catalogue)
+    const granted = cleanGranted(l.granted, wishes)
+    rows.set(id, { days: await localDays(id, settings), coach: cleanCoach(l.coach, settings.criteria, settings.rules.coachPointsMax), wishes, ...(granted ? { granted } : {}), grantable: true })
   }
   let enabled = settings.actif
   let t = today()
@@ -241,16 +261,22 @@ export async function fetchGroupLamps(groupId: string, playerIds: readonly strin
     if (error) return fail(error)
     const r = (data ?? {}) as Record<string, unknown>
     enabled = r.actif === true
+    const grantable = r.voeuRealise === true
     if (typeof r.aujourdhui === 'string') t = r.aujourdhui
     for (const id of Array.isArray(r.comptes) ? (r.comptes as unknown[]) : []) if (typeof id === 'string') accounts.add(id)
     const js = (r.joueurs ?? {}) as Record<string, Record<string, unknown>>
-    for (const [id, x] of Object.entries(js))
+    for (const [id, x] of Object.entries(js)) {
+      const wishes = cleanWishes(x.voeux, settings.catalogue)
+      const granted = cleanGranted(x.realise, wishes)
       rows.set(id, {
         days: toMap(x.jours),
         coach: cleanCoach(x.coach, settings.criteria, settings.rules.coachPointsMax),
         ...(typeof x.coachAt === 'string' ? { coachAt: x.coachAt } : {}),
-        wishes: cleanWishes(x.voeux, settings.catalogue),
+        wishes,
+        ...(granted ? { granted } : {}),
+        grantable,
       })
+    }
   }
   return { ok: true, value: { enabled, settings, today: t, accounts, rows } }
 }
@@ -286,6 +312,25 @@ export async function saveCoach(playerId: string, points: Record<string, number>
   return { ok: true, value: cleanCoach(data, settings.criteria, settings.rules.coachPointsMax) }
 }
 
+/**
+ * Vœu réalisé d'une fiche (083) : un de ses vœux, ou null pour l'annuler ; staff du groupe et administrateurs (le serveur
+ * vérifie : mêmes droits que les points des encadrants). Il faut être en ligne. Fonction absente (avant 083) : `missing`.
+ */
+export async function saveGranted(playerId: string, wishId: string | null): Promise<Res<string | null>> {
+  memo.clear()
+  if (isLocalWellness(playerId)) {
+    const l = readLocal(playerId)
+    if (wishId !== null && !l.wishes.includes(wishId)) return { ok: false, error: LAMP_ERRORS.voeu_inconnu }
+    const next: LocalLamp = { coach: l.coach, wishes: l.wishes }
+    writeLocal(playerId, wishId ? { ...next, granted: wishId } : next)
+    return { ok: true, value: wishId }
+  }
+  if (!navigator.onLine) return { ok: false, error: 'Il faut être en ligne pour choisir le vœu qui se réalise.' }
+  const { data, error } = await supabase!.rpc('hb_lampe_realise', { p_player_id: playerId, p_voeu: wishId })
+  if (error) return fail(error)
+  return { ok: true, value: typeof data === 'string' ? data : null }
+}
+
 // ---------- Démonstration ----------
 
 /** Lampe fictive posée sur l'appareil (fiches « demo-… ») : wellness prolongé, cahiers, points, vœux. */
@@ -294,7 +339,7 @@ export function seedDemoLamp(demo: DemoLamp) {
   for (const [id, p] of Object.entries(demo.players)) {
     const plain = readLocalNotes(id).filter((n) => !n.kind)
     writeLocalNotes(id, sortNotes([...p.notes, ...plain]))
-    writeLocal(id, { coach: p.coach, wishes: p.wishes })
+    writeLocal(id, { coach: p.coach, wishes: p.wishes, ...(p.granted ? { granted: p.granted } : {}) })
   }
 }
 /** Démonstration effacée : sa lampe et ses cahiers aussi. */

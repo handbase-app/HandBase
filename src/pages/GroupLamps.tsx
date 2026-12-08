@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackButton } from '../backNav'
-import { LampDetails, staffLampView, useGroupZone } from '../components/LampStaff'
+import { LampDetails, staffLampView, useGroupZone, WishGrantList } from '../components/LampStaff'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
 import { Empty, playerName } from '../components/ui'
 import { WishSky } from '../components/WishStar'
@@ -18,7 +18,7 @@ import { can, useRole } from '../roles'
  * « Vœux du groupe » (ex-« Lampes du groupe » ; /groupes/:id/lampes ; src/lamp.ts, supabase/074_lampe.sql), côté STAFF du groupe seulement (mêmes
  * droits que le wellness : créateur, participants encadrants, administrateurs ; le serveur vérifie, hb_lampe_groupe) :
  *  - une ligne par joueur qui a un espace joueur, triée par pourcentage : sa lampe, ses trimestres, ce qu'il a fait
- *    aujourd'hui, ses vœux ;
+ *    aujourd'hui, ses vœux et le vœu réalisé (083 : « C'est ce vœu qui se réalise », src/components/LampStaff.tsx) ;
  *  - « Lot assuré » (100 % atteint, ou encore sur la route : « si ça continue ») et « Lot de consolation » (meilleur pourcentage
  *    des autres, ex aequo au dixième compris) ; les autres n'ont simplement pas de marque (jamais d'étiquette négative).
  *  - Les vœux choisis par le groupe, comptés (pour préparer les lots).
@@ -43,6 +43,8 @@ export default function GroupLampsPage() {
   const [res, setRes] = useState<{ ok: true; value: GroupLamps } | { ok: false; error: string; missing?: boolean } | null>(null)
   const ids = players.map((p) => p.id).join(',')
   const readable = !!g && canReadWellness(role, g)
+  // Relu après un vœu réalisé posé ou annulé.
+  const [seq, setSeq] = useState(0)
   useEffect(() => {
     if (!g || !readable || !g.wellness) return
     let live = true
@@ -50,7 +52,7 @@ export default function GroupLampsPage() {
     return () => {
       live = false
     }
-  }, [g?.id, ids, readable, g?.wellness]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [g?.id, ids, readable, g?.wellness, seq]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = useMemo(() => {
     if (!res?.ok || zone === undefined) return []
@@ -59,7 +61,7 @@ export default function GroupLampsPage() {
       .filter((p) => v.accounts.has(p.id) && v.rows.has(p.id))
       .map((p) => {
         const view = staffLampView(p, v.rows.get(p.id)!, v.settings, v.today, zone)
-        return { p, view, pct: view.pct, trackPct: view.trackPct, id: p.id, name: playerName(p), wishes: v.rows.get(p.id)!.wishes }
+        return { p, view, pct: view.pct, trackPct: view.trackPct, id: p.id, name: playerName(p), wishes: v.rows.get(p.id)!.wishes, granted: v.rows.get(p.id)!.granted, grantable: v.rows.get(p.id)!.grantable }
       })
   }, [res, players, zone])
 
@@ -107,7 +109,17 @@ export default function GroupLampsPage() {
           ) : (
             <div className="grid grid-cols-1 gap-2 wide:grid-cols-2">
               {sorted.map((r) => (
-                <LampRow key={r.id} p={r.p} groupId={g.id} v={r.view} lot={lots.get(r.id)} wishes={r.wishes.map((x) => catalogue.find((c) => c.id === x)).filter((x): x is LampWish => !!x)} />
+                <LampRow
+                  key={r.id}
+                  p={r.p}
+                  groupId={g.id}
+                  v={r.view}
+                  lot={lots.get(r.id)}
+                  wishes={r.wishes.map((x) => catalogue.find((c) => c.id === x)).filter((x): x is LampWish => !!x)}
+                  granted={r.granted}
+                  canGrant={r.grantable && (role === 'admin' || role === 'preparateur')}
+                  onChanged={() => setSeq((n) => n + 1)}
+                />
               ))}
             </div>
           )}
@@ -139,7 +151,25 @@ const LOT_CLS: Record<LotStatus, string> = {
   consolation: 'border-emerald-500/50 bg-emerald-500/10',
 }
 
-function LampRow({ p, groupId, v, lot, wishes }: { p: Player; groupId: string; v: LampView; lot?: LotStatus; wishes: LampWish[] }) {
+function LampRow({
+  p,
+  groupId,
+  v,
+  lot,
+  wishes,
+  granted,
+  canGrant,
+  onChanged,
+}: {
+  p: Player
+  groupId: string
+  v: LampView
+  lot?: LotStatus
+  wishes: LampWish[]
+  granted?: string
+  canGrant: boolean
+  onChanged: () => void
+}) {
   return (
     <div className="card flex min-w-0 flex-col gap-2 p-2.5" data-testid="lampe-ligne-staff">
       <div className="flex min-w-0 items-center gap-2">
@@ -155,11 +185,11 @@ function LampRow({ p, groupId, v, lot, wishes }: { p: Player; groupId: string; v
             )}
           </span>
         </Link>
-        <WishSky pct={v.pct} wishes={wishes} size={88} still />
+        <WishSky pct={v.pct} wishes={wishes} granted={granted} size={88} still />
         <span className="w-16 shrink-0 text-right text-base font-extrabold tabular-nums">{pctText(v.pct)}</span>
       </div>
       <LampDetails v={v} />
-      {wishes.length > 0 && <div className="truncate text-[10px] text-muted">Vœux : {wishes.map((x, i) => `${i + 1}. ${x.label}`).join(' · ')}</div>}
+      {wishes.length > 0 && <WishGrantList playerId={p.id} firstName={p.firstName} wishes={wishes} granted={granted} canGrant={canGrant} compact onChanged={onChanged} />}
     </div>
   )
 }

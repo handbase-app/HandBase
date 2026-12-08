@@ -1,13 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { db, TRIAL, type Player, type PlayerGroup } from '../db'
 import { DEMO_LAMP_ZONE } from '../demoLamp'
 import { cleanLampSettings, LAMP_KEY, lampContext, lampView, pctText, TASK, zoneFor, type LampSettings, type LampView, type LampWish, type Zone } from '../lamp'
-import { fetchPlayerLamp, saveCoach, type StaffLampRow } from '../lampApi'
+import { fetchPlayerLamp, saveCoach, saveGranted, type StaffLampRow } from '../lampApi'
 import { useRole } from '../roles'
 import { supabase } from '../sync'
+import { AnchoredBubble } from './AnchoredBubble'
 import { WishSky } from './WishStar'
+import type { AxisAnchor } from './ZoneRadar'
 
 /*
  * « Mes vœux » (ex-Lampe d'Aladin), côté STAFF, sur la fiche (onglet Wellness, src/components/PlayerWellness.tsx) : même public que le wellness
@@ -18,7 +20,8 @@ import { WishSky } from './WishStar'
  *  - « Part des encadrants » : 5 critères (Réglages), 0 / +1 / +2 chacun, pour la saison ; les points s'AJOUTENT seulement
  *    (un encadrant ne baisse pas un point donné ; un administrateur peut corriger une erreur). Le jeune voit seulement
  *    « + x % de tes encadrants », jamais le détail ni un manque.
- *  - Ses 3 vœux (pour les lots).
+ *  - Ses 3 vœux (pour les lots) et le vœu réalisé (supabase/083 : « C'est ce vœu qui se réalise », confirmé dans une bulle
+ *    accrochée au bouton ; « Annuler le vœu réalisé ») : WishGrantList, aussi sur la page « Vœux du groupe ».
  * Jamais un texte du jeune ici (ses cahiers partagés sont dans l'onglet de son journal).
  */
 
@@ -66,7 +69,7 @@ export function LampStaffCard({ player: p, group }: { player: Player; group: Pla
   return (
     <section className="card flex flex-col gap-3 p-3" data-testid="fiche-lampe">
       <div className="flex items-center gap-3">
-        <WishSky pct={v.pct} wishes={wishes} size={128} />
+        <WishSky pct={v.pct} wishes={wishes} granted={row.granted} size={128} />
         <div className="min-w-0">
           <h2 className="text-sm font-bold">Vœux</h2>
           <div className="text-2xl font-extrabold tabular-nums">{pctText(v.pct)}</div>
@@ -81,11 +84,7 @@ export function LampStaffCard({ player: p, group }: { player: Player; group: Pla
       <div>
         <div className="text-[11px] font-bold">Ses vœux</div>
         {wishes.length ? (
-          <ol className="list-decimal pl-5 text-xs">
-            {wishes.map((w) => (
-              <li key={w.id}>{w.label}</li>
-            ))}
-          </ol>
+          <WishGrantList playerId={p.id} firstName={p.firstName} wishes={wishes} granted={row.granted} canGrant={canCoach && row.grantable} onChanged={() => setSeq((n) => n + 1)} />
         ) : (
           <p className="text-[11px] text-muted">Pas encore de vœu choisi.</p>
         )}
@@ -94,6 +93,116 @@ export function LampStaffCard({ player: p, group }: { player: Player; group: Pla
         Vœux du groupe ›
       </Link>
     </section>
+  )
+}
+
+/** Point touché : au doigt (souris, toucher), sinon (clavier) sous le bouton. */
+const anchorOf = (ev: MouseEvent<HTMLElement>): AxisAnchor => {
+  const r = ev.currentTarget.getBoundingClientRect()
+  if (ev.clientX || ev.clientY) return { x: ev.clientX, top: ev.clientY - 4, bottom: ev.clientY + 4 }
+  return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom }
+}
+
+/**
+ * Les vœux d'un jeune, dans son ordre, et le vœu réalisé (083) : « ✨ se réalise » sur celui-là ; pour le staff qui le peut
+ * (`canGrant` : préparateur ou administrateur, serveur qui a 083 ou mode essai), « C'est ce vœu qui se réalise » sur chacun
+ * des autres et « Annuler le vœu réalisé » sur lui, confirmés dans une bulle accrochée au bouton (fond flouté). Les autres
+ * vœux restent toujours affichés (jamais « perdus »). Fonction absente sur le serveur : les boutons disparaissent sans message.
+ */
+export function WishGrantList({
+  playerId,
+  firstName,
+  wishes,
+  granted,
+  canGrant,
+  compact = false,
+  onChanged,
+}: {
+  playerId: string
+  firstName?: string
+  wishes: readonly LampWish[]
+  granted?: string | null
+  canGrant: boolean
+  /** Ligne de la page « Vœux du groupe » : plus petit. */
+  compact?: boolean
+  onChanged: () => void
+}) {
+  const [ask, setAsk] = useState<{ at: AxisAnchor; wish: LampWish; grant: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [gone, setGone] = useState(false)
+  const can = canGrant && !gone
+  const who = firstName || 'le jeune'
+  const btn = compact ? 'min-h-8 px-2 text-[10px]' : 'min-h-9 px-2.5 text-[11px]'
+  async function confirm() {
+    if (!ask) return
+    setBusy(true)
+    setErr('')
+    const r = await saveGranted(playerId, ask.grant ? ask.wish.id : null)
+    setBusy(false)
+    if (!r.ok) {
+      if (r.missing) {
+        setGone(true)
+        setAsk(null)
+        return
+      }
+      return setErr(r.error)
+    }
+    setAsk(null)
+    onChanged()
+  }
+  return (
+    <>
+      <ol className={`flex flex-col ${compact ? 'gap-1 text-[11px]' : 'gap-1.5 text-xs'}`} data-testid="voeux-staff">
+        {wishes.map((w, i) => {
+          const on = granted === w.id
+          return (
+            <li key={w.id} className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${on ? 'font-bold' : ''}`}>
+              <span className="min-w-0">
+                {i + 1}. {w.label}
+                {on && <span className="ml-1.5 rounded-full border border-amber-500/60 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold" data-testid="voeu-realise">✨ se réalise</span>}
+              </span>
+              {can && (
+                <button
+                  type="button"
+                  className={`${on ? 'btn-ghost' : 'btn-soft'} ${btn} ml-auto`}
+                  onClick={(ev) => (setErr(''), setAsk({ at: anchorOf(ev), wish: w, grant: !on }))}
+                >
+                  {on ? 'Annuler le vœu réalisé' : 'C’est ce vœu qui se réalise'}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      {ask && (
+        <AnchoredBubble
+          at={ask.at}
+          label={ask.grant ? 'Confirmer le vœu réalisé' : 'Annuler le vœu réalisé'}
+          title={ask.grant ? 'Ce vœu se réalise ?' : 'Annuler le vœu réalisé ?'}
+          sub={ask.wish.label}
+          onClose={() => !busy && setAsk(null)}
+          testId="bulle-voeu-realise"
+        >
+          <div className="mt-2 flex flex-col gap-2 text-xs">
+            <p className="text-muted">
+              {ask.grant
+                ? `L’étoile de ${who} éclairera ce vœu, en or, au centre${granted ? ' (à la place du vœu réalisé d’avant)' : ''} ; ses autres vœux restent affichés.`
+                : `L’étoile de ${who} file de nouveau vers ses vœux, tous ensemble.`}
+            </p>
+            {err && <p className="text-[11px] text-red-300">{err}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn-ghost min-h-11 px-4" disabled={busy} onClick={() => setAsk(null)}>
+                Fermer
+              </button>
+              <button type="button" className="btn-primary min-h-11 px-4" disabled={busy} onClick={() => void confirm()}>
+                {busy ? 'Enregistrement…' : ask.grant ? 'Oui, il se réalise' : 'Oui, annuler'}
+              </button>
+            </div>
+          </div>
+        </AnchoredBubble>
+      )}
+    </>
   )
 }
 

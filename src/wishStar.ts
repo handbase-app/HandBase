@@ -202,6 +202,17 @@ export function glide(from: number, to: number, t: number): number {
   return from + (to - from) * (1 - (1 - c) ** 3)
 }
 
+/**
+ * Ligne sous le pourcentage de « Mes vœux » (le jeune) : à 100 % avec un vœu réalisé, « Ton vœu se réalise : … ! » ; à 100 %
+ * sans vœu réalisé, l'étoile est arrivée ; sinon ce qu'elle peut encore atteindre (toujours en positif).
+ */
+export function wishHeadline(pct: number, maxPct: number, grantedLabel?: string | null): string {
+  if (pct >= 100 && grantedLabel) return `Ton vœu se réalise : ${grantedLabel} !`
+  if (pct >= 100) return 'Ton étoile est arrivée ! Un lot t’attend : tes encadrants te diront lequel.'
+  if (maxPct >= 100) return 'Ton étoile peut encore aller jusqu’à 100 % : continue comme ça !'
+  return `Ton étoile peut encore avancer jusqu’à ${pctText(maxPct)}.`
+}
+
 /** Phrase de l'image pour les lecteurs d'écran (pourcentage et vœux). */
 export function wishSkyLabel(pct: number, wishes: readonly LampWish[], granted?: string | null, you = false): string {
   const g = granted ? wishes.find((w) => w.id === granted) : undefined
