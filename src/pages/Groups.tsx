@@ -1205,12 +1205,12 @@ function PlayerGroupDetail() {
     hint: !wellnessOn ? 'Réservé aux essais pour l’instant' : g.wellness ? 'questionnaire du matin, tableau du jour' : 'questionnaire du matin : désactivé',
     onSelect: () => nav(`/groupes/${g.id}/wellness`),
   }
-  // « Lampes du groupe » (074) : même public que le wellness, groupe qui le demande, lampe ouverte sur l'installation.
+  // « Vœux du groupe » (ex-« Lampes du groupe », 074) : même public que le wellness, groupe qui le demande, « Mes vœux » ouverts sur l'installation.
   const lampOn = wellnessOn && lampSettings.actif && !!g.wellness && wellnessRead
   const lampItem = lampOn && {
-    label: 'Lampes du groupe',
+    label: 'Vœux du groupe',
     icon: 'lamp' as const,
-    hint: 'Lampe d’Aladin : jauges de la saison, lots, vœux',
+    hint: 'Jauges de la saison, lots, vœux',
     onSelect: () => nav(`/groupes/${g.id}/lampes`),
   }
   const view = positionRosterView(players, sort, posFilter)
@@ -1457,13 +1457,13 @@ function PlayerGroupDetail() {
           {teamFollowed(g) && <div className="text-[10px] text-muted">{TEAM_FOLLOW.already}</div>}
           {info && <div className="mt-0.5 text-xs font-bold text-accent">{info}</div>}
           {g.description && <div className="text-xs text-muted">{g.description}</div>}
-          {/* Deux tuiles sous le titre (23/11, « pas assez visible ») : Wellness (cœur, pêche → corail) et Lampe (ambre doré). */}
+          {/* Deux tuiles sous le titre (23/11, « pas assez visible ») : Wellness (cœur, pêche → corail) et Vœux (ambre doré). */}
           {((wellnessOn && g.wellness && wellnessRead) || lampOn) && (
             <div className="mt-2 grid max-w-md grid-cols-2 gap-2">
               {wellnessOn && g.wellness && wellnessRead && (
                 <GroupTile to={`/groupes/${g.id}/wellness`} icon="heart" title="Wellness" sub="Forme du jour" tone="wellness" testId="lien-wellness" />
               )}
-              {lampOn && <GroupTile to={`/groupes/${g.id}/lampes`} icon="lamp" title="Lampes" sub="Vœux, jauges" tone="lamp" testId="lien-lampes" />}
+              {lampOn && <GroupTile to={`/groupes/${g.id}/lampes`} icon="lamp" title="Vœux" sub="Jauges, lots" tone="lamp" testId="lien-lampes" />}
             </div>
           )}
           <Participants

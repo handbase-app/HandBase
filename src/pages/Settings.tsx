@@ -172,9 +172,9 @@ export default function Settings() {
           <Fold id="modeles-objectifs" icon="target" title="Modèles d’objectifs" summary="Objectifs types et leurs étapes, à reprendre sur la fiche">
             <GoalTemplatesSettings editable={can.editStructure(role)} />
           </Fold>
-          {/* Lampe d'Aladin (src/lamp.ts, supabase/074) : ouverture, début, zone, critères des encadrants, catalogue des vœux ;
+          {/* Mes vœux (ex-Lampe d'Aladin ; src/lamp.ts, supabase/074) : ouverture, début, zone, critères des encadrants, catalogue des vœux ;
               configuration partagée (hb_config, clé « lampe »), administrateurs. */}
-          <Fold id="lampe" icon="lamp" title="Lampe d’Aladin" summary="Jauge de la saison de l’espace joueur : critères des encadrants, catalogue des vœux">
+          <Fold id="lampe" icon="lamp" title="Mes vœux" summary="Jauge de la saison de l’espace joueur : critères des encadrants, catalogue des vœux">
             <LampSettingsEditor editable={can.editStructure(role)} />
           </Fold>
           <Fold id="imports" icon="download" title="Imports et sauvegarde" summary={gestHand ? 'Gest’Hand, sauvegarde, démo' : 'Sauvegarde, démo'}>

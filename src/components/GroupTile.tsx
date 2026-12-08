@@ -3,8 +3,8 @@ import { Icon, type IconName } from './ui'
 
 /*
  * Tuiles d'accès d'un groupe (23/11, Geoffroy : « pas assez visible… plus voyant, plus joli, bien intégré ») : Wellness (cœur
- * blanc sur une pastille pêche → corail, fond rosé) et Lampes (lampe sur une pastille dorée, fond ambre). Sous le titre du
- * groupe (src/pages/Groups.tsx) ; `compact` : petite capsule (lien « Lampes » de src/pages/GroupWellness.tsx).
+ * blanc sur une pastille pêche → corail, fond rosé) et Vœux (lampe sur une pastille dorée, fond ambre). Sous le titre du
+ * groupe (src/pages/Groups.tsx) ; `compact` : petite capsule (lien « Vœux » de src/pages/GroupWellness.tsx).
  * Textes colorés en -300 : les thèmes clairs les foncent (src/index.css, :root[data-light]).
  */
 export type TileTone = 'wellness' | 'lamp'

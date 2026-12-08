@@ -6,7 +6,7 @@ import { useLampSettings } from './LampStaff'
 import { SectionTitle } from './ui'
 
 /*
- * Réglages → « Lampe d'Aladin » (administrateurs ; src/lamp.ts, supabase/074_lampe.sql) : ouverture sur l'installation,
+ * Réglages → « Mes vœux » (ex-« Lampe d'Aladin » ; administrateurs ; src/lamp.ts, supabase/074_lampe.sql) : ouverture sur l'installation,
  * premier jour compté (lancement en cours de saison), zone des vacances par défaut, pont de l'Ascension, libellés des critères
  * des encadrants, catalogue des vœux (« offert par … » facultatif). Enregistré dans la configuration de l'installation
  * (hb_config, clé « lampe »), comme les autres réglages (hb_upsert inchangé). Les nombres (30 % par trimestre, plafond 90 %,
@@ -35,16 +35,16 @@ export function LampSettingsEditor({ editable }: { editable: boolean }) {
         info={
           <>
             Jauge de la saison de l’espace joueur : une journée de classe s’allume quand le jeune a fait son wellness, noté sa séance et rempli son cahier du hand. Le jeune ne voit que sa
-            propre lampe ; le staff du groupe voit « Lampes du groupe ». Elle suit le wellness : sans wellness ouvert, pas de lampe.
+            propre jauge ; le staff du groupe voit « Vœux du groupe ». « Mes vœux » suivent le wellness : sans wellness ouvert, pas de jauge.
           </>
         }
       >
-        Lampe d’Aladin
+        Mes vœux
       </SectionTitle>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={d.actif} disabled={!editable || TRIAL || !supabase} onChange={(e) => set({ actif: e.target.checked })} />
-        Ouverte sur l’installation
-        {(TRIAL || !supabase) && <span className="text-[11px] text-muted">(mode essai : toujours ouverte)</span>}
+        Ouverts sur l’installation
+        {(TRIAL || !supabase) && <span className="text-[11px] text-muted">(mode essai : toujours ouverts)</span>}
       </label>
       <p className="text-[11px] text-muted">
         Règles : 3 trimestres à {pctText(r.trimesterShare)} (journées allumées / jours demandés), + {pctText(r.weekendBonus)} par cahier de match après une semaine complète

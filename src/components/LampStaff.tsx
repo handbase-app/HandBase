@@ -10,7 +10,7 @@ import { supabase } from '../sync'
 import { LampSvg } from './PlayerLamp'
 
 /*
- * Lampe d'Aladin, côté STAFF, sur la fiche (onglet Wellness, src/components/PlayerWellness.tsx) : même public que le wellness
+ * « Mes vœux » (ex-Lampe d'Aladin), côté STAFF, sur la fiche (onglet Wellness, src/components/PlayerWellness.tsx) : même public que le wellness
  * (administrateurs, encadrants créateurs ou participants d'un groupe qui le demande à la fiche ; le serveur vérifie :
  * hb_lampe_groupe, hb_lampe_coach). Choisi plutôt que l'onglet Avis : les avis sont lus par tous les observateurs, la lampe
  * et ses points ne regardent que l'encadrement du pôle.
@@ -68,7 +68,7 @@ export function LampStaffCard({ player: p, group }: { player: Player; group: Pla
       <div className="flex items-center gap-3">
         <LampSvg pct={v.pct} size={96} />
         <div className="min-w-0">
-          <h2 className="text-sm font-bold">Lampe d’Aladin</h2>
+          <h2 className="text-sm font-bold">Vœux</h2>
           <div className="text-2xl font-extrabold tabular-nums">{pctText(v.pct)}</div>
           <div className="text-[11px] text-muted">
             {v.onTrack ? 'sur la route des 100 %' : `jusqu’à ${pctText(v.trackPct)} en allumant tout le reste`}
@@ -91,7 +91,7 @@ export function LampStaffCard({ player: p, group }: { player: Player; group: Pla
         )}
       </div>
       <Link to={`/groupes/${group.id}/lampes`} className="py-1 text-xs font-bold text-accent">
-        Lampes du groupe ›
+        Vœux du groupe ›
       </Link>
     </section>
   )

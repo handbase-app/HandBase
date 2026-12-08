@@ -318,7 +318,7 @@ export function JournalSection({ player, canWrite, preview }: { player: Player; 
                       </div>
                       {canWrite && (
                         <span className="flex shrink-0 gap-1">
-                          {/* Un cahier (074) se reprend dans « Ma lampe », qui garde ses champs. */}
+                          {/* Un cahier (074) se reprend dans « Mes vœux », qui garde ses champs. */}
                           {!n.kind && (
                             <button className="min-h-9 min-w-9 text-muted hover:text-accent" aria-label="Corriger cette note" onClick={() => setEditing({ id: n.id, text: n.text, moods: noteMoods(n) })}>
                               <Icon name="pencil" className="mx-auto h-4 w-4" />
@@ -346,7 +346,7 @@ export function JournalSection({ player, canWrite, preview }: { player: Player; 
               {all ? 'Seulement les plus récentes' : `Voir les ${notes.length - 10} plus anciennes`}
             </button>
           )}
-          <p className="text-[10px] text-muted">Les 200 notes les plus récentes sont gardées (les cahiers du hand et de match à part, qui se reprennent dans « Ma lampe ») : au-delà, les plus anciennes ne le sont plus.</p>
+          <p className="text-[10px] text-muted">Les 200 notes les plus récentes sont gardées (les cahiers du hand et de match à part, qui se reprennent dans « Mes vœux ») : au-delà, les plus anciennes ne le sont plus.</p>
         </>
       )}
     </section>

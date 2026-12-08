@@ -473,7 +473,7 @@ export const ICONS = {
   medal: 'M8 3h8l-2.5 6h-3zM12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12 13.5v4',
   clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   /** Onglets de « Ma page » (src/pages/Me.tsx) : chronomètre (Mes tests), ballon (Mes matchs), cahier (Mon cahier), lampe à
-   *  huile et sa flamme (Ma lampe). */
+   *  huile et sa flamme (Mes vœux). */
   stopwatch: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 1.5M10 2h4M12 2v3M18.5 6.5L20 5',
   ball: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3c-2.5 3-2.5 6 0 9s2.5 6 0 9M3.5 9c3 1.5 5.5 1.5 8.5 3s5.5 1.5 8.5 3',
   book: 'M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 17a2 2 0 0 1 2-2h12M9 7h6M9 10h4',

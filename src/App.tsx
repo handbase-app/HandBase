@@ -88,7 +88,7 @@ const QuestionPlayer = lazy(() => import('./pages/Question').then((m) => ({ defa
 const GroupReport = lazy(() => import('./pages/GroupReport').then((m) => ({ default: m.GroupReport })))
 // Wellness d'un groupe, côté staff (supabase/073_wellness.sql).
 const GroupWellness = lazy(() => import('./pages/GroupWellness'))
-// Lampes d'un groupe (Lampe d'Aladin), côté staff (supabase/074_lampe.sql).
+// Vœux d'un groupe (« Mes vœux », ex-Lampe d'Aladin), côté staff (supabase/074_lampe.sql).
 const GroupLamps = lazy(() => import('./pages/GroupLamps'))
 // Serveur MCP Nextar : rapport en codes (noms remis sur l'appareil) et page d'autorisation OAuth (connecteur Claude).
 const RapportPage = lazy(() => import('./pages/Rapport'))
@@ -224,7 +224,7 @@ const NAV: NavItem[] = [
 
 /**
  * Compte joueur (espace joueur, supabase/051) : les onglets de sa page (src/pages/Me.tsx, ?onglet=…). Barre du bas :
- * Aujourd'hui, Mes tests, le rond « Demander » (Mon cahier, Ma lampe, « J'ai besoin d'en parler »), Mes matchs, Moi ;
+ * Aujourd'hui, Mes tests, le rond « Demander » (Mon cahier, Mes vœux, « J'ai besoin d'en parler »), Mes matchs, Moi ;
  * ordinateur et téléphone couché : les six onglets. Réglages : bulle de profil.
  */
 const NAV_PLAYER: NavItem[] = [
@@ -233,7 +233,7 @@ const NAV_PLAYER: NavItem[] = [
   { to: '/moi', tab: 'matchs', label: 'Mes matchs', icon: PICTO.ballon },
   { to: '/moi', tab: 'moi', label: 'Moi', icon: PICTO.joueurs },
   { to: '/moi', tab: 'cahier', label: 'Mon cahier', icon: PICTO.livre },
-  { to: '/moi', tab: 'lampe', label: 'Ma lampe', icon: PICTO.lampe },
+  { to: '/moi', tab: 'lampe', label: 'Mes vœux', icon: PICTO.lampe },
 ]
 
 /** Pictogramme d'un onglet. */
@@ -261,7 +261,7 @@ function AppTitle({ home }: { home: string }) {
 
 /**
  * Rond « Demander » du compte joueur : une bulle accrochée au rond (fond flouté) avec ce qui n'a pas d'onglet dans la barre
- * du bas (Mon cahier, Ma lampe) et « J'ai besoin d'en parler ».
+ * du bas (Mon cahier, Mes vœux) et « J'ai besoin d'en parler ».
  */
 function PlayerRound({ side, goTab }: { side: boolean; goTab: (t: MeTab, push?: boolean) => void }) {
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null)
@@ -271,7 +271,7 @@ function PlayerRound({ side, goTab }: { side: boolean; goTab: (t: MeTab, push?: 
   const items: MenuItem[] = [
     { label: 'J’ai besoin d’en parler', icon: 'heartAlert', onSelect: () => setTalk(true) },
     { label: 'Mon cahier', icon: 'book', separated: true, onSelect: () => goTab('cahier', true) },
-    { label: 'Ma lampe', icon: 'lamp', onSelect: () => goTab('lampe', true) },
+    { label: 'Mes vœux', icon: 'lamp', onSelect: () => goTab('lampe', true) },
   ]
   return (
     <div className={`flex flex-col items-center ${side ? 'gap-1' : 'gap-0.5'}`}>
@@ -279,7 +279,7 @@ function PlayerRound({ side, goTab }: { side: boolean; goTab: (t: MeTab, push?: 
         type="button"
         aria-haspopup="menu"
         aria-expanded={!!anchor}
-        aria-label="Demander : mon cahier, ma lampe, j’ai besoin d’en parler"
+        aria-label="Demander : mon cahier, mes vœux, j’ai besoin d’en parler"
         onClick={(e) => {
           if (anchor) return setAnchor(null)
           const r = e.currentTarget.getBoundingClientRect()

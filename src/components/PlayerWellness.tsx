@@ -116,7 +116,7 @@ export function PlayerWellnessTab({ player: p, groups }: { player: Player; group
       <WeeksCard v={v} onDay={(day, at) => setBubble({ day, at })} />
       <SessionsCard v={v} />
       <RateCard v={v} schoolDays={!!zone} />
-      {/* Lampe d'Aladin (074) : sa jauge, les points des encadrants, ses vœux ; rien si la lampe n'est pas ouverte. */}
+      {/* « Mes vœux » (ex-Lampe d'Aladin, 074) : sa jauge, les points des encadrants, ses vœux ; rien s'ils ne sont pas ouverts. */}
       <LampStaffCard player={p} group={main} />
       {links}
       <p className="text-[10px] text-muted">Lu à la demande pour le staff du groupe : rien n’est gardé sur l’appareil, ni mis dans les exports, ni envoyé à une IA.</p>

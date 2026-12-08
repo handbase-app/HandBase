@@ -334,7 +334,7 @@ export default function GroupWellnessPage() {
             <h1 className="text-xl leading-tight font-extrabold">Wellness</h1>
             <div className="truncate text-xs font-bold text-rose-300">{g.name}</div>
           </div>
-          {board && lamp.actif && <GroupTile to={`/groupes/${g.id}/lampes`} icon="lamp" title="Lampes" tone="lamp" testId="lien-lampes" compact />}
+          {board && lamp.actif && <GroupTile to={`/groupes/${g.id}/lampes`} icon="lamp" title="Vœux" tone="lamp" testId="lien-lampes" compact />}
         </div>
         {board && <DayNav day={day} last={last} today={t} onPick={pickDay} onOpenPicker={setPickAt} />}
         {showTable && gday && <DaySummary gday={gday} concerned={concerned} pains={pains} waiting={day === t} />}

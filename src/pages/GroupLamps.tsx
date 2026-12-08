@@ -15,7 +15,7 @@ import { fetchGroupLamps, type GroupLamps } from '../lampApi'
 import { can, useRole } from '../roles'
 
 /*
- * « Lampes du groupe » (/groupes/:id/lampes ; src/lamp.ts, supabase/074_lampe.sql), côté STAFF du groupe seulement (mêmes
+ * « Vœux du groupe » (ex-« Lampes du groupe » ; /groupes/:id/lampes ; src/lamp.ts, supabase/074_lampe.sql), côté STAFF du groupe seulement (mêmes
  * droits que le wellness : créateur, participants encadrants, administrateurs ; le serveur vérifie, hb_lampe_groupe) :
  *  - une ligne par joueur qui a un espace joueur, triée par pourcentage : sa lampe, ses trimestres, ce qu'il a fait
  *    aujourd'hui, ses vœux ;
@@ -82,11 +82,11 @@ export default function GroupLampsPage() {
     <div className="flex flex-col gap-4" data-testid="lampes-groupe">
       <BackButton fallback={`/groupes/${g.id}`} label="GROUPE" className="self-start" />
       <div>
-        <h1 className="text-lg font-extrabold">Lampes du groupe</h1>
+        <h1 className="text-lg font-extrabold">Vœux du groupe</h1>
         <div className="text-xs font-bold text-accent">{g.name}</div>
       </div>
       {!wellnessOn || !g.wellness ? (
-        <Empty>La lampe suit le wellness quotidien du groupe : activez-le d’abord (page Wellness du groupe).</Empty>
+        <Empty>« Mes vœux » suivent le wellness quotidien du groupe : activez-le d’abord (page Wellness du groupe).</Empty>
       ) : !readable ? (
         <Empty>Réservé au staff du groupe (créateur, participants) et aux administrateurs.</Empty>
       ) : !res || zone === undefined ? (
@@ -94,13 +94,13 @@ export default function GroupLampsPage() {
       ) : !res.ok ? (
         <Empty>{res.error}</Empty>
       ) : !value!.enabled ? (
-        <Empty>La lampe n’est pas encore ouverte sur l’installation (Réglages → Lampe d’Aladin, administrateurs).</Empty>
+        <Empty>« Mes vœux » ne sont pas encore ouverts sur l’installation (Réglages → Mes vœux, administrateurs).</Empty>
       ) : (
         <>
           <p className="text-[11px] text-muted">
             Journée allumée : wellness, séance et cahier du hand le même jour de classe. 3 trimestres à 30 % (proportionnel aux journées allumées), + 1 % par cahier de match après une
             semaine complète (assiduité plafonnée à 90 %), + 10 % des encadrants. <b>Lot assuré</b> : 100 % atteint, ou encore sur la route (allumer toutes les journées à venir suffit). <b>Lot de consolation</b> : meilleur
-            pourcentage des autres (ex aequo compris). Les {gw.joueurs} ne voient que leur propre lampe, jamais ce tableau.
+            pourcentage des autres (ex aequo compris). Les {gw.joueurs} ne voient que leur propre jauge, jamais ce tableau.
           </p>
           {sorted.length === 0 ? (
             <Empty>{gw.AucunJoueur} avec un espace joueur dans ce groupe.</Empty>
@@ -113,7 +113,7 @@ export default function GroupLampsPage() {
           )}
           {wishCount.size > 0 && (
             <section className="card flex flex-col gap-1.5 p-3" data-testid="voeux-groupe">
-              <h2 className="text-sm font-bold">Vœux du groupe</h2>
+              <h2 className="text-sm font-bold">Vœux choisis</h2>
               <ul className="flex flex-col gap-1 text-xs">
                 {[...wishCount.entries()]
                   .sort((a, b) => b[1].n - a[1].n || b[1].first - a[1].first)

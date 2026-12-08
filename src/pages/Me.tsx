@@ -145,7 +145,7 @@ const TABS: readonly PictoTab<MeTab>[] = [
   { id: 'tests', label: 'Mes tests', icon: 'stopwatch' },
   { id: 'matchs', label: 'Mes matchs', icon: 'ball' },
   { id: 'cahier', label: 'Mon cahier', icon: 'book' },
-  { id: 'lampe', label: 'Ma lampe', icon: 'lamp' },
+  { id: 'lampe', label: 'Mes vœux', icon: 'lamp' },
   { id: 'moi', label: 'Moi', icon: 'user' },
 ]
 
@@ -334,7 +334,7 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
         </div>
       )}
       {/* Charte de la suite (06/12/2026) : « Salut Lucas ! » en Barlow Condensed, la date en sur-titre à droite. Compte joueur :
-          les onglets sont dans la barre du bas (Aujourd'hui, Mes tests, Mes matchs, Moi ; Mon cahier et Ma lampe par le rond
+          les onglets sont dans la barre du bas (Aujourd'hui, Mes tests, Mes matchs, Moi ; Mon cahier et Mes vœux par le rond
           « Demander » et les cartes d'Aujourd'hui) ; aperçu d'un administrateur : les onglets à pictogrammes, comme avant. */}
       <div className="flex items-end justify-between gap-3">
         <h1 ref={tabsAnchor} className="min-w-0 font-cond text-[26px] leading-none font-extrabold">
@@ -374,10 +374,10 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
           )}
         </div>
         <p className="card hidden p-4 text-xs text-muted peer-empty:block">Rien à remplir aujourd’hui : tes objectifs et tes questionnaires apparaîtront ici.</p>
-        {/* Ma lampe et Mon cahier (charte : carte « Ma lampe » sous la forme du matin) ; nouvelle entrée d'historique : « Retour »
+        {/* Mes vœux et Mon cahier (charte : carte « Mes vœux », ex-« Ma lampe », sous la forme du matin) ; nouvelle entrée d'historique : « Retour »
             ramène ici. */}
         <div className="grid gap-2 sm:grid-cols-2">
-          <TabCard icon="lamp" tone="bg-ambre-doux text-ambre" title="Ma lampe" sub="Forme, séance, cahier : allume-la chaque jour" onClick={() => openTab('lampe')} />
+          <TabCard icon="lamp" tone="bg-ambre-doux text-ambre" title="Mes vœux" sub="Forme, séance, cahier : chaque jour te rapproche de tes vœux" onClick={() => openTab('lampe')} />
           <TabCard icon="book" tone="bg-marque-douce text-marque-forte" title="Mon cahier" sub="Tes notes du hand, à toi" onClick={() => openTab('cahier')} />
         </div>
       </div>
@@ -400,8 +400,8 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
         <JournalSection player={p} canWrite={canWrite} preview={preview} />
       </div>
 
-      <div className={panel('lampe')} role="tabpanel" aria-label="Ma lampe">
-        {/* Lampe d'Aladin (074, src/components/PlayerLamp.tsx) : jauge de la saison, cahier du hand, cahier de match, 3 vœux ;
+      <div className={panel('lampe')} role="tabpanel" aria-label="Mes vœux">
+        {/* Mes vœux (ex-Lampe d'Aladin ; 074, src/components/PlayerLamp.tsx) : jauge de la saison, cahier du hand, cahier de match, 3 vœux ;
             relue chaque fois que l'onglet s'ouvre (wellness ou séance remplis dans « Aujourd'hui »). */}
         <PlayerLamp playerId={p.id} preview={preview} canWrite={canWrite} active={tab === 'lampe'} onGo={setTab} />
       </div>
@@ -594,7 +594,7 @@ const todayLabel = () => {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-/** Carte qui ouvre un onglet de « Ma page » (Ma lampe, Mon cahier) : picto dans un carré teinté, titre, ligne grise, chevron. */
+/** Carte qui ouvre un onglet de « Ma page » (Mes vœux, Mon cahier) : picto dans un carré teinté, titre, ligne grise, chevron. */
 function TabCard({ icon, tone, title, sub, onClick }: { icon: IconName; tone: string; title: string; sub: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="card flex min-h-[64px] items-center gap-3 px-3 py-2.5 text-left transition hover:border-marque/60">

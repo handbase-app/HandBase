@@ -32,10 +32,10 @@ export const TODAY_HUD: boolean = false
  * obliques, gros mots en italique, émojis). Pour des jeunes de 10 à 18 ans : on comprend sans lire.
  *  1. « TA JOURNÉE » : grosse flamme, « C'est parti ! » / « Encore 2 ! » / « Encore 1 ! » / « Journée allumée ! », barre de 3
  *     segments (les 3 missions qui allument une journée de la lampe : wellness, au moins une séance, cahier du hand ; mêmes
- *     règles et données que l'onglet Ma lampe : useMyLamp, src/lamp.ts), la série en cours si elle existe. Lampe fermée :
+ *     règles et données que l'onglet Mes vœux : useMyLamp, src/lamp.ts), la série en cours si elle existe. Lampe fermée :
  *     les missions qui existent (forme, séance), sans série. Jour non demandé (week-end, vacances, férié) : un mot neutre.
  *  2. Trois grosses tuiles : ⚡ Forme (saisie de la forme), 🏃 Séance, ✏️ Cahier (fenêtre du cahier du hand du jour, la même
- *     que dans Ma lampe) ; faite : turquoise et ✓.
+ *     que dans Mes vœux) ; faite : turquoise et ✓.
  *  3. Les matchs à raconter (src/components/SelfEvalHud.tsx : mêmes délais que la carte).
  *  4. Plus discrets : 🎯 Mes objectifs (déplie la liste), 💬 J'ai besoin d'en parler, 📈 Mes 14 jours.
  * Wellness pas demandé (réglage fermé, groupe pas activé) ou aperçu d'un administrateur avec le serveur : l'écran d'avant

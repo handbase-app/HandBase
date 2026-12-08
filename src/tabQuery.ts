@@ -18,7 +18,7 @@ export const PLAYER_TAB_DEFAULT: PlayerTab = 'profil'
 /**
  * Onglets de « Ma page » du jeune (/moi, src/pages/Me.tsx, 09/11), dans l'ordre affiché : Aujourd'hui (wellness, séance,
  * objectifs, « Comment ça s'est passé ? » à remplir), Mes tests, Mes matchs (sport avec feuilles de match), Mon cahier
- * (journal), Ma lampe, Moi (lettre, repères, parcours, équipe). Toujours écrit dans l'adresse (?onglet=…, aperçu :
+ * (journal), Mes vœux, Moi (lettre, repères, parcours, équipe). Toujours écrit dans l'adresse (?onglet=…, aperçu :
  * ?joueur=…&onglet=…) dès qu'on en choisit un : « Retour » ramène au même onglet ; sans paramètre (menu), le dernier ouvert
  * sur l'appareil, sinon « Aujourd'hui ».
  */

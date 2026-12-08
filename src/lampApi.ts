@@ -8,7 +8,7 @@ import { fetchMyWellness, isLocalWellness, seedDemoWellness } from './wellnessAp
 import type { DemoLamp } from './demoLamp'
 
 /*
- * Lampe d'Aladin, cahiers et vœux (supabase/074_lampe.sql, src/lamp.ts, src/cahiers.ts) : accès aux données, sans React.
+ * « Mes vœux » (ex-Lampe d'Aladin), cahiers et vœux (supabase/074_lampe.sql, src/lamp.ts, src/cahiers.ts) : accès aux données, sans React.
  *  - Avec le serveur : lu À LA DEMANDE et en ligne (jamais synchronisé ni gardé sur l'appareil du staff). Le jeune passe par
  *    hb_lampe_moi / hb_lampe_voeux / hb_cahier_enregistrer ; ses cahiers se lisent dans son journal (hb_player_journal, 052) ;
  *    le staff par hb_lampe_groupe (masques par jour, points, vœux : jamais un texte) et hb_lampe_coach. Script pas passé
@@ -21,8 +21,8 @@ import type { DemoLamp } from './demoLamp'
 export type Res<T> = { ok: true; value: T } | { ok: false; error: string; missing?: boolean }
 
 export const LAMP_ERRORS: Record<string, string> = {
-  lampe_fermee: 'La lampe n’est pas encore ouverte sur cette installation.',
-  pas_demande: 'La lampe n’est pas demandée dans ton groupe.',
+  lampe_fermee: '« Mes vœux » ne sont pas encore ouverts sur cette installation.',
+  pas_demande: '« Mes vœux » ne sont pas demandés dans ton groupe.',
   jour_ferme: 'Ce jour-là ne se modifie plus.',
   sorte: 'Cahier inconnu.',
   trop_long: 'Trop long.',
@@ -34,7 +34,7 @@ export const LAMP_ERRORS: Record<string, string> = {
 }
 const missingCode = (code?: string) => code === 'PGRST202' || code === 'PGRST205' || code === '42P01' || code === '42883' || code === '42703'
 export function lampErrorText(message?: string | null, code?: string): string {
-  if (missingCode(code)) return 'La lampe n’est pas encore en place sur ce serveur.'
+  if (missingCode(code)) return '« Mes vœux » ne sont pas encore en place sur ce serveur.'
   const k = (message ?? '').trim()
   return LAMP_ERRORS[k] ?? (k ? `Impossible : ${k}` : 'Impossible (connexion internet ?).')
 }

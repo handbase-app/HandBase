@@ -73,7 +73,7 @@ export function LevelFrame({ levels, size, children }: { levels: readonly Level[
 
 /**
  * Carré photo ou initiales d'un joueur (Avatar) avec l'anneau des niveaux : le même partout où les initiales s'affichent
- * en carré (tête de la fiche, « Moi », wellness et lampes du groupe, évaluation), comme le rond des listes (RowAvatar).
+ * en carré (tête de la fiche, « Moi », wellness et vœux du groupe, évaluation), comme le rond des listes (RowAvatar).
  */
 export function PlayerAvatar({ p, size }: { p: Pick<Player, 'firstName' | 'lastName' | 'photo'> & Partial<Pick<Player, 'id' | 'poles'>>; size: number }) {
   return (

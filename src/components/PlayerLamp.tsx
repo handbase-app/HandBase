@@ -36,17 +36,17 @@ import { FormActions, FormWindow } from './FormWindow'
 import { SectionTitle } from './ui'
 
 /*
- * « 🪔 Ma lampe » : la Lampe d'Aladin du jeune (page /moi ; src/lamp.ts, supabase/074_lampe.sql).
+ * « Mes vœux » (ex-« Ma lampe », la Lampe d'Aladin ; renommé le 08/12) : la jauge de la saison du jeune (page /moi ; src/lamp.ts, supabase/074_lampe.sql).
  *  - Une lampe qui s'allume (halo et flamme selon le pourcentage), le pourcentage, ce qu'elle peut encore atteindre (toujours
  *    dit en positif), ce qui reste aujourd'hui (« Encore ton cahier du hand pour allumer ta journée »), la série de journées
  *    allumées (montrée seulement quand elle existe : jamais de reproche quand elle s'arrête), les trois trimestres, le bonus
  *    du week-end, et la part des encadrants seulement quand elle est donnée (« + x % de tes encadrants »).
  *  - « Mon cahier du hand » (3 questions, aujourd'hui ou hier) et « Mon cahier de match » (le week-end) : fenêtres au fond
  *    flouté ; privés, partagés un par un avec l'encadrant (« Partager »), comme les notes du journal.
- *  - « Mes 3 vœux » : choisis dans le catalogue de l'installation, dans l'ordre.
- * JAMAIS de classement ni le chiffre d'un autre : seulement sa lampe. Aperçu d'un administrateur avec le serveur : une ligne,
+ *  - « Choisis tes 3 vœux » : choisis dans le catalogue de l'installation, dans l'ordre.
+ * JAMAIS de classement ni le chiffre d'un autre : seulement sa jauge. Aperçu d'un administrateur avec le serveur : une ligne,
  * aucune donnée lue. Clavier seulement : rien ne part vers une IA.
- * Monté dans l'onglet « Ma lampe » de src/pages/Me.tsx (relu chaque fois que l'onglet s'ouvre : `active`).
+ * Monté dans l'onglet « Mes vœux » de src/pages/Me.tsx (relu chaque fois que l'onglet s'ouvre : `active`).
  */
 
 // ---------- La lampe dessinée ----------
@@ -59,7 +59,7 @@ export function LampSvg({ pct, size = 220, label }: { pct: number; size?: number
   const r = 18 + 46 * k
   const id = useMemo(() => `l${Math.random().toString(36).slice(2, 8)}`, [])
   return (
-    <svg viewBox="0 0 220 150" width={size} style={{ maxWidth: '100%', height: 'auto' }} role="img" aria-label={label ?? `Lampe allumée à ${pctText(pct)}`}>
+    <svg viewBox="0 0 220 150" width={size} style={{ maxWidth: '100%', height: 'auto' }} role="img" aria-label={label ?? `Mes vœux : ${pctText(pct)}`}>
       <defs>
         <radialGradient id={`${id}-halo`}>
           <stop offset="0%" stopColor="#fde68a" stopOpacity="0.95" />
@@ -107,7 +107,7 @@ export function LampSvg({ pct, size = 220, label }: { pct: number; size?: number
   )
 }
 
-// ---------- Données de la lampe (onglet Ma lampe, et missions du jour de l'onglet Aujourd'hui : src/components/TodayHud.tsx) ----------
+// ---------- Données de la lampe (onglet Mes vœux, et missions du jour de l'onglet Aujourd'hui : src/components/TodayHud.tsx) ----------
 
 /**
  * Lampe du jeune et ses cahiers, lus quand `enabled` (son compte, l'essai ou une fiche de démonstration) ; relus par
@@ -176,14 +176,14 @@ export function PlayerLamp({
   if (!mine)
     return (
       <p className="card p-4 text-[11px] text-muted" data-testid="lampe-apercu">
-        Ma lampe : si son groupe a la lampe, {p?.firstName ?? 'le jeune'} voit ici sa jauge de la saison (journées allumées, cahiers, vœux). Rien de ce qu’il écrit n’est lu dans cet aperçu.
+        Mes vœux : si son groupe les a ouverts, {p?.firstName ?? 'le jeune'} voit ici sa jauge de la saison (journées allumées, cahiers, vœux). Rien de ce qu’il écrit n’est lu dans cet aperçu.
       </p>
     )
   if (!data || !view) return err ? <p className="card p-4 text-[11px] text-muted">{err}</p> : <div className="py-10 text-center text-sm text-muted">Chargement…</div>
   if (!data.enabled || !data.requested)
     return (
       <p className="card p-4 text-sm text-muted" data-testid="lampe-pas-ouverte">
-        {data.enabled ? 'Ta lampe s’allumera quand ton groupe l’aura activée : demande à ton encadrant.' : 'Ta lampe arrive bientôt : chaque jour rempli l’allumera un peu plus.'}
+        {data.enabled ? 'Tes vœux s’ouvriront quand ton groupe les aura activés : demande à ton encadrant.' : 'Tes vœux arrivent bientôt : chaque jour rempli t’en rapprochera un peu plus.'}
       </p>
     )
 
@@ -201,18 +201,18 @@ export function PlayerLamp({
           className="self-stretch"
           info={
             <>
-              Chaque jour de classe (lundi → vendredi, hors vacances), ta journée s’allume quand tu as fait ton wellness du matin, noté ta séance et rempli ton cahier du hand. Chaque trimestre compte pour 30 % : plus tu allumes de journées, plus ta lampe brille. Le week-end, ton cahier de match après une semaine complète t’apporte 1 % de bonus. Tes encadrants peuvent ajouter jusqu’à 10 %. Ta lampe est à toi : personne d’autre ne voit ton pourcentage, et il n’y a pas de classement.
+              Chaque jour de classe (lundi → vendredi, hors vacances), ta journée s’allume quand tu as fait ton wellness du matin, noté ta séance et rempli ton cahier du hand. Chaque trimestre compte pour 30 % : plus tu allumes de journées, plus tu te rapproches de tes vœux. Le week-end, ton cahier de match après une semaine complète t’apporte 1 % de bonus. Tes encadrants peuvent ajouter jusqu’à 10 %. Tes vœux sont à toi : personne d’autre ne voit ton pourcentage, et il n’y a pas de classement.
             </>
           }
         >
-          Ma lampe d’Aladin
+          Mes vœux
         </SectionTitle>
         <LampSvg pct={view.pct} />
         <div>
           <div className="text-4xl font-extrabold tabular-nums" data-testid="lampe-pct">
             {pctText(view.pct)}
           </div>
-          <div className="mt-0.5 text-xs text-muted">{view.maxPct >= 100 ? 'Elle peut encore atteindre 100 % : continue comme ça !' : `Elle peut encore monter jusqu’à ${pctText(view.maxPct)}.`}</div>
+          <div className="mt-0.5 text-xs text-muted">{view.maxPct >= 100 ? 'Tu peux encore atteindre 100 % : continue comme ça !' : `Tu peux encore monter jusqu’à ${pctText(view.maxPct)}.`}</div>
         </div>
 
         {/* Aujourd'hui */}
@@ -540,7 +540,7 @@ export function CahierWindow({
                 <textarea className="field min-h-11 w-full resize-y" rows={2} maxLength={MATCH_TEXT_MAX} value={m[f.key] ?? ''} onChange={(e) => setM({ ...m, [f.key]: e.target.value })} />
               </label>
             ))}
-            {dow(day) !== 6 && dow(day) !== 0 && <p className="text-[11px] text-muted">Le bonus de la lampe compte pour un match du samedi ou du dimanche.</p>}
+            {dow(day) !== 6 && dow(day) !== 0 && <p className="text-[11px] text-muted">Le bonus du week-end compte pour un match du samedi ou du dimanche.</p>}
           </>
         )}
         <p className="text-[10px] text-muted">Privé : ton encadrant ne le lit que si tu le partages. Tout vider puis enregistrer retire le cahier.</p>
@@ -569,15 +569,15 @@ function matchParts(d: Record<string, string>): Record<string, unknown> {
   return { ...d, nous: n(d.nous), eux: n(d.eux), mt1: n(d.mt1), mt2: n(d.mt2), resultat: d.resultat || undefined, sensation: d.sensation || undefined }
 }
 
-// ---------- Mes 3 vœux ----------
+// ---------- Choisis tes 3 vœux ----------
 
 function WishesCard({ catalogue, wishes, canWrite, onEdit }: { catalogue: LampWish[]; wishes: string[]; canWrite: boolean; onEdit: () => void }) {
   if (!catalogue.length) return null
   const chosen = wishes.map((id) => catalogue.find((w) => w.id === id)).filter((w): w is LampWish => !!w)
   return (
     <section className="card flex flex-col gap-2 p-4" data-testid="mes-voeux">
-      <SectionTitle info="À la fin de la saison, une lampe à 100 % gagne un lot, et une belle lampe peut aussi être récompensée. Choisis jusqu’à 3 vœux, du plus au moins important : ils aident ton encadrant à choisir. Les lots peuvent porter la marque de celui qui les offre ; aucune publicité ne t’est adressée et aucune donnée n’est partagée.">
-        Mes 3 vœux
+      <SectionTitle info="À la fin de la saison, une jauge à 100 % gagne un lot, et une belle jauge peut aussi être récompensée. Choisis jusqu’à 3 vœux, du plus au moins important : ils aident ton encadrant à choisir. Les lots peuvent porter la marque de celui qui les offre ; aucune publicité ne t’est adressée et aucune donnée n’est partagée.">
+        Choisis tes 3 vœux
       </SectionTitle>
       {chosen.length ? (
         <ol className="flex flex-col gap-1.5">
@@ -617,7 +617,7 @@ function WishesWindow({ catalogue, initial, onClose, onSave }: { catalogue: Lamp
       return next
     })
   return (
-    <FormWindow title="Mes 3 vœux" onClose={onClose} width={520}>
+    <FormWindow title="Choisis tes 3 vœux" onClose={onClose} width={520}>
       <div className="flex flex-col gap-3" data-testid="fenetre-voeux">
         <p className="text-xs text-muted">Touche jusqu’à {WISHES_MAX} vœux ; l’ordre compte (le 1er est celui qui te ferait le plus plaisir).</p>
         {ids.length > 0 && (
