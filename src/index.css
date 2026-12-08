@@ -655,12 +655,24 @@ main[tabindex='-1']:focus { outline: none; }
   .wait-bar { transition: none; }
   .wait-slide { transform: none; width: 100% !important; opacity: 0.5; }
 }
-/* Lampe d'Aladin (components/PlayerLamp.tsx) : la flamme vacille doucement, le halo respire ; réduire les animations : immobiles. */
-@keyframes lamp-flicker { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 30% { transform: scale(0.96, 1.04) rotate(-2deg); } 60% { transform: scale(1.03, 0.97) rotate(1.5deg); } }
-@keyframes lamp-breathe { 0%, 100% { opacity: var(--lamp-glow, 0.6); } 50% { opacity: calc(var(--lamp-glow, 0.6) * 0.82); } }
-.lamp-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: lamp-flicker 2.4s ease-in-out infinite; }
-.lamp-glow { animation: lamp-breathe 3.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .lamp-flame, .lamp-glow { animation: none; } }
+/* « Mes vœux » (components/WishStar.tsx, maquette 08 du 08/12) : la traînée de l'étoile filante scintille et ondule, la tête
+   pulse, les paillettes et le fond scintillent, l'éclat de l'arrivée tourne doucement ; `ws-still` (listes) et réduire les
+   animations : image fixe. */
+@keyframes ws-trail { 0%, 100% { transform: scaleX(1) rotate(0deg); opacity: 1; } 35% { transform: scaleX(1.08) rotate(2deg); opacity: 0.88; } 70% { transform: scaleX(0.95) rotate(-2deg); opacity: 1; } }
+@keyframes ws-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@keyframes ws-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes ws-turn { to { transform: rotate(360deg); } }
+@keyframes ws-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.wish-sky .ws-trail { transform-box: fill-box; transform-origin: 0% 50%; animation: ws-trail 1.7s ease-in-out infinite; }
+.wish-sky .ws-head { transform-box: fill-box; transform-origin: 50% 50%; animation: ws-pulse 1.05s ease-in-out infinite; }
+.wish-sky .ws-spark { animation: ws-twinkle 1.6s ease-in-out infinite; }
+.wish-sky .ws-bg { animation: ws-twinkle 3.6s ease-in-out infinite; }
+.wish-sky .ws-bg-1 { animation-duration: 4.3s; animation-delay: -1.2s; }
+.wish-sky .ws-bg-2 { animation-duration: 5.1s; animation-delay: -2.5s; }
+.wish-sky .ws-burst { transform-box: fill-box; transform-origin: 50% 50%; animation: ws-turn 21s linear infinite; }
+.wish-sky .ws-halo { transform-box: fill-box; transform-origin: 50% 50%; animation: ws-breathe 3.2s ease-in-out infinite; }
+.wish-sky.ws-still * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wish-sky * { animation: none !important; } }
 
 /* « Tableau de bord de jeu » de « Ma page » du jeune (onglet Aujourd'hui, src/components/TodayHud.tsx ; saisie de la forme et
    de la séance, src/components/WellnessHud.tsx). COUPÉ le 10/11 et gardé (interrupteur TODAY_HUD de TodayHud.tsx) : sans

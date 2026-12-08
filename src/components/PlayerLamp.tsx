@@ -27,6 +27,7 @@ import { accord } from '../gender'
 import { dow, lampContext, lampView, pctText, TASK, todayLine, WISHES_MAX, type LampView, type LampWish, type TaskKey } from '../lamp'
 import { fetchMyCahiers, fetchMyLamp, saveCahier, saveMyWishes, type MyLamp } from '../lampApi'
 import { shareNote } from '../playerJournal'
+import { wishSkyLabel } from '../wishStar'
 import type { JournalNote } from '../playerSpace'
 import { isPlayerRole, useRole } from '../roles'
 import { supabase } from '../sync'
@@ -34,10 +35,11 @@ import { isLocalWellness } from '../wellnessApi'
 import { pillClass } from './FilterWindow'
 import { FormActions, FormWindow } from './FormWindow'
 import { SectionTitle } from './ui'
+import { WishSky } from './WishStar'
 
 /*
  * « Mes vœux » (ex-« Ma lampe », la Lampe d'Aladin ; renommé le 08/12) : la jauge de la saison du jeune (page /moi ; src/lamp.ts, supabase/074_lampe.sql).
- *  - Une lampe qui s'allume (halo et flamme selon le pourcentage), le pourcentage, ce qu'elle peut encore atteindre (toujours
+ *  - L'étoile filante qui file vers ses 3 vœux (src/components/WishStar.tsx, maquette 08), le pourcentage, ce qu'elle peut encore atteindre (toujours
  *    dit en positif), ce qui reste aujourd'hui (« Encore ton cahier du hand pour allumer ta journée »), la série de journées
  *    allumées (montrée seulement quand elle existe : jamais de reproche quand elle s'arrête), les trois trimestres, le bonus
  *    du week-end, et la part des encadrants seulement quand elle est donnée (« + x % de tes encadrants »).
@@ -48,64 +50,6 @@ import { SectionTitle } from './ui'
  * aucune donnée lue. Clavier seulement : rien ne part vers une IA.
  * Monté dans l'onglet « Mes vœux » de src/pages/Me.tsx (relu chaque fois que l'onglet s'ouvre : `active`).
  */
-
-// ---------- La lampe dessinée ----------
-
-/** Lampe à huile : halo et flamme proportionnels au pourcentage (0 : une petite braise). Couleurs fixes, lisibles clair et sombre. */
-export function LampSvg({ pct, size = 220, label }: { pct: number; size?: number; label?: string }) {
-  const k = Math.max(0, Math.min(1, pct / 100))
-  const glow = 0.18 + 0.82 * k
-  const flame = 0.35 + 0.65 * k
-  const r = 18 + 46 * k
-  const id = useMemo(() => `l${Math.random().toString(36).slice(2, 8)}`, [])
-  return (
-    <svg viewBox="0 0 220 150" width={size} style={{ maxWidth: '100%', height: 'auto' }} role="img" aria-label={label ?? `Mes vœux : ${pctText(pct)}`}>
-      <defs>
-        <radialGradient id={`${id}-halo`}>
-          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.95" />
-          <stop offset="45%" stopColor="#f59e0b" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${id}-or`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fcd34d" />
-          <stop offset="55%" stopColor="#d97706" />
-          <stop offset="100%" stopColor="#92400e" />
-        </linearGradient>
-        <linearGradient id={`${id}-flamme`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor="#f97316" />
-          <stop offset="60%" stopColor="#fbbf24" />
-          <stop offset="100%" stopColor="#fef3c7" />
-        </linearGradient>
-      </defs>
-      {/* Halo autour de la flamme, et lueur douce sur toute la lampe. */}
-      <circle className="lamp-glow" cx="186" cy="52" r={r} fill={`url(#${id}-halo)`} style={{ ['--lamp-glow' as string]: glow, opacity: glow }} />
-      <ellipse cx="110" cy="96" rx={70 + 30 * k} ry={34 + 10 * k} fill={`url(#${id}-halo)`} opacity={0.25 * k} />
-      {/* Socle */}
-      <ellipse cx="100" cy="134" rx="40" ry="7" fill="#92400e" opacity="0.9" />
-      <path d="M78 132 C 84 122, 116 122, 122 132 Z" fill={`url(#${id}-or)`} />
-      {/* Anse */}
-      <path d="M50 96 C 22 96, 18 66, 40 66 C 52 66, 54 80, 52 86" fill="none" stroke={`url(#${id}-or)`} strokeWidth="7" strokeLinecap="round" />
-      {/* Corps et bec */}
-      <path
-        d="M46 100 C 44 80, 80 70, 112 76 C 136 80, 156 84, 178 72 C 186 68, 190 72, 186 78 C 170 98, 146 116, 108 118 C 72 120, 48 114, 46 100 Z"
-        fill={`url(#${id}-or)`}
-        stroke="#78350f"
-        strokeOpacity="0.5"
-        strokeWidth="1.5"
-      />
-      <path d="M62 96 C 80 88, 120 88, 150 92" fill="none" stroke="#fef3c7" strokeOpacity={0.35 + 0.4 * k} strokeWidth="3" strokeLinecap="round" />
-      {/* Couvercle */}
-      <ellipse cx="92" cy="76" rx="26" ry="6" fill="#b45309" />
-      <path d="M78 74 C 80 62, 104 62, 106 74 Z" fill={`url(#${id}-or)`} />
-      <circle cx="92" cy="60" r="5" fill="#fcd34d" stroke="#78350f" strokeOpacity="0.5" />
-      {/* Flamme au bout du bec */}
-      <g transform={`translate(186 72) scale(${flame}) translate(-186 -72)`}>
-        <path className={pct > 0 ? 'lamp-flame' : undefined} d="M186 72 C 174 62, 178 46, 187 30 C 196 46, 200 62, 188 72 Z" fill={`url(#${id}-flamme)`} opacity={pct > 0 ? 1 : 0.55} />
-        {pct > 0 && <path className="lamp-flame" d="M187 70 C 182 64, 183 56, 187 48 C 191 56, 192 64, 188 70 Z" fill="#fffbeb" opacity="0.85" />}
-      </g>
-    </svg>
-  )
-}
 
 // ---------- Données de la lampe (onglet Mes vœux, et missions du jour de l'onglet Aujourd'hui : src/components/TodayHud.tsx) ----------
 
@@ -193,6 +137,7 @@ export function PlayerLamp({
   const matchDays = writableDays('match', t)
   const weekendDay = matchDays.find((d) => dow(d) === 6 || dow(d) === 0)
   const doneChip = (k: TaskKey) => !!(view.today.bits & TASK[k])
+  const chosenWishes = data.wishes.map((id) => data.settings.catalogue.find((w) => w.id === id)).filter((w): w is LampWish => !!w)
 
   return (
     <div className="flex flex-col gap-4" data-testid="ma-lampe">
@@ -201,18 +146,22 @@ export function PlayerLamp({
           className="self-stretch"
           info={
             <>
-              Chaque jour de classe (lundi → vendredi, hors vacances), ta journée s’allume quand tu as fait ton wellness du matin, noté ta séance et rempli ton cahier du hand. Chaque trimestre compte pour 30 % : plus tu allumes de journées, plus tu te rapproches de tes vœux. Le week-end, ton cahier de match après une semaine complète t’apporte 1 % de bonus. Tes encadrants peuvent ajouter jusqu’à 10 %. Tes vœux sont à toi : personne d’autre ne voit ton pourcentage, et il n’y a pas de classement.
+              Chaque jour de classe (lundi → vendredi, hors vacances), ta journée s’allume quand tu as fait ton wellness du matin, noté ta séance et rempli ton cahier du hand. Chaque trimestre compte pour 30 % : plus tu allumes de journées, plus ton étoile file vers tes vœux. Le week-end, ton cahier de match après une semaine complète t’apporte 1 % de bonus. Tes encadrants peuvent ajouter jusqu’à 10 %. Tes vœux sont à toi : personne d’autre ne voit ton pourcentage, et il n’y a pas de classement.
             </>
           }
         >
           Mes vœux
         </SectionTitle>
-        <LampSvg pct={view.pct} />
+        <WishSky pct={view.pct} wishes={chosenWishes} label={wishSkyLabel(view.pct, chosenWishes, null, true)} />
         <div>
           <div className="text-4xl font-extrabold tabular-nums" data-testid="lampe-pct">
             {pctText(view.pct)}
           </div>
-          <div className="mt-0.5 text-xs text-muted">{view.maxPct >= 100 ? 'Tu peux encore atteindre 100 % : continue comme ça !' : `Tu peux encore monter jusqu’à ${pctText(view.maxPct)}.`}</div>
+          <div className="mt-0.5 text-xs text-muted">{view.pct >= 100
+            ? 'Ton étoile est arrivée ! Un lot t’attend : tes encadrants te diront lequel.'
+            : view.maxPct >= 100
+              ? 'Ton étoile peut encore aller jusqu’à 100 % : continue comme ça !'
+              : `Ton étoile peut encore avancer jusqu’à ${pctText(view.maxPct)}.`}</div>
         </div>
 
         {/* Aujourd'hui */}
@@ -269,7 +218,7 @@ export function PlayerLamp({
               🔥 <b>{view.streak}</b> journées allumées d’affilée{view.bestStreak > view.streak ? ` (ta meilleure série : ${view.bestStreak})` : ''}
             </p>
           )}
-          {view.streak < 2 && view.bestStreak >= 2 && <p>✨ Ta meilleure série : <b>{view.bestStreak}</b> journées. Chaque journée allumée relance la flamme.</p>}
+          {view.streak < 2 && view.bestStreak >= 2 && <p>✨ Ta meilleure série : <b>{view.bestStreak}</b> journées. Chaque journée allumée relance ton étoile.</p>}
           {view.litDays > 0 && (
             <p className="text-muted">
               {view.litDays} journée{view.litDays > 1 ? 's' : ''} allumée{view.litDays > 1 ? 's' : ''} depuis le {shortDay(view.start)}.
@@ -576,7 +525,7 @@ function WishesCard({ catalogue, wishes, canWrite, onEdit }: { catalogue: LampWi
   const chosen = wishes.map((id) => catalogue.find((w) => w.id === id)).filter((w): w is LampWish => !!w)
   return (
     <section className="card flex flex-col gap-2 p-4" data-testid="mes-voeux">
-      <SectionTitle info="À la fin de la saison, une jauge à 100 % gagne un lot, et une belle jauge peut aussi être récompensée. Choisis jusqu’à 3 vœux, du plus au moins important : ils aident ton encadrant à choisir. Les lots peuvent porter la marque de celui qui les offre ; aucune publicité ne t’est adressée et aucune donnée n’est partagée.">
+      <SectionTitle info="À la fin de la saison, une étoile arrivée à 100 % gagne un lot, et un beau chemin peut aussi être récompensé. Choisis jusqu’à 3 vœux, du plus au moins important : ils aident ton encadrant à choisir. Les lots peuvent porter la marque de celui qui les offre ; aucune publicité ne t’est adressée et aucune donnée n’est partagée.">
         Choisis tes 3 vœux
       </SectionTitle>
       {chosen.length ? (

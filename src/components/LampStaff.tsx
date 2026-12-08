@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db, TRIAL, type Player, type PlayerGroup } from '../db'
 import { DEMO_LAMP_ZONE } from '../demoLamp'
-import { cleanLampSettings, LAMP_KEY, lampContext, lampView, pctText, TASK, zoneFor, type LampSettings, type LampView, type Zone } from '../lamp'
+import { cleanLampSettings, LAMP_KEY, lampContext, lampView, pctText, TASK, zoneFor, type LampSettings, type LampView, type LampWish, type Zone } from '../lamp'
 import { fetchPlayerLamp, saveCoach, type StaffLampRow } from '../lampApi'
 import { useRole } from '../roles'
 import { supabase } from '../sync'
-import { LampSvg } from './PlayerLamp'
+import { WishSky } from './WishStar'
 
 /*
  * « Mes vœux » (ex-Lampe d'Aladin), côté STAFF, sur la fiche (onglet Wellness, src/components/PlayerWellness.tsx) : même public que le wellness
@@ -62,11 +62,11 @@ export function LampStaffCard({ player: p, group }: { player: Player; group: Pla
   if (!g.enabled || !account || !row) return null
   const v = staffLampView(p, row, g.settings, g.today, zone)
   const canCoach = role === 'admin' || role === 'preparateur'
-  const wishes = row.wishes.map((id) => g.settings.catalogue.find((w) => w.id === id)).filter((w) => !!w)
+  const wishes = row.wishes.map((id) => g.settings.catalogue.find((w) => w.id === id)).filter((w): w is LampWish => !!w)
   return (
     <section className="card flex flex-col gap-3 p-3" data-testid="fiche-lampe">
       <div className="flex items-center gap-3">
-        <LampSvg pct={v.pct} size={96} />
+        <WishSky pct={v.pct} wishes={wishes} size={128} />
         <div className="min-w-0">
           <h2 className="text-sm font-bold">Vœux</h2>
           <div className="text-2xl font-extrabold tabular-nums">{pctText(v.pct)}</div>
@@ -83,7 +83,7 @@ export function LampStaffCard({ player: p, group }: { player: Player; group: Pla
         {wishes.length ? (
           <ol className="list-decimal pl-5 text-xs">
             {wishes.map((w) => (
-              <li key={w!.id}>{w!.label}</li>
+              <li key={w.id}>{w.label}</li>
             ))}
           </ol>
         ) : (

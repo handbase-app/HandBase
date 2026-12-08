@@ -3,14 +3,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackButton } from '../backNav'
 import { LampDetails, staffLampView, useGroupZone } from '../components/LampStaff'
-import { LampSvg } from '../components/PlayerLamp'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
 import { Empty, playerName } from '../components/ui'
+import { WishSky } from '../components/WishStar'
 import { PlayerAvatar } from '../components/LevelRing'
 import { canReadWellness, useWellnessEnabled } from '../components/Wellness'
 import { alive, db, type Player } from '../db'
 import { setGender, w } from '../gender'
-import { lampLots, LOT_LABEL, pctText, round1, sortLamps, type LampView, type LotStatus } from '../lamp'
+import { lampLots, LOT_LABEL, pctText, round1, sortLamps, type LampView, type LampWish, type LotStatus } from '../lamp'
 import { fetchGroupLamps, type GroupLamps } from '../lampApi'
 import { can, useRole } from '../roles'
 
@@ -107,7 +107,7 @@ export default function GroupLampsPage() {
           ) : (
             <div className="grid grid-cols-1 gap-2 wide:grid-cols-2">
               {sorted.map((r) => (
-                <LampRow key={r.id} p={r.p} groupId={g.id} v={r.view} lot={lots.get(r.id)} wishes={r.wishes.map((x) => catalogue.find((c) => c.id === x)?.label).filter((x): x is string => !!x)} />
+                <LampRow key={r.id} p={r.p} groupId={g.id} v={r.view} lot={lots.get(r.id)} wishes={r.wishes.map((x) => catalogue.find((c) => c.id === x)).filter((x): x is LampWish => !!x)} />
               ))}
             </div>
           )}
@@ -139,7 +139,7 @@ const LOT_CLS: Record<LotStatus, string> = {
   consolation: 'border-emerald-500/50 bg-emerald-500/10',
 }
 
-function LampRow({ p, groupId, v, lot, wishes }: { p: Player; groupId: string; v: LampView; lot?: LotStatus; wishes: string[] }) {
+function LampRow({ p, groupId, v, lot, wishes }: { p: Player; groupId: string; v: LampView; lot?: LotStatus; wishes: LampWish[] }) {
   return (
     <div className="card flex min-w-0 flex-col gap-2 p-2.5" data-testid="lampe-ligne-staff">
       <div className="flex min-w-0 items-center gap-2">
@@ -155,11 +155,11 @@ function LampRow({ p, groupId, v, lot, wishes }: { p: Player; groupId: string; v
             )}
           </span>
         </Link>
-        <LampSvg pct={v.pct} size={56} />
+        <WishSky pct={v.pct} wishes={wishes} size={88} still />
         <span className="w-16 shrink-0 text-right text-base font-extrabold tabular-nums">{pctText(v.pct)}</span>
       </div>
       <LampDetails v={v} />
-      {wishes.length > 0 && <div className="truncate text-[10px] text-muted">Vœux : {wishes.map((x, i) => `${i + 1}. ${x}`).join(' · ')}</div>}
+      {wishes.length > 0 && <div className="truncate text-[10px] text-muted">Vœux : {wishes.map((x, i) => `${i + 1}. ${x.label}`).join(' · ')}</div>}
     </div>
   )
 }
