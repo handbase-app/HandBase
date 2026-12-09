@@ -7,7 +7,7 @@ process.env.TZ = 'Europe/Paris'
 
 import assert from 'node:assert/strict'
 import { categoryName, SPORT_CONTENT } from '../src/sportContent'
-import { deptCenters, insideRepo, parseArgs, seedSql, VENUES } from './seed-rencontres'
+import { CLUB_CATEGORIES, deptCenters, insideRepo, parseArgs, seedSql, VENUES } from './seed-rencontres'
 import {
   aroundRequest,
   boxAround,
@@ -519,6 +519,25 @@ const players: P[] = [
   assert.ok(!/random\(\)/.test(sql), 'tirages déterministes (md5), pas de random()')
   for (const v of VENUES) assert.ok(sql.includes(v.replace(/'/g, "''")))
   assert.ok(sql.includes("('volley', 'M15', 1, array[14, 15]::int[]"), 'catégories du volley')
+  // Centre de formation : à part (équipes de clubs), sans décaler les réglages des autres catégories (rang 2 : U18, M18 ;
+  // rang 3 : M21 seulement).
+  assert.deepEqual(Object.keys(CLUB_CATEGORIES), ['CF'])
+  for (const [code, r] of Object.entries(CLUB_CATEGORIES)) {
+    assert.ok(HB.some((c) => c.code === code) && HB.some((c) => c.code === r.feeder), `${code} : catégories du handball`)
+    assert.ok(!VB.some((c) => c.code === code))
+  }
+  assert.ok(sql.includes("('handball', 'U18', 2, array[16, 17, 18]::int[], true, 0.5, array['16:00', '17:00', '18:00', '18:30', '19:00']"), 'U18 : réglages d’avant')
+  assert.ok(sql.includes("('volley', 'M21', 3, array[19, 20, 21]::int[], true, 0.5, array['17:00', '18:00', '19:00', '20:00', '20:30']"), 'M21 : réglages d’avant')
+  assert.ok(!/\('handball', 'CF', \d/.test(sql), 'CF hors des catégories tirées des joueurs')
+  assert.ok(sql.includes("('handball', 'CF', 'U18', 'M', 30, 8, array['18:00', '18:30', '19:00', '20:00', '20:30', '20:45'], array['16:00'], 0.2)"))
+  assert.ok(sql.includes("('handball', 'CF', 'U18', 'F', 15, 8, "))
+  assert.match(sql, /'national' as level/)
+  assert.match(sql, /'Nationale ' \|\| c\.division \|\| ' ' \|\| case c\.sex when 'F' then 'féminine' else 'masculine' end as competition/)
+  assert.match(sql, /where length\(c\.dept\) = 2 and c\.region is not null/, 'métropole seulement')
+  assert.match(sql, /^union all$/m)
+  // Tirages du centre de formation : selon le week-end (w.sat), jamais selon son rang dans le fichier (w.k).
+  const cfPart = sql.slice(sql.indexOf('club_cats ('), sql.indexOf('  placed as ('))
+  assert.ok(cfPart.length > 1000 && cfPart.includes('w.sat') && !/\bw\.k\b/.test(cfPart))
   const est = seedSql({ weeks: 2, rest: 0.1, sport: 'volley', estimate: true })
   assert.ok(!/\b(insert|update|delete)\b/i.test(est.replace(/not deleted/g, '')), 'estimation : lecture seule')
   assert.match(est, /coalesce\('volley', 'handball'\)/)
