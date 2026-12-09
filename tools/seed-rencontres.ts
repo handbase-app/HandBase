@@ -14,7 +14,7 @@
  *    régionale pour les plus forts ; équipe 3 départementale ;
  *  - poules : départementales (département ; moins de 4 équipes : la région), régionales (région), nationales (4 zones de
  *    la métropole) ; chaque week-end, ~15 % des équipes ne jouent pas (--repos), les autres sont appariées : voisines sur un
- *    serpentin qui change chaque semaine (départemental, régional : adversaires proches, ~33 km en moyenne sur la base de
+ *    serpentin qui tourne selon la date du week-end (départemental, régional : adversaires proches, ~33 km en moyenne sur la base de
  *    test), ou d'un bout à l'autre de la zone (national : ~120 km) ; deux équipes d'un même club ne se rencontrent pas ;
  *    qui reçoit : tiré au hasard ;
  *  - CENTRE DE FORMATION (handball, CF : talents de 19-21 ans dans l'équipe réserve d'un club pro ; CLUB_CATEGORIES) :
@@ -211,7 +211,9 @@ export function fixturesQuery(o: SeedOptions): string {
     ${deptValues()}
   ),
   weekends as (
-    select k, p.sat0 + 7 * k as sat,
+    -- wn : n° de la semaine compté depuis un samedi fixe (29/08/2026) : le serpentin tourne selon la DATE du week-end, pas
+    -- selon son rang dans le fichier, donc un fichier repassé une autre semaine refait les mêmes rencontres (mêmes ids).
+    select k, p.sat0 + 7 * k as sat, ((p.sat0 + 7 * k) - date '2026-08-29') / 7 as wn,
            extract(year from p.sat0 + 7 * k)::int + case when extract(month from p.sat0 + 7 * k) >= 9 then 1 else 0 end as season_end
       from params p, generate_series(0, ${o.weeks}) k
   ),
@@ -293,8 +295,8 @@ export function fixturesQuery(o: SeedOptions): string {
   -- perpendiculaires à une direction qui tourne chaque semaine) : deux voisines du rang sont proches sur la carte.
   turned as (
     select w.k, w.sat, p.*,
-           p.lat * cos(w.k * 0.97) + p.lng * 0.7 * sin(w.k * 0.97) as u,
-           -p.lat * sin(w.k * 0.97) + p.lng * 0.7 * cos(w.k * 0.97) as v
+           p.lat * cos(w.wn * 0.97) + p.lng * 0.7 * sin(w.wn * 0.97) as u,
+           -p.lat * sin(w.wn * 0.97) + p.lng * 0.7 * cos(w.wn * 0.97) as v
       from weekends w
       join pooled p on p.season_end = w.season_end
      where ${rnd(`p.club || ':' || p.cat || p.sex || p.team || ':' || w.sat`)} >= ${o.rest}

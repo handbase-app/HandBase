@@ -343,11 +343,12 @@ export const sameTeam = (a?: UsualTeam | null, b?: UsualTeam | null) =>
 
 /**
  * Catégories proposées pour « Joue en » (surclassement) : celles AU-DESSUS de la catégorie de son âge (toutes si elle est
- * inconnue ou hors des catégories de jeunes), plus celle déjà choisie si elle n'y est plus (changement de saison).
+ * inconnue ou hors des catégories de jeunes), sauf celles réservées à d'autres catégories (playsInFrom : le Centre de
+ * formation aux U18 seulement), plus celle déjà choisie si elle n'y est plus (changement de saison).
  */
 export function upperCategories(own: string | undefined, cats: readonly YouthCategory[], chosen?: string): YouthCategory[] {
   const i = own ? cats.findIndex((c) => c.code === own) : -1
-  return cats.filter((c, j) => j > i || c.code === chosen)
+  return cats.filter((c, j) => c.code === chosen || (j > i && (i < 0 || !c.playsInFrom || c.playsInFrom.includes(own!))))
 }
 
 /** Catégorie où le joueur joue ce jour-là : celle déclarée (surclassement, si c'est une catégorie du sport), sinon celle de son âge. */

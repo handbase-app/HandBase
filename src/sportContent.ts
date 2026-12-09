@@ -57,12 +57,14 @@ export interface SportContent {
 
 /**
  * Une catégorie de jeunes : code affiché et stocké (« U15 », « CF »), âges de saison couverts, et nom complet quand le code
- * ne parle pas de lui-même (« Centre de formation ») : montré là où il y a la place (categoryName).
+ * ne parle pas de lui-même (« Centre de formation ») : montré là où il y a la place (categoryName). `playsInFrom` : seules
+ * catégories d'âge qui peuvent y jouer en surclassement (« Joue en », upperCategories) ; absent : toutes celles en dessous.
  */
 export interface YouthCategory {
   code: string
   ages: readonly number[]
   label?: string
+  playsInFrom?: readonly string[]
 }
 
 export const SPORT_CONTENT: Record<string, SportContent> = {
@@ -82,7 +84,7 @@ export const SPORT_CONTENT: Record<string, SportContent> = {
       { code: 'U13', ages: [12, 13] },
       { code: 'U15', ages: [14, 15] },
       { code: 'U18', ages: [16, 17, 18] },
-      { code: 'CF', ages: [19, 20, 21], label: 'Centre de formation' },
+      { code: 'CF', ages: [19, 20, 21], label: 'Centre de formation', playsInFrom: ['U18'] },
     ],
     parcours: {
       comite: ['Stage intercomités', 'Stages intercomités'],

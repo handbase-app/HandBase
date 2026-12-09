@@ -180,10 +180,12 @@ const near = (a: number, b: number, eps: number, msg?: string) => assert.ok(Math
   assert.ok(/^[A-Za-z0-9+-]{1,8}$/.test('CF'))
   assert.equal(teamSummary({ birthDate: '2009-02-02', usualTeam: { playsIn: 'CF', level: 'national' } }, '2026-10-31', HB), 'Centre de formation (surclassement) · National')
   assert.equal(teamSummary({ birthDate: '2007-02-02', usualTeam: { n: 1, level: 'national' } }, '2026-10-31', HB), 'Centre de formation · Équipe 1 · National', 'catégorie de son âge')
-  // « Joue en » : seulement au-dessus de sa catégorie (jamais en dessous) ; tout si elle est inconnue ; le choix déjà fait reste.
+  // « Joue en » : seulement au-dessus de sa catégorie (jamais en dessous), le CF aux U18 seulement ; tout si elle est
+  // inconnue ; le choix déjà fait reste.
   const up = (own: string | undefined, chosen?: string) => upperCategories(own, HB, chosen).map((c) => c.code)
-  assert.deepEqual(up('U13'), ['U15', 'U18', 'CF'])
-  assert.deepEqual(up('U15'), ['U18', 'CF'])
+  assert.deepEqual(up('U13'), ['U15', 'U18'], 'le centre de formation : U18 seulement')
+  assert.deepEqual(up('U15'), ['U18'])
+  assert.deepEqual(up('U15', 'CF'), ['U18', 'CF'], 'choix déjà fait gardé à l’écran')
   assert.deepEqual(up('U18'), ['CF'], 'un U18 peut jouer avec le centre de formation')
   assert.deepEqual(up('CF'), [])
   assert.deepEqual(up(undefined), ['U13', 'U15', 'U18', 'CF'])
