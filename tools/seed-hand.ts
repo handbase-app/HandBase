@@ -297,9 +297,13 @@ const METRO_CLUBS = 1480
 
 // ---------- Types internes ----------
 
-/** Catégories de jeunes du handball (src/sportContent.ts) : U13, U15, U18. */
+/**
+ * Catégories de jeunes du handball (src/sportContent.ts) que le jeu fabrique : U13, U15, U18. Le Centre de formation (CF,
+ * 19-21 ans) est EXCLU exprès : pas de joueurs CF générés, pas de tests après 18 ans (le jeu reste celui d'avant CF).
+ */
 export type Cat = 'U13' | 'U15' | 'U18'
-export const CATS: Cat[] = SPORT_CONTENT.handball.youthCategories.map((c) => c.code as Cat)
+export const SEED_CATEGORIES = SPORT_CONTENT.handball.youthCategories.filter((c) => c.code !== 'CF')
+export const CATS: Cat[] = SEED_CATEGORIES.map((c) => c.code as Cat)
 /** Ligne d'une table hb_* ; `scope` : colonnes de périmètre (046) des joueurs et des lignes rattachées. */
 export type Row = { id: string; data: Record<string, unknown>; scope?: [string | null, string | null] }
 
@@ -502,13 +506,13 @@ export const seasonAge = (year: number, date: string) => (Number(date.slice(5, 7
 /** Catégorie de jeunes (U13, U15, U18) d'après les âges de src/sportContent.ts ; en dessous : U13, au-dessus : U18. */
 export function categoryOf(year: number, date: string): Cat {
   const a = seasonAge(year, date)
-  const cats = SPORT_CONTENT.handball.youthCategories
+  const cats = SEED_CATEGORIES
   const hit = cats.find((c) => c.ages.includes(a))
   if (hit) return hit.code as Cat
   return (a < cats[0].ages[0] ? cats[0].code : cats[cats.length - 1].code) as Cat
 }
 /** Âges de saison où l'on teste (catégories de jeunes du handball : 12 à 18 ans). */
-const TESTED_AGES = new Set(SPORT_CONTENT.handball.youthCategories.flatMap((c) => c.ages))
+const TESTED_AGES = new Set(SEED_CATEGORIES.flatMap((c) => c.ages))
 
 /**
  * Postes : part dans un effectif et effet du gabarit (les grands à l'arrière, au pivot et au but, les plus petits à l'aile) ;
@@ -1692,7 +1696,7 @@ union all select 'journal (doit rester inchangé)', count(*) from public.hb_audi
 /** Catégorie (U13, U15, U18) d'une mesure en SQL : âge de saison, comme categoryOf. */
 const CAT_SQL = (dateExpr: string, birthExpr: string) => {
   const season = `(case when substr(${dateExpr}, 6, 2)::int >= 9 then left(${dateExpr}, 4)::int + 1 else left(${dateExpr}, 4)::int end) - left(${birthExpr}, 4)::int`
-  const cats = SPORT_CONTENT.handball.youthCategories
+  const cats = SEED_CATEGORIES
   return `case ${cats.slice(0, -1).map((c) => `when ${season} <= ${Math.max(...c.ages)} then '${c.code}'`).join(' ')} else '${cats[cats.length - 1].code}' end`
 }
 

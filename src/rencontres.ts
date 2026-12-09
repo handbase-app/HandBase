@@ -1,5 +1,5 @@
 import { playerClub } from './perimeter'
-import type { YouthCategory } from './sportContent'
+import { categoryName, type YouthCategory } from './sportContent'
 
 /*
  * « Autour de moi » (onglet de la page Événements) : les rencontres officielles prévues des championnats de jeunes, autour
@@ -358,15 +358,15 @@ export function playerCategory(p: { birthDate?: string; usualTeam?: UsualTeam },
 }
 
 /**
- * Résumé compact : « U15 · Équipe 1 · Régional » ; catégorie jouée au-dessus de celle de l'âge : « U18 (surclassement) ».
- * '' si l'équipe ne dit rien.
+ * Résumé compact : « U15 · Équipe 1 · Régional » ; catégorie jouée au-dessus de celle de l'âge : « U18 (surclassement) » ;
+ * catégorie qui a un nom complet : lui (« Centre de formation (surclassement) · National »). '' si l'équipe ne dit rien.
  */
 export function teamSummary(p: { birthDate?: string; usualTeam?: UsualTeam }, day: string, cats: readonly YouthCategory[]): string {
   const t = p.usualTeam
   if (!hasTeamInfo(t)) return ''
   const own = seasonCategory(p.birthDate, day, cats)
   const cat = playerCategory(p, day, cats)
-  const catText = cat ? (t?.playsIn && own && t.playsIn !== own ? `${cat} (surclassement)` : cat) : ''
+  const catText = cat ? (t?.playsIn && own && t.playsIn !== own ? `${categoryName(cat)} (surclassement)` : categoryName(cat)) : ''
   return [catText, t?.n ? `Équipe ${t.n}` : '', levelLabel(t?.level)].filter(Boolean).join(' · ')
 }
 
@@ -515,8 +515,15 @@ export const sideLabel = (s: FixtureSide) => (s.team ? `${s.name} (${s.team})` :
 /** « Club A (2) – Club B (1) ». */
 export const teamsLabel = (f: Pick<Rencontre, 'home' | 'away'>) => `${sideLabel(f.home)} – ${sideLabel(f.away)}`
 
-/** « U15 · Régional · Championnat régional U15 masculin » (la compétition seulement si elle dit autre chose). */
-export const fixtureHeading = (f: { category?: string; level?: string | null; competition?: string }) => [f.category, levelLabel(f.level), f.competition].filter(Boolean).join(' · ')
+/**
+ * « U15 · Régional · Championnat régional U15 masculin » ; catégorie qui a un nom complet : lui, et niveau sauté quand la
+ * compétition commence déjà par lui (« Centre de formation · Nationale 1 masculine », pas « … · National · Nationale 1 … »).
+ */
+export function fixtureHeading(f: { category?: string; level?: string | null; competition?: string }): string {
+  const level = levelLabel(f.level)
+  const said = !!level && !!f.competition && foldText(f.competition).startsWith(foldText(level))
+  return [f.category && categoryName(f.category), said ? '' : level, f.competition].filter(Boolean).join(' · ')
+}
 
 /** « sam. 31 oct. · 14:00 » (heure locale de l'appareil). */
 export function fixtureWhen(iso: string): string {

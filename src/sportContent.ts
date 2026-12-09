@@ -42,8 +42,10 @@ export interface SportContent {
   /**
    * Catégories des championnats de jeunes (rencontres « Autour de moi », « Mon équipe » : src/rencontres.ts), de la plus
    * jeune à la plus âgée. `ages` : âges de saison, c'est-à-dire l'âge atteint dans l'année civile où finit la saison
-   * (saison 2026-2027 : 2027 − année de naissance). Handball (FFHB) : U13 = 12-13 ans, U15 = 14-15, U18 = 16-18 ; volley
-   * (FFvolley) : M13, M15, M18, mêmes âges (comme src/demoVolley.ts, CAT_YEARS), puis M21 = 19-21 ans.
+   * (saison 2026-2027 : 2027 − année de naissance). Handball (FFHB) : U13 = 12-13 ans, U15 = 14-15, U18 = 16-18, puis CF =
+   * Centre de formation, 19-21 ans (talents qui jouent avec l'équipe réserve d'un club pro en Nationale 1 ou 2 ; un U18
+   * peut y jouer en surclassement) ; volley (FFvolley) : M13, M15, M18, mêmes âges (comme src/demoVolley.ts, CAT_YEARS),
+   * puis M21 = 19-21 ans. Les codes sont uniques d'un sport à l'autre (categoryName les cherche dans tous les sports).
    */
   youthCategories: readonly YouthCategory[]
   /**
@@ -53,10 +55,14 @@ export interface SportContent {
   parcours: { comite: readonly [string, string]; ligue: readonly [string, string]; france: readonly [string, string]; pole: string }
 }
 
-/** Une catégorie de jeunes : code affiché et stocké (« U15 »), âges de saison couverts. */
+/**
+ * Une catégorie de jeunes : code affiché et stocké (« U15 », « CF »), âges de saison couverts, et nom complet quand le code
+ * ne parle pas de lui-même (« Centre de formation ») : montré là où il y a la place (categoryName).
+ */
 export interface YouthCategory {
   code: string
   ages: readonly number[]
+  label?: string
 }
 
 export const SPORT_CONTENT: Record<string, SportContent> = {
@@ -76,6 +82,7 @@ export const SPORT_CONTENT: Record<string, SportContent> = {
       { code: 'U13', ages: [12, 13] },
       { code: 'U15', ages: [14, 15] },
       { code: 'U18', ages: [16, 17, 18] },
+      { code: 'CF', ages: [19, 20, 21], label: 'Centre de formation' },
     ],
     parcours: {
       comite: ['Stage intercomités', 'Stages intercomités'],
@@ -124,3 +131,9 @@ export const scoreLegend = (sport?: string) =>
   Object.entries(sportContent(sport).scoreLabels)
     .map(([n, l]) => `${n} = ${l}`)
     .join(' · ')
+
+/** Noms complets des catégories qui en ont un, tous sports confondus (les codes ne se répètent pas d'un sport à l'autre). */
+const CATEGORY_NAMES = new Map(Object.values(SPORT_CONTENT).flatMap((c) => c.youthCategories.flatMap((y) => (y.label ? [[y.code, y.label] as const] : []))))
+
+/** Nom d'une catégorie là où il y a la place : « Centre de formation » pour CF ; les autres gardent leur code (« U15 »). */
+export const categoryName = (code: string) => CATEGORY_NAMES.get(code) ?? code

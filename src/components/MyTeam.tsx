@@ -4,7 +4,7 @@ import { useSportConfig } from '../installation'
 import { cleanUsualTeam, LEVELS, sameTeam, seasonCategory, TEAM_NUMBERS, upperCategories, type UsualTeam } from '../rencontres'
 import { saveMyTeam } from '../rencontresApi'
 import { isPlayerRole, useRole } from '../roles'
-import { sportContent } from '../sportContent'
+import { categoryName, sportContent } from '../sportContent'
 import { supabase } from '../sync'
 import { useUnsaved } from './Confirm'
 import { Segmented, SectionTitle } from './ui'
@@ -34,6 +34,9 @@ export function MyTeamCard({ p, canWrite }: { p: Player; canWrite: boolean }) {
   const own = seasonCategory(p.birthDate, today(), cats)
   // Surclassement : seulement les catégories au-dessus de la sienne (ou le choix déjà fait).
   const upper = upperCategories(own, cats, form.playsIn)
+  // « en U15 » ; catégorie qui a un nom complet : « en CF (Centre de formation) ».
+  const playing = form.playsIn ?? own
+  const playingText = playing && categoryName(playing) !== playing ? `${playing} (${categoryName(playing)})` : playing
   const set = (patch: Partial<Pick<UsualTeam, 'n' | 'level' | 'playsIn'>>) => {
     setMsg(null)
     setForm((f) => cleanUsualTeam({ ...f, ...patch }, codes))
@@ -60,7 +63,7 @@ export function MyTeamCard({ p, canWrite }: { p: Player; canWrite: boolean }) {
         <p className="-mt-1 text-[11px] text-muted">Renseigné par ton encadrant : tu peux le corriger.</p>
       )}
       <div>
-        <span className="label">Mon équipe{own ? ` en ${form.playsIn ?? own}` : ''}</span>
+        <span className="label">Mon équipe{own ? ` en ${playingText}` : ''}</span>
         <Segmented
           value={form.n ? String(form.n) : undefined}
           onChange={(v) => canWrite && set({ n: Number(v) === form.n ? undefined : (Number(v) as UsualTeam['n']) })}
@@ -79,10 +82,10 @@ export function MyTeamCard({ p, canWrite }: { p: Player; canWrite: boolean }) {
         <label className="block">
           <span className="label">Je joue en</span>
           <select className="field min-h-11 w-full" value={form.playsIn ?? ''} disabled={!canWrite} onChange={(e) => set({ playsIn: e.target.value || undefined })}>
-            <option value="">{own ? `Ma catégorie (${own})` : 'Ma catégorie'}</option>
+            <option value="">{own ? `Ma catégorie (${categoryName(own)})` : 'Ma catégorie'}</option>
             {upper.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.code} (surclassement)
+                {categoryName(c.code)} (surclassement)
               </option>
             ))}
           </select>

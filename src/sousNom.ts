@@ -2,7 +2,7 @@ import type { Laterality } from './db'
 import { PICTO_KINDS, type PictoKind } from './pictos'
 import { playerDepartment } from './perimeter'
 import { playerCategory, type UsualTeam } from './rencontres'
-import type { YouthCategory } from './sportContent'
+import { categoryName, type YouthCategory } from './sportContent'
 
 /*
  * « Sous le nom » : ce que chaque ligne de joueur montre sous le nom (src/components/PlayerRow.tsx, ligne secondaire par
@@ -184,7 +184,7 @@ export function sousNomPieces(p: SubPlayer, on: readonly SousNomKind[], o: SubOp
         break
       case 'categorie': {
         const c = has(k) ? playerCategory(p, o.today, o.cats) : undefined
-        if (c) out.push({ key: k, text: c, title: `Catégorie ${c} cette saison` })
+        if (c) out.push({ key: k, text: c, title: `Catégorie ${c}${categoryName(c) !== c ? ` (${categoryName(c)})` : ''} cette saison` })
         break
       }
     }

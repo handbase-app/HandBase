@@ -109,6 +109,19 @@ t('âge ou catégorie : la ligne la plus précise gagne (sexe, puis âge, puis c
   assert.deepEqual(repereLine(rc, { sex: 'F', category: '-18 nat' }, DAY), { bronze: 2.3, argent: 2.1, or: 1.9 })
 })
 
+t('centre de formation (handball, CF, 19-21 ans) : sa ligne s’il y en a une ; sinon rien ne change pour les 19-21 ans', () => {
+  const homme = { sex: 'M', birthDate: '2007-04-01' } // âge de saison 20
+  const rc = cfg.criteria.find((c) => c.criterionId === 'sprint_10')!
+  // Sans ligne CF : la ligne « tous », comme avant (les lignes U13, U15 ne le concernent pas).
+  assert.deepEqual(repereLine(rc, homme, DAY), { bronze: 2.3, argent: 2.1, or: 1.9 })
+  const withCf = cleanReperes({ criteria: [{ criterionId: 'sprint_10', lines: [{ bronze: 2.3 }, { sex: 'M', cat: 'U18', bronze: 2.0 }, { sex: 'M', cat: 'CF', bronze: 1.95, or: 1.8 }] }] })
+  assert.equal(medalFor(withCf, sprint, 1.8, homme, DAY), 'or')
+  assert.equal(medalFor(withCf, sprint, 1.98, { sex: 'M', birthDate: '2009-04-01' }, DAY), 'bronze', 'U18 : sa ligne U18')
+  assert.equal(medalFor(withCf, sprint, 1.98, homme, DAY), undefined, 'CF : la ligne CF, pas celle des U18')
+  assert.equal(medalFor(withCf, sprint, 2.2, { sex: 'M', birthDate: '2005-04-01' }, DAY), 'bronze', '22 ans : ligne « tous »')
+  assert.equal(repereLine(withCf.criteria[0], { sex: 'M', category: 'cf' }, DAY)?.cat, 'CF', 'âge inconnu : catégorie écrite')
+})
+
 t('sens inconnu : aucune médaille, sauf sens choisi au réglage', () => {
   assert.equal(medalFor(cfg, gainage, 200, fille, DAY), undefined)
   const withDir = cleanReperes({ criteria: [{ criterionId: 'gainage_maison', dir: 1, lines: [{ bronze: 60, argent: 90, or: 120 }] }] })

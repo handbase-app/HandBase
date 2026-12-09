@@ -6,7 +6,7 @@
 process.env.TZ = 'Europe/Paris'
 
 import assert from 'node:assert/strict'
-import { SPORT_CONTENT } from '../src/sportContent'
+import { categoryName, SPORT_CONTENT } from '../src/sportContent'
 import { deptCenters, insideRepo, parseArgs, seedSql, VENUES } from './seed-rencontres'
 import {
   aroundRequest,
@@ -110,14 +110,15 @@ const near = (a: number, b: number, eps: number, msg?: string) => assert.ok(Math
   assert.equal(seasonEndYear('2026-09-01'), 2027)
   assert.equal(seasonEndYear('2026-08-31'), 2026)
   assert.equal(seasonEndYear('2027-05-02'), 2027)
-  // Handball, saison 2026-2027 : U13 = 2014-2015, U15 = 2012-2013, U18 = 2009-2011.
+  // Handball, saison 2026-2027 : U13 = 2014-2015, U15 = 2012-2013, U18 = 2009-2011, CF (Centre de formation) = 2006-2008.
   assert.equal(seasonCategory('2015-12-31', '2026-10-31', HB), 'U13')
   assert.equal(seasonCategory('2014-01-01', '2026-10-31', HB), 'U13')
   assert.equal(seasonCategory('2013-06-15', '2026-10-31', HB), 'U15')
   assert.equal(seasonCategory('2012-03-01', '2026-10-31', HB), 'U15')
   assert.equal(seasonCategory('2011-03-01', '2026-10-31', HB), 'U18')
   assert.equal(seasonCategory('2009-03-01', '2026-10-31', HB), 'U18')
-  assert.equal(seasonCategory('2008-03-01', '2026-10-31', HB), undefined, 'trop âgé : hors des catégories de jeunes')
+  assert.equal(seasonCategory('2008-03-01', '2026-10-31', HB), 'CF', '19 ans : centre de formation')
+  assert.equal(seasonCategory('2005-03-01', '2026-10-31', HB), undefined, 'trop âgé : hors des catégories de jeunes')
   assert.equal(seasonCategory('2016-03-01', '2026-10-31', HB), undefined, 'trop jeune')
   // Fin de saison 2025-2026 (31 août) : un joueur de 2011 est encore U15.
   assert.equal(seasonCategory('2011-03-01', '2026-08-31', HB), 'U15')
@@ -130,11 +131,31 @@ const near = (a: number, b: number, eps: number, msg?: string) => assert.ok(Math
   assert.equal(seasonCategory('2008-05-05', '2026-11-07', VB), 'M21')
   assert.equal(seasonCategory('2006-01-01', '2026-11-07', VB), 'M21')
   assert.equal(seasonCategory('2005-12-31', '2026-11-07', VB), undefined)
-  assert.equal(seasonCategory('2008-05-05', '2026-11-07', HB), undefined)
+  assert.notEqual(seasonCategory('2008-05-05', '2026-11-07', HB), 'M21')
+  // Centre de formation (CF, 19-21 ans) : 2006-2008 en 2026-2027, au handball seulement ; 2005 : plus rien.
+  assert.deepEqual(HB.map((c) => c.code), ['U13', 'U15', 'U18', 'CF'], 'CF après U18')
+  assert.deepEqual(VB.map((c) => c.code), ['M13', 'M15', 'M18', 'M21'], 'volley inchangé')
+  assert.equal(seasonCategory('2008-05-05', '2026-11-07', HB), 'CF')
+  assert.equal(seasonCategory('2007-07-14', '2026-11-07', HB), 'CF')
+  assert.equal(seasonCategory('2006-01-01', '2026-11-07', HB), 'CF')
+  assert.equal(seasonCategory('2005-12-31', '2026-11-07', HB), undefined)
+  assert.equal(seasonCategory('2007-07-14', '2026-11-07', VB), 'M21', 'volley : M21, jamais CF')
+  // Fin de saison 2025-2026 (31 août) : un joueur de 2008 est encore U18, CF à la rentrée.
+  assert.equal(seasonCategory('2008-03-01', '2026-08-31', HB), 'U18')
+  assert.equal(seasonCategory('2008-03-01', '2026-09-01', HB), 'CF')
+  // Nom complet là où il y a la place ; les autres catégories gardent leur code.
+  assert.equal(categoryName('CF'), 'Centre de formation')
+  assert.equal(categoryName('U18'), 'U18')
+  assert.equal(categoryName('M21'), 'M21')
+  assert.equal(categoryName('X99'), 'X99', 'code inconnu : tel quel')
   // Surclassement : la catégorie déclarée, si c'est une catégorie du sport.
   assert.equal(playerCategory({ birthDate: '2012-01-01', usualTeam: { playsIn: 'U18' } }, '2026-10-31', HB), 'U18')
   assert.equal(playerCategory({ birthDate: '2012-01-01', usualTeam: { playsIn: 'M18' } }, '2026-10-31', HB), 'U15', 'catégorie d’un autre sport : ignorée')
   assert.equal(playerCategory({ usualTeam: { playsIn: 'U15' } }, '2026-10-31', HB), 'U15', 'année inconnue mais catégorie déclarée')
+  // U18 qui joue avec le centre de formation (surclassement) ; au volley, CF n'est pas une catégorie : ignorée.
+  assert.equal(playerCategory({ birthDate: '2009-01-01', usualTeam: { playsIn: 'CF' } }, '2026-10-31', HB), 'CF')
+  assert.equal(playerCategory({ birthDate: '2009-01-01' }, '2026-10-31', HB), 'U18')
+  assert.equal(playerCategory({ birthDate: '2009-01-01', usualTeam: { playsIn: 'CF' } }, '2026-10-31', VB), 'M18')
 }
 
 // ---------- Mon équipe ----------
@@ -153,13 +174,21 @@ const near = (a: number, b: number, eps: number, msg?: string) => assert.ok(Math
   assert.equal(teamSummary({ birthDate: '2012-02-02', usualTeam: { playsIn: 'U15', level: 'departemental' } }, '2026-10-31', HB), 'U15 · Départemental', 'catégorie déclarée = celle de son âge')
   assert.equal(teamSummary({ birthDate: '2012-02-02' }, '2026-10-31', HB), '')
   assert.equal(teamSummary({ usualTeam: { n: 3 } }, '2026-10-31', HB), 'Équipe 3', 'année inconnue')
+  // Centre de formation : « CF » gardé (playsIn ~ ^[A-Za-z0-9+-]{1,8}$ côté serveur, supabase/056), nom complet dans le résumé.
+  assert.deepEqual(cleanUsualTeam({ playsIn: 'CF', level: 'national' }, codes), { level: 'national', playsIn: 'CF' })
+  assert.deepEqual(cleanUsualTeam({ playsIn: 'CF' }, VB.map((c) => c.code)), {}, 'pas de CF au volley')
+  assert.ok(/^[A-Za-z0-9+-]{1,8}$/.test('CF'))
+  assert.equal(teamSummary({ birthDate: '2009-02-02', usualTeam: { playsIn: 'CF', level: 'national' } }, '2026-10-31', HB), 'Centre de formation (surclassement) · National')
+  assert.equal(teamSummary({ birthDate: '2007-02-02', usualTeam: { n: 1, level: 'national' } }, '2026-10-31', HB), 'Centre de formation · Équipe 1 · National', 'catégorie de son âge')
   // « Joue en » : seulement au-dessus de sa catégorie (jamais en dessous) ; tout si elle est inconnue ; le choix déjà fait reste.
   const up = (own: string | undefined, chosen?: string) => upperCategories(own, HB, chosen).map((c) => c.code)
-  assert.deepEqual(up('U13'), ['U15', 'U18'])
-  assert.deepEqual(up('U15'), ['U18'])
-  assert.deepEqual(up('U18'), [])
-  assert.deepEqual(up(undefined), ['U13', 'U15', 'U18'])
-  assert.deepEqual(up('U18', 'U15'), ['U15'], 'choix d’une autre saison gardé à l’écran')
+  assert.deepEqual(up('U13'), ['U15', 'U18', 'CF'])
+  assert.deepEqual(up('U15'), ['U18', 'CF'])
+  assert.deepEqual(up('U18'), ['CF'], 'un U18 peut jouer avec le centre de formation')
+  assert.deepEqual(up('CF'), [])
+  assert.deepEqual(up(undefined), ['U13', 'U15', 'U18', 'CF'])
+  assert.deepEqual(up('U18', 'U15'), ['U15', 'CF'], 'choix d’une autre saison gardé à l’écran')
+  assert.deepEqual(upperCategories('M18', VB).map((c) => c.code), ['M21'], 'volley inchangé')
 }
 
 // ---------- Rencontres fictives ----------
@@ -245,6 +274,26 @@ const players: P[] = [
   // Saison de la rencontre : la même liste un 30 août (saison 2025-2026), p1 (2012) y est U15 et p3 (2013) U13.
   const aug = matchPlayers([{ ...fixtures[1], id: 'aout', startsAt: '2026-08-30T10:00:00+02:00' }], players, HB)
   assert.deepEqual((aug.get('aout') ?? []).map((x) => x.player.id).sort(), ['p1', 'p8'])
+}
+// Centre de formation : rencontre nationale sans numéro d'équipe (tools/seed-rencontres.ts) ; y sont les 19-21 ans du club
+// et les U18 qui y jouent (surclassement) ; pas les U18 qui n'y jouent pas, ni un niveau déclaré autre que national.
+{
+  const cf = F('cf1', { category: 'CF', sex: 'M', level: 'national', competition: 'Nationale 1 masculine', startsAt: '2026-10-31T20:30:00+01:00', home: { club: A, name: 'Club A' }, away: { club: D, name: 'Club D' } })
+  const cfPlayers: P[] = [
+    pl('c1', { sex: 'M', birthDate: '2007-05-01', clubCode: A }),
+    pl('c2', { sex: 'M', birthDate: '2009-05-01', clubCode: A, usualTeam: { playsIn: 'CF', level: 'national' } }),
+    pl('c3', { sex: 'M', birthDate: '2009-05-01', clubCode: A }),
+    pl('c4', { sex: 'M', birthDate: '2009-05-01', clubCode: D, usualTeam: { playsIn: 'CF', n: 2 } }),
+    pl('c5', { sex: 'M', birthDate: '2006-05-01', clubCode: A, usualTeam: { level: 'regional' } }),
+    pl('c6', { sex: 'F', birthDate: '2007-05-01', clubCode: A }),
+    pl('c7', { sex: 'M', birthDate: '2005-05-01', clubCode: A }),
+  ]
+  const m = matchPlayers([cf], cfPlayers, HB)
+  assert.deepEqual((m.get('cf1') ?? []).map((x) => `${x.player.id}:${x.side}`).sort(), ['c1:home', 'c2:home', 'c4:away'])
+  assert.equal(matchPlayers([cf], cfPlayers, VB).has('cf1'), false, 'volley : pas de CF')
+  assert.equal(fixtureHeading(cf), 'Centre de formation · Nationale 1 masculine', 'nom complet ; « National » déjà dit par la compétition')
+  assert.equal(fixtureHeading({ category: 'U18', level: 'national', competition: 'Championnat de France U18 masculin' }), 'U18 · National · Championnat de France U18 masculin')
+  assert.equal(fixtureHeading({ category: 'CF', level: 'national' }), 'Centre de formation · National', 'sans compétition : le niveau')
 }
 
 // ---------- Rayon, tri, salles ----------

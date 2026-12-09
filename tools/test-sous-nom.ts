@@ -83,6 +83,13 @@ assert.equal(text(['departement', 'lateralite'], {}, { department: '06', lateral
 assert.equal(text(['categorie'], {}, { birthDate: '2012-05-10', usualTeam: { playsIn: 'U18' } }), 'U18')
 // Hors des catégories de jeunes : sautée.
 assert.equal(text(['categorie'], {}, { birthDate: '1990-01-01' }), '')
+// Centre de formation (handball) : le code sur la ligne, le nom complet au survol.
+{
+  const withCf = { cats: [...cats, { code: 'CF', ages: [19, 20, 21], label: 'Centre de formation' }] }
+  assert.equal(text(['categorie'], withCf, { birthDate: '2009-05-10', usualTeam: { playsIn: 'CF' } }), 'CF')
+  assert.equal(text(['categorie'], withCf, { birthDate: '2007-05-10' }), 'CF')
+  assert.deepEqual(sousNomPieces({ birthDate: '2007-05-10' }, ['categorie'], { ...o, ...withCf })[0].title, 'Catégorie CF (Centre de formation) cette saison')
+}
 // Une liste retire le club (liste d'un club) ou le trimestre, même choisis.
 assert.equal(text(DEFAULT_SOUS_NOM, { club: false }), '2012 · Q2')
 assert.equal(text(DEFAULT_SOUS_NOM, { quarter: false }), '2012 · HBC Exemple')
