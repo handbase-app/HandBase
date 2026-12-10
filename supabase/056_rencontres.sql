@@ -1,4 +1,4 @@
--- HandBase : RENCONTRES « AUTOUR DE MOI » (étape 1) : les rencontres officielles prévues des championnats de jeunes, autour
+-- Nextar : RENCONTRES « AUTOUR DE MOI » (étape 1) : les rencontres officielles prévues des championnats de jeunes, autour
 -- d'un lieu et sur une période, pour savoir où voir jouer les jeunes ; et « Mon équipe » sur la fiche (équipe 1, 2 ou 3,
 -- niveau, catégorie jouée), tenue par le staff ou par le jeune lui-même depuis sa page.
 -- À exécuter dans Supabase > SQL Editor, APRÈS 055_a_revoir_origine.sql sur la base de TEST (vérifier avec la requête de

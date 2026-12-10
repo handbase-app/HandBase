@@ -1,4 +1,4 @@
--- HandBase : avis spontanés et validation des avis.
+-- Nextar : avis spontanés et validation des avis.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 007_evenements_proprietaire.sql.
 --
 -- Un avis est rattaché soit à un événement, soit à un contexte libre (« avis spontané » :

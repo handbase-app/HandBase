@@ -1,4 +1,4 @@
-// HandBase : fonction Supabase « comptes-test » : comptes de test gardés sur le COMPTE ADMINISTRATEUR, pour les retrouver
+// Nextar : fonction Supabase « comptes-test » : comptes de test gardés sur le COMPTE ADMINISTRATEUR, pour les retrouver
 // sur tous ses appareils (« Changer de compte », src/comptes.ts) sans retaper leur mot de passe. Règle (Geoffroy, 09/11/2026) :
 // seulement les comptes AJOUTÉS UNE FOIS avec leur mot de passe, sur n'importe quel appareil. Table :
 // supabase/077_comptes_test.sql (lecture par l'administrateur, ses lignes seulement ; écriture ici seulement).

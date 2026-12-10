@@ -1,4 +1,4 @@
-# HandBase — Collecte & suivi
+# Nextar — Collecte & suivi
 
 Webapp (PWA installable) de suivi des joueurs de handball :
 
@@ -159,19 +159,12 @@ simulation est notée dans le journal d'activité (`supabase/035_voir_comme.sql`
 lancés dans le SQL Editor) : qui, rôle, quand, quoi, ancienne → nouvelle valeur. Lisible par les
 administrateurs dans *Réglages → Journal d'activité* ; les événements et fiches affichent « créé par / modifié par ».
 
-## Déployer (GitHub Pages)
+## Publier
 
-Chaque `git push` sur `main` publie automatiquement l'app sur **https://handbase-app.github.io/HandBase/**
-(workflow `.github/workflows/deploy.yml`, à suivre dans l'onglet *Actions* du dépôt).
-
-Dans la foulée, la **démo** (https://handbase-demo.github.io/, base de test, données fictives) est publiée sur la
-même version du code : le workflow lance « Publier la démo » du dépôt `handbase-demo/handbase-demo.github.io`. Il
-faut pour cela le secret `DEMO_DISPATCH_TOKEN` (*Settings → Secrets and variables → Actions → Secrets*) : une clé
-GitHub *fine-grained* limitée à ce dépôt, permission *Actions : Read and write*. Sans lui, l'étape est sautée avec
-un avertissement et la démo se publie à la main. Les migrations SQL restent à exécuter sur les deux bases.
-
-La configuration Supabase du site en ligne est dans *Settings → Secrets and variables → Actions → Variables* :
-`VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (clé *publishable*, publique par nature — ne jamais y mettre la clé *secret*).
+Depuis le 07/11/2026, les applis hand et volley tournent sur le serveur maison. Une version de `dev` est construite sur le PC
+puis copiée sur le serveur (`~/Projets/nextar-serveur/demenagement/20-construire-applis.sh` puis `30-installer-maison.sh`) ;
+les scripts SQL passent un par un par `demenagement/outils/appliquer-sql.sh <hand|volley> <fichier.sql> --pour-de-vrai`.
+L'ancienne publication sur GitHub Pages est arrêtée.
 
 Sur téléphone : ouvrir l'adresse, se connecter, puis « Ajouter à l'écran d'accueil ».
 

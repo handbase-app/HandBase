@@ -1,4 +1,4 @@
--- HandBase : préférences gardées sur le COMPTE (tous ses appareils) : le thème de couleurs (Auto, Nuit, Océan, Charbon,
+-- Nextar : préférences gardées sur le COMPTE (tous ses appareils) : le thème de couleurs (Auto, Nuit, Océan, Charbon,
 -- Clair, Sable, Ciel), le style choisi pour soi (ou celui de l'installation) et le filtre Garçons / Filles des listes de
 -- joueurs (src/preferences.ts, src/preferencesCore.ts). Demandé par Geoffroy le 09/11/2026 : « lie les couleurs et le
 -- filtre garçons / filles ». Même mécanisme que l'affichage des listes (063_affichage.sql).

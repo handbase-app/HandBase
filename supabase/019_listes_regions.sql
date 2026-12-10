@@ -1,4 +1,4 @@
--- HandBase : listes modifiables (pour commencer : les régions).
+-- Nextar : listes modifiables (pour commencer : les régions).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 018_suppression_referents.sql.
 --
 -- Les noms des régions ne sont plus écrits dans l'appli : ils sont dans la table hb_lists, et un

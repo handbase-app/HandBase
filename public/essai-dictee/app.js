@@ -1,4 +1,4 @@
-// Essai de dictée : page autonome, hors de l'application HandBase.
+// Essai de dictée : page autonome, hors de l'application Nextar.
 // Le son reste en mémoire. Seuls les réglages et les résultats de cette page sont gardés
 // sur l'appareil (clés handbase.essai-dictee.*). De l'application, seule la session Supabase est lue (pour
 // Voxtral, en lecture seule) ; rien d'autre n'est lu ni écrit.
@@ -327,17 +327,17 @@ function updateEngineUi() {
 }
 
 // ---------- Voxtral (Mistral AI), par la fonction Supabase « transcrire » ----------
-// La clé Mistral reste sur le serveur. La page reprend, en lecture seule, la session HandBase gardée par
+// La clé Mistral reste sur le serveur. La page reprend, en lecture seule, la session Nextar gardée par
 // l'application sur ce site (clé « sb-<projet>-auth-token ») ; elle ne la renouvelle jamais elle-même
-// (ce serait déconnecter l'application) : session expirée → ouvrir HandBase, puis revenir.
+// (ce serait déconnecter l'application) : session expirée → ouvrir Nextar, puis revenir.
 // Depuis le push de la veille, l'application garde la session dans IndexedDB (base « hb-session », magasin « kv »,
 // src/sessionStore.ts : une seule copie, lisible par le service worker) ; localStorage pour les versions d'avant.
 const vx = { state: 'inconnu', url: '', token: '', restantMois: null, restantJour: null }
 const VX_TEXTE = {
   inconnu: 'Voxtral : vérification…',
   ok: 'Voxtral : prêt.',
-  non_connecte: "Voxtral : connectez-vous d'abord dans HandBase (compte administrateur), puis rechargez cette page.",
-  expire: 'Voxtral : session expirée. Ouvrez HandBase sur ce site pour la renouveler, puis rechargez cette page.',
+  non_connecte: "Voxtral : connectez-vous d'abord dans Nextar (compte administrateur), puis rechargez cette page.",
+  expire: 'Voxtral : session expirée. Ouvrez Nextar sur ce site pour la renouveler, puis rechargez cette page.',
   pas_admin: 'Voxtral : réservé aux comptes administrateurs.',
   absent: "Voxtral n'est pas installé sur ce serveur.",
   sans_cle: "Voxtral : la clé Mistral n'est pas encore configurée sur le serveur.",
@@ -396,7 +396,7 @@ async function readSession() {
   return null
 }
 // Connexion de la page (supabase-js, même clé de stockage que l'application) : elle renouvelle la session comme
-// un 2e onglet HandBase (verrou partagé entre onglets), sans déconnecter l'application. Adresse et clé publique
+// un 2e onglet Nextar (verrou partagé entre onglets), sans déconnecter l'application. Adresse et clé publique
 // posées par l'application (handbase.supabase) ; à défaut, lecture seule de la session comme avant.
 let sbClient = null
 let sbUrl = ''
@@ -471,7 +471,7 @@ const VX_ERREURS = {
   mistral_limite: "Limite de l'offre gratuite Mistral atteinte pour l'instant : réessayez dans un moment.",
   mistral_cle: 'La clé Mistral est refusée : à vérifier sur le serveur.',
   cle_absente: "La clé Mistral n'est pas configurée sur le serveur.",
-  non_connecte: 'Session expirée : ouvrez HandBase pour la renouveler, puis rechargez cette page.',
+  non_connecte: 'Session expirée : ouvrez Nextar pour la renouveler, puis rechargez cette page.',
   pas_admin: 'Voxtral est réservé aux comptes administrateurs.',
 }
 function blobName(blob) {
@@ -786,7 +786,7 @@ const verdictClass = (v) => (v === 'Apte' ? 'v-ok' : v === 'Limite' ? 'v-warn' :
 
 function resultsText() {
   const L = []
-  L.push('Essai de dictée HandBase, ' + new Date().toLocaleString('fr-FR'))
+  L.push('Essai de dictée Nextar, ' + new Date().toLocaleString('fr-FR'))
   L.push('Appareil :')
   for (const [k, v] of dev.lines) L.push('  ' + k + ' : ' + v)
   L.push('  Verdict rapide : ' + dev.verdict)
@@ -1290,7 +1290,7 @@ function renderSuggestions() {
 function calibText(entete = true) {
   const st = calStats()
   const L = []
-  if (entete) L.push('Calibration de la dictée HandBase, ' + new Date().toLocaleString('fr-FR'))
+  if (entete) L.push('Calibration de la dictée Nextar, ' + new Date().toLocaleString('fr-FR'))
   const moteurs = [...new Set(calib.lectures.map((l) => l.engine + (l.model ? ' (' + l.model + ')' : '') + (l.vocab == null ? '' : ', vocabulaire ' + (l.vocab ? 'oui' : 'non'))))]
   L.push('Moteur : ' + (moteurs.join(' ; ') || '—') + '. Paragraphes lus : ' + st.lus + ' / ' + CALIB.length + ', lectures : ' + calib.lectures.length + '.')
   if (st.last) L.push('TEM ' + (st.lus === CALIB.length ? 'global' : 'partiel') + ' (dernière lecture de chaque paragraphe) : brut ' + pct(st.last.brut) + ', nettoyé ' + pct(st.last.net) + ' sur ' + st.last.mots + ' mots.')

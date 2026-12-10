@@ -1,4 +1,4 @@
--- HandBase : qui est connecté, et journal des connexions de chaque membre (administrateurs seulement).
+-- Nextar : qui est connecté, et journal des connexions de chaque membre (administrateurs seulement).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 029_securite.sql.
 -- Peut être relancé sans risque.
 --

@@ -1,4 +1,4 @@
--- HandBase / Nextar : boîte « À valider » (projet « Serveur MCP Nextar », étape 2). Des PROPOSITIONS de mesures attendent la
+-- Nextar / Nextar : boîte « À valider » (projet « Serveur MCP Nextar », étape 2). Des PROPOSITIONS de mesures attendent la
 -- validation du coach : un tableau collé gardé pour plus tard (« Garder pour plus tard », src/components/ImportMesures.tsx),
 -- et demain les lignes déposées par le serveur MCP (Claude, avec le compte du coach) ou lues sur une photo. Rien n'est écrit
 -- dans les mesures avant que le coach valide dans l'appli (écran « À valider », mêmes règles que « Coller un tableau »).

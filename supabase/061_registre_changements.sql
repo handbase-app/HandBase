@@ -1,4 +1,4 @@
--- HandBase : REGISTRE DES CHANGEMENTS (« quoi de neuf ? » en une lecture d'index), droits du direct calculés une fois,
+-- Nextar : REGISTRE DES CHANGEMENTS (« quoi de neuf ? » en une lecture d'index), droits du direct calculés une fois,
 -- signe de vie porté par la synchronisation, annonce de charge par la base.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 060_push_veille.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (create … if not exists, create or replace, create or replace trigger). Additif : aucune

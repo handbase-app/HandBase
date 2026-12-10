@@ -89,7 +89,7 @@ export function myUnits(input: StructureInput, userId: string | null | undefined
  * Unité proposée d'office à la création, quel que soit le chemin (formulaire, depuis un groupe, feuille de match) :
  *  - compte affecté à une seule unité : celle-ci ; à plusieurs : la plus proche du terrain ;
  *  - sinon (sans affectation, administrateur sans affectation) : rien (champ vide, facultatif).
- * Les clubs d'une feuille de match n'entrent PAS en compte : l'événement HandBase, c'est l'observation de notre staff (un
+ * Les clubs d'une feuille de match n'entrent PAS en compte : l'événement Nextar, c'est l'observation de notre staff (un
  * encadrant du Var qui suit un match de championnat de France entre un club de Gironde et un club du Rhône), pas le match
  * du club qui reçoit. Les équipes de la feuille restent une simple information.
  */

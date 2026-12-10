@@ -1,4 +1,4 @@
--- HandBase : renforcement de la sécurité (suite à l'audit).
+-- Nextar : renforcement de la sécurité (suite à l'audit).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 028_purge_suppressions.sql.
 -- Peut être relancé sans risque.
 --

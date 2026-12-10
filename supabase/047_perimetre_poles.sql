@@ -1,4 +1,4 @@
--- HandBase : périmètre d'un Pôle (complément de 046_perimetre.sql).
+-- Nextar : périmètre d'un Pôle (complément de 046_perimetre.sql).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 046 (base de test d'abord, puis la réelle). Peut être relancé.
 --
 -- Avec 046, un compte affecté à une unité SANS territoire (ni département ni club en dessous : un Pôle Espoirs, rangé sous

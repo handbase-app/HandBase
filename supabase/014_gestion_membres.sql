@@ -1,4 +1,4 @@
--- HandBase : gestion des membres du staff depuis l'appli (administrateurs).
+-- Nextar : gestion des membres du staff depuis l'appli (administrateurs).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 013_groupes.sql.
 --
 -- Un administrateur peut, depuis l'appli (téléphone compris) :

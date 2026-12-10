@@ -1,4 +1,4 @@
--- HandBase : ESPACE JOUEUR, « MES TESTS » (04/11) : le jeune voit SES tests physiques sur sa page (/moi) : par famille, ses plus
+-- Nextar : ESPACE JOUEUR, « MES TESTS » (04/11) : le jeune voit SES tests physiques sur sa page (/moi) : par famille, ses plus
 -- beaux progrès, la courbe et les mesures datées de chaque test, en PDF ou en tableur (src/components/AllTests.tsx, la même
 -- vue que l'onglet Tests de la fiche). Il ne lit que SES mesures et la liste des tests (critères factuels) ; jamais les avis,
 -- les critères d'observation, ni les mesures d'un autre joueur.

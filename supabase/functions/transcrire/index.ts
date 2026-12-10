@@ -1,4 +1,4 @@
-// HandBase : fonction Supabase « transcrire » : dictée par Voxtral (Mistral AI), pour la page d'essai
+// Nextar : fonction Supabase « transcrire » : dictée par Voxtral (Mistral AI), pour la page d'essai
 // public/essai-dictee/ (moteur « Voxtral (Mistral, en ligne) »). La clé Mistral reste ici, jamais dans la page.
 //
 // - Réservée aux administrateurs connectés (jeton de session vérifié, hb_profiles.role = 'admin').

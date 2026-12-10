@@ -1,4 +1,4 @@
--- HandBase : lecture par périmètre INDEXÉE (joueurs, mesures, avis, « vu ») pour les comptes qui ne voient pas tout.
+-- Nextar : lecture par périmètre INDEXÉE (joueurs, mesures, avis, « vu ») pour les comptes qui ne voient pas tout.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 057_synchro_legere.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (add column if not exists, create index if not exists, create or replace).
 --

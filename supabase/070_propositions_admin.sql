@@ -1,4 +1,4 @@
--- HandBase / Nextar : propositions D'ADMINISTRATION dans la boîte « À valider » (serveur MCP, outil nextar_admin_proposer).
+-- Nextar / Nextar : propositions D'ADMINISTRATION dans la boîte « À valider » (serveur MCP, outil nextar_admin_proposer).
 -- « Claude prépare, l'admin valide d'un toucher » : Claude, avec le compte d'un ADMINISTRATEUR, dépose des actions
 -- d'administration (donner un rôle, affecter à une unité ou poser un secteur, archiver des événements ou des groupes, fondre
 -- des doublons de fiches) ; RIEN ne s'applique avant que l'administrateur coche et touche « Appliquer » dans l'appli, qui

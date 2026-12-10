@@ -1,4 +1,4 @@
--- HandBase / Nextar : PROVENANCE des lignes créées (mesures, avis, événements, « vus », fiches) et LOTS de créations en
+-- Nextar / Nextar : PROVENANCE des lignes créées (mesures, avis, événements, « vus », fiches) et LOTS de créations en
 -- masse, pour tracer l'activité du staff (serveur MCP : nextar_admin_journal, _saisies, _activite, _lots).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 070_propositions_admin.sql (dépend de 029 hb_has_role, 043 hb_is_admin, 058
 -- colonnes created_by) : base de TEST d'abord (vérifier avec la requête de contrôle en fin de fichier), puis les autres. Peut

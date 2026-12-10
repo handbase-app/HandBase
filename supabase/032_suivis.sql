@@ -1,4 +1,4 @@
--- HandBase : suivre des joueurs et des groupes (« Mes suivis »).
+-- Nextar : suivre des joueurs et des groupes (« Mes suivis »).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 031_groupes_equipe.sql.
 -- Peut être relancé sans risque.
 --

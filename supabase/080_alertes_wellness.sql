@@ -1,4 +1,4 @@
--- HandBase / Nextar : ALERTES WELLNESS SUR « MES SUIVIS » (23/11, choix validés par Geoffroy).
+-- Nextar / Nextar : ALERTES WELLNESS SUR « MES SUIVIS » (23/11, choix validés par Geoffroy).
 -- À exécuter APRÈS 073_wellness.sql (hb_wellness, hb_wellness_actif, hb_wl_auj, hb_wl_json, hb_wl_contient,
 -- hb_wl_groupe_compte, hb_wl_staff_de), 032 (hb_follows), 026 / 027 / 033 / 067 (hb_notifications, hb_notify,
 -- hb_set_notif_prefs) et 034 / 046 (hb_participant_of, hb_scope_has). Base de TEST d'abord (requête de contrôle en fin de

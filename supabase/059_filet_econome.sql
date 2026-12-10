@@ -1,4 +1,4 @@
--- HandBase : filet de sécurité ÉCONOME (« quoi de neuf ? » qui ne fait plus relire ce que l'appareil a déjà).
+-- Nextar : filet de sécurité ÉCONOME (« quoi de neuf ? » qui ne fait plus relire ce que l'appareil a déjà).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 058_lecture_perimetre.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (create or replace). Ne touche à aucune table, aucun index, aucune règle de lecture.
 --

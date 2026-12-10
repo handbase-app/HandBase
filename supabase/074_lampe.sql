@@ -1,4 +1,4 @@
--- HandBase / Nextar : ESPACE JOUEUR, « LAMPE D'ALADIN » (jauge de la saison), CAHIER DU HAND, CAHIER DE MATCH, « 3 VŒUX »
+-- Nextar / Nextar : ESPACE JOUEUR, « LAMPE D'ALADIN » (jauge de la saison), CAHIER DU HAND, CAHIER DE MATCH, « 3 VŒUX »
 -- (09/11, règles proposées par le responsable du pôle de Saint-Raphaël, construites avec des valeurs par défaut).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 073_wellness.sql (il s'appuie sur 052 hb_player_journal / hb_player_self_id /
 -- hb_journal_note / hb_self_line / hb_self_iso, 073 hb_wellness_actif / hb_wl_auj / hb_wl_demande / hb_wellness_staff_lit /

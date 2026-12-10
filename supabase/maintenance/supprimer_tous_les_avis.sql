@@ -1,4 +1,4 @@
--- HandBase : supprimer TOUS les avis des observateurs (maintenance).
+-- Nextar : supprimer TOUS les avis des observateurs (maintenance).
 -- À exécuter dans Supabase > SQL Editor, étape par étape (sélectionner un bloc puis « Run »).
 --
 -- Suppression « douce » : les avis sont marqués supprimés et leur date de modification avancée,

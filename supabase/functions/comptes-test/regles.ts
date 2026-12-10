@@ -1,4 +1,4 @@
-// HandBase : règles pures de la fonction « comptes-test » (index.ts) : lecture de la demande et décisions, sans réseau ni
+// Nextar : règles pures de la fonction « comptes-test » (index.ts) : lecture de la demande et décisions, sans réseau ni
 // Deno (testées par tools/test-comptes.ts avec npx jiti). Aucun jeton n'apparaît jamais dans une réponse d'erreur.
 
 /** Lignes au plus par administrateur (comptes de test gardés sur son compte). */

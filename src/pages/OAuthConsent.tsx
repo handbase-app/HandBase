@@ -14,7 +14,7 @@ import { appName } from '../appBrand'
  * getAuthorizationDetails, approveAuthorization, denyAuthorization. Déjà autorisé : renvoi direct vers le client.
  * Compte joueur : seulement « Refuser » (le serveur MCP ne lui donnerait rien). Fenêtre au fond flouté (scrim).
  * Réglage du tableau de bord Supabase : Authentication → OAuth Server → « Authorization path » = /oauth/consent (sous
- * l'adresse du site, base comprise : /HandBase/oauth/consent sur GitHub Pages).
+ * l'adresse du site, base comprise s'il y en a une : <base>/oauth/consent).
  */
 
 type Etat =

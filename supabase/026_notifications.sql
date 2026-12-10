@@ -1,4 +1,4 @@
--- HandBase : notifications sur le téléphone (web push).
+-- Nextar : notifications sur le téléphone (web push).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 025_nom_prenom.sql,
 -- et APRÈS avoir déployé la fonction « notify » et créé ses secrets (voir README, « Notifications »).
 --
@@ -232,7 +232,7 @@ begin
     raise exception 'Aucun téléphone abonné pour ce compte';
   end if;
   insert into public.hb_notifications (user_id, kind, group_key, title, body, url)
-  values (auth.uid(), 'test', 'test', 'HandBase', 'Les notifications fonctionnent sur ce téléphone.', '/');
+  values (auth.uid(), 'test', 'test', 'Nextar', 'Les notifications fonctionnent sur ce téléphone.', '/');
 end $$;
 
 revoke all on function public.hb_notify(uuid, text, text, text, text, text, text) from public, anon, authenticated;

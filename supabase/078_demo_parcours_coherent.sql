@@ -1,4 +1,4 @@
--- HandBase / Nextar : DÉMO UNIQUEMENT (base hand de la maison, joueurs FICTIFS) — parcours cohérent sur les fiches.
+-- Nextar / Nextar : DÉMO UNIQUEMENT (base hand de la maison, joueurs FICTIFS) — parcours cohérent sur les fiches.
 -- Demandé par Geoffroy le 23/11/2026 : le parcours sous le nom (src/parcours.ts, src/components/Parcours.tsx) se lisait
 -- « Repéré 2026 … Pôle 2024 » : les périodes de pôle de la démo commençaient avant toute observation (toutes de septembre à
 -- novembre 2026), avec quelques dates impossibles (entrée à moins de 13 ans ou à plus de 18 ans, sortie avant l'entrée).

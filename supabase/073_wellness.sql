@@ -1,4 +1,4 @@
--- HandBase / Nextar : ESPACE JOUEUR, WELLNESS DU MATIN ET « MA SÉANCE » (08/11, champs donnés par le responsable du pôle).
+-- Nextar / Nextar : ESPACE JOUEUR, WELLNESS DU MATIN ET « MA SÉANCE » (08/11, champs donnés par le responsable du pôle).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 072_mcp_lecture_appels.sql (il s'appuie sur 029 hb_has_role, 034
 -- hb_participant_of / hb_arr, 043 hb_is_admin, 046 hb_scope_has, 051 hb_player_guard, 052 hb_player_self_id / hb_self_iso) :
 -- base de TEST d'abord (vérifier avec la requête de contrôle en fin de fichier), puis les autres. Peut être relancé sans

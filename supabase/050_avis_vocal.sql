@@ -1,4 +1,4 @@
--- HandBase : ÉVALUATIONS VOCALES au journal des questions (« Avis vocal » de l'écran de notation, phase de test).
+-- Nextar : ÉVALUATIONS VOCALES au journal des questions (« Avis vocal » de l'écran de notation, phase de test).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 049_avis_questions.sql : base de TEST d'abord (vérifier avec la requête de
 -- contrôle en fin de fichier), puis la réelle. Peut être relancé sans risque (create or replace).
 -- L'appli qui envoie les évaluations vocales doit être publiée APRÈS ce script sur la base qu'elle utilise : avant, le

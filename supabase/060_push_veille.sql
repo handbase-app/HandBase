@@ -1,4 +1,4 @@
--- HandBase / Nextar : notification de LA VEILLE qui PRÉPARE l'événement sur le téléphone (« push de la veille »).
+-- Nextar / Nextar : notification de LA VEILLE qui PRÉPARE l'événement sur le téléphone (« push de la veille »).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 059_filet_econome.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (add column if not exists, create … if not exists, create or replace). Ne touche à aucune
 -- règle de lecture, à aucune donnée de joueur, ni à hb_upsert. N'ACTIVE RIEN : la tâche quotidienne est préparée en

@@ -1,4 +1,4 @@
--- HandBase : synchronisation allégée (une requête « quoi de neuf ? », diffusion en direct par périmètre, annonce des versions).
+-- Nextar : synchronisation allégée (une requête « quoi de neuf ? », diffusion en direct par périmètre, annonce des versions).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 056_rencontres.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (create or replace, drop … if exists).
 --

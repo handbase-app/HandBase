@@ -18,6 +18,6 @@ const compteDe = (ctx: any): string | undefined => ctx?.userClaims?.id ?? ctx?.u
 Deno.serve(
   fabriquer({
     sourceDe: (ctx) => (compteDe(ctx) === ADMIN ? srcAdmin : src),
-    reglages: () => ({ appUrl: 'https://nextar-essai.invalid/HandBase', today: '2026-11-05', maintenant: MAINTENANT_FICTIF }),
+    reglages: () => ({ appUrl: 'https://nextar-essai.invalid/nextar', today: '2026-11-05', maintenant: MAINTENANT_FICTIF }),
   }),
 )

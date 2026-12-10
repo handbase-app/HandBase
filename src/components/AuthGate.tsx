@@ -15,7 +15,7 @@ import { CHARTER_VERSION, CharterText, PLAYER_CHARTER_VERSION, PlayerCharterText
 import { claimErrorText, formatInviteCode, INVITE_LENGTH, isInviteCode, normalizeInviteCode } from '../playerSpace'
 
 /**
- * Lien d'accès envoyé par un administrateur : …/HandBase/#acces=<e-mail>:<mot de passe provisoire>.
+ * Lien d'accès envoyé par un administrateur : …/#acces=<e-mail>:<mot de passe provisoire>.
  * Après le « # », rien n'est envoyé à un serveur (ni GitHub, ni les aperçus de liens WhatsApp / SMS).
  * On le lit une fois au démarrage, puis on l'efface de la barre d'adresse.
  */

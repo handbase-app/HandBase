@@ -127,7 +127,7 @@ details.raw summary { min-height: 44px; display: flex; align-items: center; curs
 <main>
   <h1>Essai de dictée</h1>
   <p class="muted">Page d'essai, hors de l'application. Elle sert à mesurer si la reconnaissance vocale en français (Whisper, exécuté dans le navigateur) est assez rapide et juste sur votre appareil, avant d'ajouter éventuellement des mémos vocaux aux évaluations.</p>
-  <p class="note">Confidentialité : le son reste en mémoire sur cet appareil et disparaît en fermant la page. Rien n'est envoyé ni enregistré, à part le modèle téléchargé, gardé dans le cache du navigateur. Exceptions : le moteur « Dictée du navigateur » envoie le son au service de reconnaissance du navigateur (Google pour Chrome), et le moteur « Voxtral » l'envoie à Mistral AI, par le serveur HandBase (administrateurs seulement). Le nettoyage et la reformulation (IA intégrée de Chrome, quand elle existe) se font aussi sur l'appareil.</p>
+  <p class="note">Confidentialité : le son reste en mémoire sur cet appareil et disparaît en fermant la page. Rien n'est envoyé ni enregistré, à part le modèle téléchargé, gardé dans le cache du navigateur. Exceptions : le moteur « Dictée du navigateur » envoie le son au service de reconnaissance du navigateur (Google pour Chrome), et le moteur « Voxtral » l'envoie à Mistral AI, par le serveur Nextar (administrateurs seulement). Le nettoyage et la reformulation (IA intégrée de Chrome, quand elle existe) se font aussi sur l'appareil.</p>
 
   <section id="device">
     <h2>Votre appareil</h2>
@@ -194,7 +194,7 @@ details.raw summary { min-height: 44px; display: flex; align-items: center; curs
   <section id="calib" class="hidden" role="tabpanel" aria-labelledby="tabCalib">
     <h2>Texte de calibration</h2>
     <p class="muted">Lisez le texte paragraphe par paragraphe, à voix normale. Après chaque lecture, la page montre mot à mot ce que le moteur a compris, puis, à la fin, les erreurs qui reviennent et des propositions de corrections à coller dans la conversation. Rien n'est enregistré dans l'application ni dans la base.</p>
-    <p class="note">Texte fictif (numéros de maillot seulement, aucun nom) : lisez-le tel quel, sans rien ajouter, ni nom ni autre information. Avec Voxtral, le son est envoyé à Mistral AI (offre gratuite : données pouvant servir à l'entraînement), par le serveur HandBase (administrateurs seulement) ; avec Whisper, il reste sur l'appareil.</p>
+    <p class="note">Texte fictif (numéros de maillot seulement, aucun nom) : lisez-le tel quel, sans rien ajouter, ni nom ni autre information. Avec Voxtral, le son est envoyé à Mistral AI (offre gratuite : données pouvant servir à l'entraînement), par le serveur Nextar (administrateurs seulement) ; avec Whisper, il reste sur l'appareil.</p>
     <label class="field">Moteur</label>
     <div class="seg">
       <label><input type="radio" name="calEngine" value="voxtral"> Voxtral (Mistral, en ligne)</label>
@@ -227,7 +227,7 @@ details.raw summary { min-height: 44px; display: flex; align-items: center; curs
       <button type="button" id="calClear">Effacer la calibration</button>
     </div>
     <p class="muted" id="calCopyMsg" aria-live="polite"></p>
-    <p class="muted">Classement des erreurs : (a) correction possible, une erreur nette sur un mot peu courant, avec une règle « faux → juste » ; (b) terme du hand absent des mots de contexte de Voxtral, à ajouter ; (c) ambiguë (homophone comme « sert / serre », accord, mot courant, nombre, mot oublié ou ajouté) : aucune règle, ce serait risqué pour d'autres phrases. Une correction vue une seule fois est à confirmer : elle n'est pas cochée d'office. Les suggestions sont à relire dans la conversation avant d'être ajoutées à HandBase.</p>
+    <p class="muted">Classement des erreurs : (a) correction possible, une erreur nette sur un mot peu courant, avec une règle « faux → juste » ; (b) terme du hand absent des mots de contexte de Voxtral, à ajouter ; (c) ambiguë (homophone comme « sert / serre », accord, mot courant, nombre, mot oublié ou ajouté) : aucune règle, ce serait risqué pour d'autres phrases. Une correction vue une seule fois est à confirmer : elle n'est pas cochée d'office. Les suggestions sont à relire dans la conversation avant d'être ajoutées à Nextar.</p>
   </section>
 
   <section id="speak" role="tabpanel" aria-labelledby="tabPhrases">

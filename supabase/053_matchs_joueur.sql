@@ -1,4 +1,4 @@
--- HandBase : ESPACE JOUEUR, MES MATCHS : le jeune importe la feuille de match d'un de SES matchs, y ajoute la vidéo, et le staff
+-- Nextar : ESPACE JOUEUR, MES MATCHS : le jeune importe la feuille de match d'un de SES matchs, y ajoute la vidéo, et le staff
 -- garde la main sur ce qu'il propose.
 -- À exécuter dans Supabase > SQL Editor, APRÈS 051_espace_joueur.sql (et 052 s'il est passé : rien de commun) : base de TEST
 -- d'abord (vérifier avec la requête de contrôle en fin de fichier), puis la réelle. Peut être relancé sans risque (create table

@@ -1,4 +1,4 @@
--- HandBase / Nextar : RAPPORTS EN CODES du serveur MCP (projet « Serveur MCP Nextar », étape 3). Claude, branché avec le compte
+-- Nextar / Nextar : RAPPORTS EN CODES du serveur MCP (projet « Serveur MCP Nextar », étape 3). Claude, branché avec le compte
 -- du coach (fonction supabase/functions/mcp, outil nextar_rapport), rédige un rapport en Markdown AVEC LES CODES des joueurs
 -- (« J-7K3Q2MX », src/codesJoueurs.ts), jamais avec leurs noms ; ce script le garde 30 jours pour SON AUTEUR SEUL. L'appli ouvre
 -- /rapport/<id> : l'appareil du coach remplace chaque code par le nom à partir de ses propres données ; les noms ne passent

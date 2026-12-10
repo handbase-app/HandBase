@@ -116,7 +116,7 @@ const t = async (name: string, f: () => void | Promise<void>) => {
   n++
   console.log(`ok ${n} - ${name}`)
 }
-const reg: Reglages = { appUrl: 'https://exemple.test/HandBase', today: '2026-11-05' }
+const reg: Reglages = { appUrl: 'https://exemple.test/nextar', today: '2026-11-05' }
 const code = (id: string) => codeJoueur(id)
 const interdits = textesInterdits()
 /** Toutes les réponses d'outils passent ici : liste blanche, puis recherche des textes du jeu. */
@@ -252,7 +252,7 @@ await t('nextar_proposer (tableau, événement par son nom) : codes et états pa
   )
   assert.deepEqual(r.lignes[1].alertes, ['unité probablement fausse'], 'CMJ 186 : unité')
   assert.equal(r.portee, 'événement « Détection U15 Var »')
-  assert.equal(r.lien_boite, 'https://exemple.test/HandBase/?propositions=1')
+  assert.equal(r.lien_boite, 'https://exemple.test/nextar/?propositions=1')
   assert.deepEqual(r.resume, { trouves: 2, a_verifier: 0, plusieurs: 1, introuvables: 1 })
   assert.deepEqual(
     r.colonnes.map((c) => c.role),
@@ -435,7 +435,7 @@ await t('nextar_rapport : gardé, lien /rapport/<id>, codes comptés, codes faux
   const r = garde(await outilRapport(src, reg, { markdown: md }))
   if (!('lien' in r)) throw new Error(JSON.stringify(r))
   assert.equal(r.titre, 'Gauchers 2011')
-  assert.equal(r.lien, `https://exemple.test/HandBase/rapport/${r.id}`)
+  assert.equal(r.lien, `https://exemple.test/nextar/rapport/${r.id}`)
   assert.equal(r.codes, 2)
   assert.deepEqual(r.codes_invalides, ['J-ZZZZZZZ'])
   assert.equal(src.rapportsDeposes[0].contenu, md)
@@ -629,7 +629,7 @@ await t('nextar_connexions : petits outils (appareil, « il y a », coordonnées
 // ---------- Outils d'administration (admin.ts), lecture seule ----------
 
 /** Adresse de l'appli des essais d'administration (« exemple.test » est cherché comme reste d'adresse mail). */
-const regA: Reglages = { ...regC, appUrl: 'https://nextar-essai.invalid/HandBase' }
+const regA: Reglages = { ...regC, appUrl: 'https://nextar-essai.invalid/nextar' }
 const interditsAdmin = [...textesInterdits([...JOUEURS, ...JOUEURS_ADMIN]), ...textesInterditsAdmin()]
 const sortiesAdmin: unknown[] = []
 /** Réponse d'un outil d'administration : sa liste blanche, puis aucun nom de joueur, mail, téléphone, IP, jeton du jeu. */
@@ -692,7 +692,7 @@ await t('nextar_admin_a_faire : comptes sans rôle, fiches et avis à valider (c
     { codes: [code('p-zoe-bis'), code('p-hors')], raison: 'même prénom et même nom (sans accents ni tirets), même date de naissance ; fiche hors cadre' },
   ], 'fiche fondue (p-fondu) ignorée ; homonymes sans fiche proposée ni hors cadre ignorés ; [à garder, à fondre]')
   assert.equal(r.questions_a_traiter, 8)
-  assert.equal(r.liens.validation, 'https://nextar-essai.invalid/HandBase/avis-spontanes')
+  assert.equal(r.liens.validation, 'https://nextar-essai.invalid/nextar/avis-spontanes')
   assert.ok(!('tronque' in r))
 })
 

@@ -16,7 +16,7 @@ export function RewatchPlace({ get, children }: { get: () => RewatchOrigin | und
   return <PlaceCtx.Provider value={get}>{children}</PlaceCtx.Provider>
 }
 
-/** Adresse de l'écran dans l'appli (sans la base du site, ex. /HandBase). */
+/** Adresse de l'écran dans l'appli (sans la base du site, s'il y en a une). */
 function appPath() {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '')
   const p = window.location.pathname

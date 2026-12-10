@@ -1,4 +1,4 @@
--- HandBase : effacement définitif de ce qui a été supprimé (RGPD).
+-- Nextar : effacement définitif de ce qui a été supprimé (RGPD).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 027_notifications_nuit.sql.
 --
 -- Une suppression dans l'appli ne fait que cacher la ligne (marque « supprimé »), le temps que tous les

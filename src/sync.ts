@@ -387,7 +387,7 @@ export async function freezeSync() {
 }
 
 /**
- * Efface HandBase de cet appareil (déconnexion, ou données d'un autre compte) : notifications désabonnées,
+ * Efface Nextar de cet appareil (déconnexion, ou données d'un autre compte) : notifications désabonnées,
  * session fermée si demandé, base locale, réglages handbase.*, pastille de l'icône ; puis on recharge.
  */
 export async function wipeDevice({ signOut = false } = {}) {

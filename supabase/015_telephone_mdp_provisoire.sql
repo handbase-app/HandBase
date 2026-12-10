@@ -1,4 +1,4 @@
--- HandBase : téléphone des membres et mot de passe provisoire à changer.
+-- Nextar : téléphone des membres et mot de passe provisoire à changer.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 014_gestion_membres.sql.
 --
 --  - les membres ont un numéro de téléphone (pour leur envoyer leur accès par SMS / WhatsApp) ;

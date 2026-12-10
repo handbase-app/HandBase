@@ -1,4 +1,4 @@
--- HandBase : expiration des données personnelles (RGPD).
+-- Nextar : expiration des données personnelles (RGPD).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 011_fusion_fiches.sql.
 --
 -- hb_purge_expired() :

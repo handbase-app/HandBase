@@ -7,10 +7,10 @@ import { build, defineConfig, loadEnv, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { SPORT_WORDS } from './src/sportWordmark.ts'
 
-// Sur GitHub Pages l'app est servie sous /HandBase/ (défini par le workflow de déploiement),
+// BASE_PATH : chemin du site (« / » par défaut, et sur le serveur maison : demenagement/20-construire-applis.sh).
 // VITE_TRIAL=1 : version d'essai testée en local (bandeau, base locale séparée).
 const trial = !!process.env.VITE_TRIAL
-// VITE_DEMO=1 : démonstration en ligne (dépôt HandBase-demo, base de test, données fictives).
+// VITE_DEMO=1 : démonstration (applis du serveur maison, bandeau « Démonstration », données fictives).
 const demo = !!process.env.VITE_DEMO
 // HB_HTTPS=1 : serveur local en https (certificat auto-signé de ~/.config/handbase-https, hors du dépôt), pour essayer
 // depuis un téléphone sur le même Wi-Fi avec un contexte sécurisé (micro de la dictée, etc.).
@@ -159,11 +159,11 @@ export default defineConfig(({ mode }) => {
         injectRegister: false,
         includeAssets: ['favicon.svg', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png'],
         manifest: {
-          // Identifiant d’app stable (même forme que l’adresse de démarrage). NE PAS CHANGER, même en renommant l'appli
-          // (HandBase → Nextar) : Android et Chrome reconnaissent l'appli installée à cet id ; un autre id (ou un autre
-          // start_url / scope) en ferait une nouvelle appli, installée à côté de l'ancienne. Nom et icônes se mettent à
-          // jour seuls sur la même appli.
-          id: process.env.BASE_PATH || '/HandBase/',
+          // Identifiant d’app stable (même forme que l’adresse de démarrage, donc le chemin du site). NE PAS CHANGER pour
+          // une appli déjà installée, même en la renommant : Android et Chrome reconnaissent l'appli installée à cet id ; un
+          // autre id (ou un autre start_url / scope) en ferait une nouvelle appli, installée à côté de l'ancienne. Nom et
+          // icônes se mettent à jour seuls sur la même appli. Serveur maison : BASE_PATH=/, donc « / ».
+          id: process.env.BASE_PATH || '/',
           name: demo ? `${appName} — Démo` : trial ? `${appName} — ESSAI` : appName,
           short_name: demo ? shortName('démo') : trial ? shortName('essai') : appName,
           description: `${appName} : données physiques et évaluations des jeunes joueurs de ${sportWord}`,

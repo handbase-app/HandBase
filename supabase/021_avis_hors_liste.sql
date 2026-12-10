@@ -1,4 +1,4 @@
--- HandBase : avis sur un joueur hors liste d'un événement.
+-- Nextar : avis sur un joueur hors liste d'un événement.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 020_departements.sql.
 --
 -- Sur un événement, on note les joueurs de sa liste (la convocation). Un joueur repéré sur place mais

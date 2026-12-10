@@ -1,4 +1,4 @@
--- HandBase / Nextar : WELLNESS DU GROUPE DANS LE TEMPS (23/11) — un jour passé du tableau du staff, et les moyennes du groupe
+-- Nextar / Nextar : WELLNESS DU GROUPE DANS LE TEMPS (23/11) — un jour passé du tableau du staff, et les moyennes du groupe
 -- sur une période (repère « même période l'an dernier » des jauges, src/pages/GroupWellness.tsx).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 073_wellness.sql (il s'appuie sur hb_wl_staff_de, hb_wl_contient, hb_wl_auj,
 -- hb_wl_json, hb_wl_seance_json, hb_wellness_actif, hb_scope_of) : base de TEST d'abord (requête de contrôle en fin de

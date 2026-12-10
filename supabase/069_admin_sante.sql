@@ -1,4 +1,4 @@
--- HandBase / Nextar : ÉTAT DE L'INSTALLATION pour les administrateurs (serveur MCP, outil nextar_admin_sante). Ce que la base
+-- Nextar / Nextar : ÉTAT DE L'INSTALLATION pour les administrateurs (serveur MCP, outil nextar_admin_sante). Ce que la base
 -- sait d'elle-même mais qu'un administrateur ne peut pas lire avec son compte : taille de la base, taille et lignes de chaque
 -- table, registre des changements (061), charge annoncée (061), abonnements aux notifications (026, 060 : des NOMBRES, jamais
 -- un jeton ni une adresse d'envoi), rappels de la veille (060), notifications en attente (026), tâches programmées (pg_cron :

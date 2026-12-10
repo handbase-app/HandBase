@@ -1,4 +1,4 @@
--- HandBase : comptes de test gardés sur le COMPTE ADMINISTRATEUR (tous ses appareils). « Changer de compte » (src/comptes.ts)
+-- Nextar : comptes de test gardés sur le COMPTE ADMINISTRATEUR (tous ses appareils). « Changer de compte » (src/comptes.ts)
 -- gardait chaque compte de test sur UN appareil : sur le téléphone, il fallait retaper l'e-mail et le mot de passe du compte
 -- déjà ajouté sur l'ordinateur. Demandé par Geoffroy le 09/11/2026 : « je veux que ça marche de partout ». Règle choisie :
 -- seulement les comptes AJOUTÉS UNE FOIS avec leur mot de passe (sur n'importe quel appareil).

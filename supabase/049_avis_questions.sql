@@ -1,4 +1,4 @@
--- HandBase : AVIS des entraîneurs sur les réponses aux questions (journal des questions, phase de test).
+-- Nextar : AVIS des entraîneurs sur les réponses aux questions (journal des questions, phase de test).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 048_evenements_organisateur.sql (et 043, 044) : base de TEST d'abord
 -- (vérifier avec la requête de contrôle en fin de fichier), puis la réelle. Peut être relancé sans risque (create or replace).
 -- L'appli qui envoie les avis doit être publiée APRÈS ce script sur la base qu'elle utilise : avant, le serveur REFUSE une

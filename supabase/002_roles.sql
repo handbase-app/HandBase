@@ -1,4 +1,4 @@
--- HandBase : rôles du staff (administrateur, encadrant, observateur).
+-- Nextar : rôles du staff (administrateur, encadrant, observateur).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS schema.sql.
 --
 --  admin        : tout, y compris les critères, les suppressions de joueurs et les rôles.

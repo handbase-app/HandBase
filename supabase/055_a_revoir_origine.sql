@@ -1,4 +1,4 @@
--- HandBase : « À revoir » : l'endroit d'où chaque « à revoir » a été posé (OÙ), en plus de QUI et QUAND (déjà signés
+-- Nextar : « À revoir » : l'endroit d'où chaque « à revoir » a été posé (OÙ), en plus de QUI et QUAND (déjà signés
 -- par le serveur : createdBy, createdByName, createdAtServer).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 054_questions_enregistrees.sql : base de TEST d'abord (vérifier avec la
 -- requête de contrôle en fin de fichier), puis les autres. Peut être relancé sans risque (create or replace).
