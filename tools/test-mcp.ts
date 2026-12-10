@@ -767,7 +767,7 @@ await t('nextar_admin_sante : sans 069 (« indisponible tant que 069… »), ave
   assert.deepEqual(avec.base, { taille_octets: 439_353_344, taille: '419 Mo', postgres: '17.4' })
   assert.deepEqual((avec.tables as { table: string }[]).map((x) => x.table), ['hb_registre', 'hb_measurements', 'hb_players'])
   assert.deepEqual(avec.abonnements, { total: 4, comptes: 3, par_appareil: [{ appareil: 'iPhone', nb: 3 }, { appareil: 'Android', nb: 1 }], sans_envoi_reussi_30j: 1 }, 'clé en trop (endpoint) non recopiée')
-  assert.deepEqual((avec.taches as { tache: string }[]).map((x) => x.tache), ['handbase-purge', 'alerte'], 'adresse mail retirée du nom de tâche')
+  assert.deepEqual((avec.taches as { tache: string }[]).map((x) => x.tache), ['nextar-purge', 'alerte'], 'adresse mail retirée du nom de tâche')
   assert.deepEqual(avec.notifications, { en_attente: 0 })
   const err = ok(gardeA('nextar_admin_sante', await outilAdminSante(sourceFictive({ admin: true, sante: 'erreur' }), regA)))
   assert.equal(err.script_069, 'erreur')

@@ -43,12 +43,12 @@ insert into public.hb_transcription_quota (periode, user_id, n) values
   ('2026-11', '00000000-0000-0000-0000-0000000000a1', 2);
 -- pg_cron : la table des exécutions n'est pas dans les bouchons ; on la crée comme celle de pg_cron.
 create table if not exists cron.job_run_details (runid bigserial, jobid bigint, command text, status text, return_message text, start_time timestamptz, end_time timestamptz);
-insert into cron.job (jobname, schedule, command) values ('handbase-essai', '* * * * *', 'select commande_secrete()'), (null, '0 3 * * *', 'select autre_commande()');
+insert into cron.job (jobname, schedule, command) values ('nextar-essai', '* * * * *', 'select commande_secrete()'), (null, '0 3 * * *', 'select autre_commande()');
 insert into cron.job_run_details (jobid, command, status, return_message, start_time)
 select jobid, command, s, m, t from cron.job, (values
   ('succeeded', '1 row', now() - interval '2 days'),
   ('failed', 'ERROR: message secret de la tâche', now() - interval '1 hour')) v(s, m, t)
- where jobname = 'handbase-essai';
+ where jobname = 'nextar-essai';
 
 -- Exécute hb_admin_sante() comme ce compte ; rend le texte de la réponse, ou « ERR <code> ».
 create or replace function essai.sante(p_uid text) returns text
@@ -112,8 +112,8 @@ begin
   perform essai.attendu('veille : 1 jour sur 7 (2 comptes, 2 envoyés)', (select string_agg((e ->> 'comptes') || ' ' || (e ->> 'envoyes'), ',') from jsonb_array_elements(j -> 'veille') e), '2 2');
   perform essai.attendu('notifications en attente : 1', j -> 'notifications' ->> 'en_attente', '1');
   perform essai.attendu('tâches : 2 (une sans nom)', jsonb_array_length(j -> 'taches')::text, '2');
-  perform essai.attendu('tâche handbase-essai : dernier état failed, 1 échec sur 2 exécutions',
-    (select (e ->> 'dernier_etat') || ' ' || (e ->> 'echecs_7j') || '/' || (e ->> 'executions_7j') from jsonb_array_elements(j -> 'taches') e where e ->> 'tache' = 'handbase-essai'), 'failed 1/2');
+  perform essai.attendu('tâche nextar-essai : dernier état failed, 1 échec sur 2 exécutions',
+    (select (e ->> 'dernier_etat') || ' ' || (e ->> 'echecs_7j') || '/' || (e ->> 'executions_7j') from jsonb_array_elements(j -> 'taches') e where e ->> 'tache' = 'nextar-essai'), 'failed 1/2');
   perform essai.attendu('transcription : période la plus récente, total 5', (j -> 'transcription' ->> 'periode') || ' ' || (j -> 'transcription' ->> 'total'), '2026-11 5');
   -- Rien de personnel ni de secret.
   s := lower(t);

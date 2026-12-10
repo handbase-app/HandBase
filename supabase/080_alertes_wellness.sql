@@ -492,11 +492,11 @@ end $$;
 -- ---------- 10. Tâche programmée ----------
 -- Chaque jour à 6 h 02 et 7 h 02 UTC : la fonction ne fait rien hors de 8 h heure de Paris (heure d'été et d'hiver
 -- couvertes) ni un jour non demandé ; une seule fois par compte et par jour. L'envoi reste celui de la tâche
--- « handbase-notify » (026, toutes les 2 minutes, fonction « notify ») : voir « ACTIVATION ».
+-- « nextar-notify » (026, toutes les 2 minutes, fonction « notify ») : voir « ACTIVATION ».
 do $$
 begin
-  perform cron.unschedule('handbase-wellness-alertes') where exists (select 1 from cron.job where jobname = 'handbase-wellness-alertes');
-  perform cron.schedule('handbase-wellness-alertes', '2 6,7 * * *', 'select public.hb_wellness_alertes_quotidien()');
+  perform cron.unschedule('nextar-wellness-alertes') where exists (select 1 from cron.job where jobname = 'nextar-wellness-alertes');
+  perform cron.schedule('nextar-wellness-alertes', '2 6,7 * * *', 'select public.hb_wellness_alertes_quotidien()');
   raise notice 'Tâche programmée : résumé des alertes wellness, chaque jour demandé vers 8 h (Paris).';
 exception when others then
   raise notice 'Tâche non programmée (%) : activer pg_cron, puis relancer ce script.', sqlerrm;
@@ -513,14 +513,14 @@ select to_regclass('public.hb_wellness_alertes') is not null as table_ok,
        has_function_privilege('anon', 'public.hb_wellness_alertes_moi()', 'execute') as anon_0,
        has_function_privilege('authenticated', 'public.hb_wla_calcul(uuid)', 'execute')
          or has_function_privilege('authenticated', 'public.hb_wellness_alertes_quotidien(boolean)', 'execute') as calcul_ferme,
-       (select count(*) from cron.job where jobname = 'handbase-wellness-alertes') as tache_1,
+       (select count(*) from cron.job where jobname = 'nextar-wellness-alertes') as tache_1,
        (select count(*) from public.hb_wellness_alertes) as alertes,
        public.hb_wla_paques(2027) as paques_2027,
        public.hb_wla_demande('2026-11-23', null, true) as demande_lundi,
        public.hb_wla_demande('2026-11-11', null, true) as ferie_f;
 
 -- ---------- RETOUR ARRIÈRE (à lancer seulement pour annuler ce script) ----------
--- select cron.unschedule('handbase-wellness-alertes') where exists (select 1 from cron.job where jobname = 'handbase-wellness-alertes');
+-- select cron.unschedule('nextar-wellness-alertes') where exists (select 1 from cron.job where jobname = 'nextar-wellness-alertes');
 -- delete from public.hb_notifications where kind = 'wellness';
 -- drop table if exists public.hb_wellness_alertes;
 -- drop function if exists public.hb_wellness_alertes_garde();
@@ -551,11 +551,11 @@ select to_regclass('public.hb_wellness_alertes') is not null as table_ok,
 -- hb_set_notif_prefs : la clé « wellness » peut rester (sans effet) ; la version de 067 la refuse à nouveau.
 
 -- ---------- ACTIVATION DE L'ENVOI (à la main, après le « oui » de Geoffroy) ----------
--- Sur le serveur maison, la pile hand n'a PAS la tâche « handbase-notify » (026) ni le secret hb_notify_url : la file
+-- Sur le serveur maison, la pile hand n'a PAS la tâche « nextar-notify » (026) ni le secret hb_notify_url : la file
 -- hb_notifications n'y part pas (la veille de 060 envoie elle-même). Pour que le résumé parte (et, avec lui, les autres
 -- notifications de la file : avis, fiches, participant, suivis) :
 --   select vault.create_secret('http://kong:8000/functions/v1/notify', 'hb_notify_url');
---   select cron.schedule('handbase-notify', '*/2 * * * *', $job$
+--   select cron.schedule('nextar-notify', '*/2 * * * *', $job$
 --     select net.http_post(
 --       url := (select decrypted_secret from vault.decrypted_secrets where name = 'hb_notify_url'),
 --       headers := jsonb_build_object('Content-Type', 'application/json',

@@ -13,7 +13,7 @@ l'entraînement de leurs modèles, donc phrases d'essai seulement, sans nom de j
 1. Ouvrir https://console.mistral.ai et créer un compte (ou se connecter).
 2. Choisir l'offre gratuite (« Experiment ») dans la partie facturation (*Admin* → *Billing* ou *Plans*) ; Mistral demande
    en général de vérifier un numéro de téléphone.
-3. *API Keys* → *Create new key* : nom `handbase-test`, expiration si proposée. Copier la clé tout de suite (elle n'est
+3. *API Keys* → *Create new key* : nom `nextar`, expiration si proposée. Copier la clé tout de suite (elle n'est
    montrée qu'une fois). Ne la coller nulle part ailleurs que dans le secret Supabase de l'étape 3.
 4. Plafond de dépense : dans *Admin* → *Billing* (ou *Limits* / *Usage limits*), **vérifier que l'option existe** de fixer
    une limite mensuelle de dépense ou d'usage, et la régler au plus bas utile (par exemple 5 €). L'emplacement et le nom
@@ -52,8 +52,8 @@ dossier : `index.ts` l'importe), laisser *Verify JWT* activé, *Deploy*. La lign
 
 ## 5. Vérification
 
-1. Ouvrir le site de démo, se connecter avec un compte administrateur.
-2. Ouvrir `https://handbase-demo.github.io/essai-dictee/` : sous « Moteur », la ligne Voxtral doit dire « prêt » avec
+1. Ouvrir l'appli, se connecter avec un compte administrateur.
+2. Ouvrir `<adresse de l'appli>/essai-dictee/` : sous « Moteur », la ligne Voxtral doit dire « prêt » avec
    le nombre de dictées restantes.
 3. Choisir « Voxtral (Mistral, en ligne) », dicter une phrase d'essai.
 

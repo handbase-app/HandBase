@@ -30,14 +30,13 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { decisionLier, decisionOuvrir, libelleDe, lireDemande, roleTest, statutRefus, MAX_DEMANDE, type Refus } from './regles.ts'
 
-const ORIGINES = ['https://handbase-demo.github.io', 'https://handbase-app.github.io', 'https://volleybase-demo.github.io']
-// Essais locaux et serveur maison (Tailscale : adresses 100.64–127.x.x ou nom MagicDNS en .ts.net), comme « transcrire ».
+// Origines acceptées (plus d'adresses github.io depuis le déménagement du 07/11) : essais locaux et serveur maison (Tailscale : adresses 100.64–127.x.x ou nom MagicDNS en .ts.net), comme « transcrire ».
 const LOCAL =
   /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|[a-z0-9-]+\.[a-z0-9-]+\.ts\.net)(:\d+)?$/
 
 function cors(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') ?? ''
-  const ok = ORIGINES.includes(origin) || LOCAL.test(origin)
+  const ok = LOCAL.test(origin)
   return {
     ...(ok ? { 'Access-Control-Allow-Origin': origin } : {}),
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

@@ -26,9 +26,10 @@ import { outilProposerAReVoir, outilProposerAvis, outilProposerVus } from './pro
 import { schemasOutils } from './schemas.ts'
 import { outilConnexions, outilContexte, outilLire, outilProposer, outilRapport, outilSuivi, type Reglages, type Source } from './outils.ts'
 
-/** Origines des navigateurs autorisées (comme supabase/functions/transcrire) ; localhost pour les essais. */
-export const ORIGINES = ['https://handbase-demo.github.io', 'https://handbase-app.github.io', 'https://volleybase-demo.github.io']
-const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+/** Origines des navigateurs autorisées, comme supabase/functions/transcrire : localhost (essais), réseau privé et serveur maison
+ * (Tailscale : 100.64–127.x.x ou nom MagicDNS en .ts.net). Plus d'adresses github.io depuis le déménagement du 07/11. */
+const LOCAL =
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|[a-z0-9-]+\.[a-z0-9-]+\.ts\.net)(:\d+)?$/
 
 export const INSTRUCTIONS =
   'Serveur Nextar (détection et suivi de jeunes sportifs). Nextar ne donne JAMAIS le nom d’un joueur : chaque joueur est un code ' +
@@ -110,7 +111,7 @@ export function fabriquer(o: { sourceDe: (ctx: Ctx) => Source; reglages: () => R
   return pipeline(
     [
       withCors({
-        origin: (origin: string | null) => !!origin && (ORIGINES.includes(origin) || LOCAL.test(origin)),
+        origin: (origin: string | null) => !!origin && LOCAL.test(origin),
         methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
         allowedHeaders: ['authorization', 'content-type', 'accept', 'mcp-protocol-version', 'mcp-session-id', 'last-event-id', 'x-client-info', 'apikey'],
         exposedHeaders: ['www-authenticate', 'mcp-session-id', 'mcp-protocol-version'],
