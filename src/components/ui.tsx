@@ -546,6 +546,10 @@ export const ICONS = {
   wellness: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM7.5 12H10l1.2-2.2 1.8 4 1.2-1.8h2.3',
   /** Vœux : étoile filante (celle de « Mes vœux », à la place de la lampe). */
   wish: 'M14.5 5.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4zM3 21l6-6M4 16l3-3M8 20l3-3',
+  /** Jour choisi (calendrier aux coins arrondis, maquette 10 du 11/12 : page Wellness d'un groupe). */
+  day: 'M6.5 5.5h11A2.5 2.5 0 0 1 20 8v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17V8a2.5 2.5 0 0 1 2.5-2.5zM4 10h16M8.5 3.5v4M15.5 3.5v4',
+  /** Gêne signalée : pansement en biais (maquette 10 du 11/12). */
+  bandage: 'M18.1 12L9.91 17.74A3.5 3.5 0 0 1 5.9 12L14.09 6.26A3.5 3.5 0 0 1 18.1 12zM10.6 11.2h.01M13.4 12.8h.01M12 10.4h.01M12 13.6h.01',
   palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01',
 } as const
 export type IconName = keyof typeof ICONS

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BackButton, useEntryState } from '../backNav'
 import { AnchoredBubble } from '../components/AnchoredBubble'
@@ -7,7 +7,7 @@ import { ask } from '../components/Confirm'
 import { FilterField, pillClass } from '../components/FilterWindow'
 import { RosterQueryBar, type OwnFilters } from '../components/PlayersQuery'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
-import { canReadWellness, canToggleWellness, ChargeLine, PainLines, PainSummary, PAIN_TEXT_CLS, shortDay, useWellnessEnabled } from '../components/Wellness'
+import { canReadWellness, canToggleWellness, ChargeLine, PainLines, PAIN_TEXT_CLS, shortDay, useWellnessEnabled } from '../components/Wellness'
 import { GroupTile } from '../components/GroupTile'
 import { Empty, Icon, playerName } from '../components/ui'
 import { PlayerAvatar } from '../components/LevelRing'
@@ -21,7 +21,6 @@ import {
   addDays,
   daysBetween,
   fmt1,
-  formeBand,
   formeTrend,
   gapText,
   gaugeGap,
@@ -42,9 +41,7 @@ import {
   FORME_HOW,
   groupDay,
   isWeekday,
-  levelBand,
   TONE_WORDS,
-  WELLNESS_PICTO,
   type Forme,
   type Tone,
   painLine,
@@ -80,6 +77,7 @@ import {
   type AskHit,
 } from '../wellnessAlert'
 import { WellnessPicto } from '../components/WellnessPicto'
+import type { PictoId } from '../wellnessPictos'
 
 /*
  * Wellness d'un groupe, côté STAFF (/groupes/:id/wellness ; supabase/073_wellness.sql, src/wellness.ts) :
@@ -112,6 +110,14 @@ import { WellnessPicto } from '../components/WellnessPicto'
  *      l'écart atteint un point (src/wellness.ts : periodBounds, groupPeriod, gaugeGap ; test : tools/test-wellness-periodes.ts).
  *    · Cartes regroupées (à regarder, ont répondu, pas encore répondu, sans espace joueur) ; sans réponse ce jour-là : sa
  *      dernière réponse, atténuée et datée, avec ses couleurs ; petites barres de sa forme des 10 derniers jours demandés.
+ *  - Depuis le 11/12 (maquette 10, direction A validée par Geoffroy ; « c'est pas joli joli ») : tout dans la charte de la
+ *    suite. Haut de page en carte normale (cœur corail de la tuile du groupe, capsule « Vœux »), ‹ jour › en pilule avec
+ *    un calendrier au trait, forme moyenne en grand chiffre condensé coloré (--jauge-texte-N), barre des réponses couleur
+ *    marque, puces gênes / en attente. Plus aucun émoji : pictos maison (WellnessPicto) et icônes au trait (Icon). Un seul
+ *    style de titre de section (section-title). « Le groupe dans le temps » : une ligne par critère, barre 0 → 10 remplie
+ *    jusqu'au jour (--jauge-N), trois repères discrets sur la même barre (rond creux 7 j, losange 30 j, trait l'an dernier)
+ *    et leurs valeurs écrites dessous en trois colonnes. Aucune réponse ce jour-là : résumé sur une ligne (anneau 0/N, et la
+ *    forme du dernier jour avec réponses). Grand écran : résumé et « dans le temps » à gauche, les jeunes à droite.
  * Lu à la demande (jamais gardé sur l'appareil, dans aucun export, jamais envoyé à une IA). Staff du groupe seulement : son
  * créateur et ses participants encadrants, les administrateurs (le serveur vérifie, hb_wellness_groupe).
  */
@@ -265,6 +271,16 @@ export default function GroupWellnessPage() {
   // Le groupe ce jour-là (en-tête) : réponses, forme moyenne, moyenne de chaque note.
   const roster = players.filter(withAccount)
   const gday = value ? groupDay(roster.map((p) => rows.get(p.id)?.today)) : null
+  // Aucune réponse ce jour-là : la forme moyenne du dernier jour demandé d'avant qui en a (réponses déjà lues, 2 semaines au plus).
+  const before = (() => {
+    if (!value || !gday || gday.answered > 0) return null
+    let d = prevStaffDay(day)
+    for (let i = 0; i < 10; i++, d = prevStaffDay(d)) {
+      const gd = groupDay(roster.map((p) => (value.entries.get(p.id) ?? []).find((x) => x.day === d)))
+      if (gd.forme !== null) return { day: d, forme: gd.forme }
+    }
+    return null
+  })()
   const board = active && readable
   const showTable = board && !!value
   // Jauges : le jour face aux 7 et 30 derniers jours (lus avec le tableau) et à la même période l'an dernier (082 ; essai : ici).
@@ -324,31 +340,41 @@ export default function GroupWellnessPage() {
   return (
     <div className="flex flex-col gap-4" data-testid="wellness-groupe">
       <BackButton fallback={`/groupes/${g.id}`} label="GROUPE" className="self-start" />
-      {/* En-tête chaleureux (23/11, « trop austère ») : cœur pêche → corail, nom du groupe, jour choisi, résumé du jour. */}
-      <header className="card relative flex flex-col gap-3 overflow-hidden border-rose-400/30 bg-gradient-to-br from-orange-400/15 via-rose-500/10 to-panel p-4">
-        <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-orange-300 to-rose-500 text-white shadow-md shadow-rose-500/30">
-            <Icon name="heart" className="h-6 w-6" filled />
+      {/* Grand écran (tableau lisible) : résumé et « dans le temps » à gauche, les jeunes à droite (maquette 10). */}
+      <div className={`flex flex-col gap-4 ${board ? 'wide:grid wide:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] wide:items-start wide:gap-5' : ''}`}>
+      <div className="flex min-w-0 flex-col gap-4">
+      {/* Haut de page dans la charte (maquette 10, 11/12) : carte normale, cœur corail de la tuile du groupe, jour, résumé. */}
+      <header className="card flex flex-col gap-3 p-3.5" data-testid="wellness-entete">
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-coeur-doux text-coeur">
+            <Icon name="wellness" className="h-[21px] w-[21px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl leading-tight font-extrabold">Wellness</h1>
-            <div className="truncate text-xs font-bold text-rose-300">{g.name}</div>
+            <h1 className="text-base leading-tight font-bold" style={{ fontFamily: 'var(--font-body)' }}>
+              Wellness
+            </h1>
+            <div className="truncate text-xs text-doux">{g.name}</div>
           </div>
           {board && lamp.actif && <GroupTile to={`/groupes/${g.id}/lampes`} icon="wish" title="Vœux" tone="lamp" testId="lien-lampes" compact />}
         </div>
         {board && <DayNav day={day} last={last} today={t} onPick={pickDay} onOpenPicker={setPickAt} />}
-        {showTable && gday && <DaySummary gday={gday} concerned={concerned} pains={pains} waiting={day === t} />}
+        {showTable && gday && (gday.answered > 0 ? <DaySummary gday={gday} concerned={concerned} pains={pains} waiting={day === t} /> : <DayWaiting concerned={concerned} waiting={day === t} before={before} today={t} />)}
       </header>
 
       {!board && settingsCard}
 
       {active && !readable && <Empty>Le tableau est réservé au staff du groupe (créateur, participants) et aux administrateurs.</Empty>}
-      {board && !cur && <div className="py-10 text-center text-sm text-muted">Chargement…</div>}
-      {board && cur && !cur.ok && <Empty>{cur.error}</Empty>}
-      {board && value && (
+      {board && value && gauges && (
+        <GroupGauges day={day} today={t} forme={gauges.forme} notes={gauges.notes} lastYearKnown={gauges.lastYearKnown} lastYearLoading={lastYear?.day !== day} />
+      )}
+      {board && value && <Legend />}
+      </div>
+      {board && (
+      <div className="flex min-w-0 flex-col gap-4">
+      {!cur && <div className="py-10 text-center text-sm text-muted">Chargement…</div>}
+      {cur && !cur.ok && <Empty>{cur.error}</Empty>}
+      {value && (
         <>
-          {gauges && <GroupGauges day={day} today={t} forme={gauges.forme} notes={gauges.notes} lastYearKnown={gauges.lastYearKnown} lastYearLoading={lastYear?.day !== day} />}
-          <Legend />
           {isCurrent ? (
             <AlertBanner
               cfg={alertCfg}
@@ -360,7 +386,9 @@ export default function GroupWellnessPage() {
               onSettings={setSettingsAt}
             />
           ) : (
-            <p className="-my-1 text-[11px] text-muted">🔋 L’alerte se lit sur le jour présent.</p>
+            <p className="-my-1 flex items-center gap-1.5 text-[11px] text-doux">
+              <WellnessPicto icon="energie-1" size={15} className="text-marque" /> L’alerte se lit sur le jour présent.
+            </p>
           )}
           {crit && (
             <p className="text-[11px] text-muted" data-testid="wellness-demande">
@@ -393,13 +421,12 @@ export default function GroupWellnessPage() {
                     {shown.length === 0 && <Empty>{gw.AucunJoueur} pour ce filtre.</Empty>}
                     {SECTIONS.filter((k) => bySection.has(k)).map((k) => (
                       <section key={k} className="flex flex-col gap-2" data-testid={`wellness-section-${k}`}>
-                        <h2 className="flex items-center gap-2 text-[11px] font-extrabold tracking-wider text-muted uppercase">
-                          <span aria-hidden>{SECTION_LABEL[k].emoji}</span>
+                        <h2 className="section-title mx-0.5 mb-0 flex min-w-0 items-center gap-1.5 uppercase">
                           {k === 'wait' && day !== t ? 'Pas de réponse ce jour-là' : SECTION_LABEL[k].label}
-                          <span className="rounded-full border border-line bg-panel-2 px-2 py-0.5 text-[10px] text-fg tabular-nums">{bySection.get(k)!.length}</span>
-                          {SECTION_LABEL[k].hint && <span className="min-w-0 truncate font-normal tracking-normal normal-case">{SECTION_LABEL[k].hint}</span>}
+                          <span className="shrink-0 rounded-full bg-puce px-[7px] py-px text-[11px] font-bold tracking-normal text-doux">{bySection.get(k)!.length}</span>
+                          {SECTION_LABEL[k].hint && <span className="min-w-0 truncate text-[11px] font-medium tracking-normal text-doux normal-case">{SECTION_LABEL[k].hint}</span>}
                         </h2>
-                        <div className="grid grid-cols-1 gap-3 wide:grid-cols-2">
+                        <div className="card flex flex-col divide-y divide-trait overflow-hidden p-0">
                           {bySection.get(k)!.map((p) => (
                             <WellnessRow
                               key={p.id}
@@ -427,6 +454,9 @@ export default function GroupWellnessPage() {
           {settingsCard}
         </>
       )}
+      </div>
+      )}
+      </div>
       {bubble && value && (
         <PlayerBubble
           p={bubble.p}
@@ -460,11 +490,11 @@ export default function GroupWellnessPage() {
 
 type Section = 'look' | 'ok' | 'wait' | 'none'
 const SECTIONS: readonly Section[] = ['look', 'ok', 'wait', 'none']
-const SECTION_LABEL: Record<Section, { emoji: string; label: string; hint?: string }> = {
-  look: { emoji: '👀', label: 'À regarder', hint: 'gêne, ou note sous son habitude' },
-  ok: { emoji: '✅', label: 'Ont répondu' },
-  wait: { emoji: '☕', label: 'Pas encore répondu' },
-  none: { emoji: '·', label: 'Sans espace joueur' },
+const SECTION_LABEL: Record<Section, { label: string; hint?: string }> = {
+  look: { label: 'À regarder', hint: 'gêne, ou note sous son habitude' },
+  ok: { label: 'Ont répondu' },
+  wait: { label: 'Pas encore répondu' },
+  none: { label: 'Sans espace joueur' },
 }
 
 // ---------- Jour choisi : ‹ jour › et la bulle du choix ----------
@@ -495,15 +525,15 @@ function DayNav({ day, last, today: t, onPick, onOpenPicker }: { day: string; la
             ? `il y a ${Math.round(ago / 7)} semaines`
             : `il y a ${ago} jours`
   const arrow =
-    'grid h-11 w-11 shrink-0 place-items-center rounded-full border border-rose-400/40 bg-panel/80 text-xl font-black text-rose-300 transition hover:bg-panel disabled:opacity-30'
+    'grid h-9 w-9 shrink-0 place-items-center rounded-full border border-trait bg-surface text-base leading-none font-bold text-encre transition hover:border-marque/60 disabled:opacity-35'
   return (
-    <div className="flex items-center gap-2" data-testid="wellness-jour">
+    <div className="flex items-center gap-1.5" data-testid="wellness-jour">
       <button type="button" className={arrow} aria-label="Jour demandé d’avant" title="Jour d’avant" onClick={() => onPick(prevStaffDay(day))}>
         ‹
       </button>
       <button
         type="button"
-        className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-2xl border border-rose-400/40 bg-panel/80 px-3 py-1 transition hover:bg-panel"
+        className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-puce px-3 text-[13px] font-bold transition hover:bg-marque-douce"
         aria-label={`Jour montré : ${name} ; choisir un autre jour`}
         data-testid="wellness-jour-choix"
         onClick={(ev) => {
@@ -511,8 +541,9 @@ function DayNav({ day, last, today: t, onPick, onOpenPicker }: { day: string; la
           onOpenPicker({ x: r.left + r.width / 2, top: r.top, bottom: r.bottom })
         }}
       >
-        <span className="max-w-full truncate text-sm leading-tight font-extrabold">📅 {name}</span>
-        <span className="max-w-full truncate text-[10px] text-muted">{sub}</span>
+        <Icon name="day" className="h-[15px] w-[15px] shrink-0" />
+        <span className="shrink-0 leading-tight">{name}</span>
+        <small className="min-w-0 truncate text-[11.5px] font-semibold text-doux">{sub}</small>
       </button>
       <button type="button" className={arrow} aria-label="Jour demandé d’après" title="Jour d’après" disabled={!next} onClick={() => next && onPick(next)}>
         ›
@@ -584,124 +615,122 @@ function DayPickerBubble({ at, day, last, today: t, onPick, onClose }: { at: Axi
   )
 }
 
-// ---------- Couleurs et pastilles (23/11 : « de la couleur, de la pêche, de la vie ») ----------
+// ---------- Couleurs, chiffres et pictos (maquette 10 du 11/12 : charte de la suite, plus d'émojis) ----------
 
-/**
- * Couleur d'une note ou d'une forme par tranche (1-2, 3-4, 5-6, 7-8, 9-10 ; src/wellness.ts : levelBand, formeBand) : rouge
- * doux, orange, ambre, vert, turquoise plein (9-10). Textes en -300 : les thèmes clairs les foncent (src/index.css, :root[data-light]).
- */
-const SCALE_CLS = [
-  'border-rose-400/50 bg-rose-500/15 text-rose-300',
-  'border-orange-400/50 bg-orange-500/15 text-orange-300',
-  'border-amber-400/50 bg-amber-400/15 text-amber-300',
-  'border-emerald-400/50 bg-emerald-500/15 text-emerald-300',
-  'border-teal-500 bg-teal-600 text-white',
-] as const
-/** Liseré gauche de la carte d'un joueur, selon sa forme du jour. */
-const SCALE_EDGE = ['border-l-rose-400', 'border-l-orange-400', 'border-l-amber-400', 'border-l-emerald-400', 'border-l-teal-500'] as const
-const NEUTRAL_CLS = 'border-line bg-panel-2 text-muted'
+/** Case de la jauge (1 → 10) d'une note ou d'une forme (décimale permise : arrondie). */
+const cran = (v: number) => Math.min(10, Math.max(1, Math.round(v)))
+/** Couleur de remplissage (barres) et couleur de texte lisible (chiffres) : jetons des jauges du matin (src/index.css). */
+const jauge = (v: number) => `var(--jauge-${cran(v)})`
+const jaugeTexte = (v: number) => `var(--jauge-texte-${cran(v)})`
+/** Petite case teintée (bulle du joueur, légende) : texte de la jauge sur un fond léger de sa couleur. */
+const tint = (v: number): CSSProperties => ({ color: jaugeTexte(v), background: `color-mix(in srgb, ${jauge(v)} 20%, transparent)` })
+/** Chiffre condensé à chasse fixe (la classe tabular-nums changerait la police dans les styles de l'installation). */
+const NUM = 'font-cond font-extrabold [font-variant-numeric:tabular-nums]'
+/** Picto maison de chaque critère (forme : la batterie de la jauge « énergie »). */
+const CRIT_PICTO: Record<WellnessKey | 'forme', PictoId> = { forme: 'energie-3', energie: 'energie-4', fraicheur: 'fraicheur-3', humeur: 'humeur-3', sommeil: 'sommeil-3' }
+
 /** Repère « en dessous de sa propre moyenne » (28 jours d'avant) sur une note : ▾ un peu, ▾▾ nettement. */
-const TONE_MARK: Partial<Record<Tone, { mark: string; cls: string }>> = {
-  below: { mark: '▾', cls: 'text-spread-lo' },
-  wellBelow: { mark: '▾▾', cls: 'text-loss' },
-}
+const TONE_MARK: Partial<Record<Tone, string>> = { below: '▾', wellBelow: '▾▾' }
 
-/** Une note du jour : picto, valeur colorée selon la note (1 → 10), repère si en dessous de sa propre moyenne. */
+/** Une note du jour (carte d'un jeune) : picto maison et valeur ; petite flèche (liseré) si en dessous de sa propre moyenne. */
 function NoteChip({ item, value, tone }: { item: (typeof WELLNESS_ITEMS)[number]; value?: number; tone: Tone }) {
-  const has = typeof value === 'number'
   const mark = TONE_MARK[tone]
   return (
     <span
-      className={`relative flex min-w-0 flex-col items-center rounded-lg border px-1 pt-1 pb-0.5 ${has ? SCALE_CLS[Math.max(0, levelBand(value))] : NEUTRAL_CLS}`}
+      className={`flex min-w-0 items-center gap-1 rounded-[9px] bg-puce px-1.5 py-1 text-[13px] font-bold [font-variant-numeric:tabular-nums] ${mark ? 'ring-1 ring-trait ring-inset' : ''}`}
       title={`${item.label} : ${value ?? '—'}/10 (${TONE_WORDS[tone]})`}
     >
-      <span className="text-sm leading-none" aria-hidden>
-        {WELLNESS_PICTO[item.key]}
-      </span>
-      <span className="text-base leading-tight font-extrabold tabular-nums">{value ?? '—'}</span>
-      <span className="w-full truncate text-center text-[9px] leading-tight font-bold opacity-80">{item.short}</span>
-      {mark && <span className={`absolute top-0.5 right-1 text-[11px] leading-none font-black ${mark.cls}`}>{mark.mark}</span>}
+      <WellnessPicto icon={CRIT_PICTO[item.key]} size={16} className="text-doux" />
+      <span className={typeof value === 'number' ? '' : 'text-doux'}>{value ?? '—'}</span>
+      {mark && <span className="ml-auto text-[10px] leading-none text-doux">{mark}</span>}
     </span>
   )
 }
 
-/** Pastille ronde de la forme du jour (sur 10), colorée par tranche ; le title dit le calcul. `faded` : dernière réponse connue. */
-function FormeBadge({ f, size = 'md', title, faded = false }: { f: Forme | null; size?: 'md' | 'lg'; title?: string; faded?: boolean }) {
-  const box = size === 'lg' ? 'h-14 w-14 text-xl' : 'h-12 w-12 text-lg'
+/** Forme du jour d'un jeune : grand chiffre condensé dans la couleur de sa jauge, « /10 » ; le title dit le calcul. `faded` : dernière réponse connue. */
+function FormeBadge({ f, title, faded = false }: { f: Forme | null; title?: string; faded?: boolean }) {
   if (!f)
     return (
-      <span className={`grid shrink-0 place-items-center rounded-full border-2 border-dashed border-line text-muted ${box}`} title={FORME_HOW}>
+      <span className={`${NUM} text-2xl leading-none text-doux`} title={FORME_HOW}>
         —
       </span>
     )
   return (
-    <span
-      className={`flex shrink-0 flex-col items-center justify-center rounded-full border-2 ${SCALE_CLS[formeBand(f.value)]} ${box} ${faded ? 'border-dashed opacity-60' : ''}`}
-      title={title ?? formeTitle(f)}
-      data-testid={faded ? 'forme-derniere' : 'forme'}
-    >
-      <span className="leading-none font-black tabular-nums">{fmt1(f.value)}</span>
-      <span className="text-[8px] leading-tight font-bold opacity-80">/10</span>
+    <span className={`whitespace-nowrap ${faded ? 'opacity-60' : ''}`} title={title ?? formeTitle(f)} data-testid={faded ? 'forme-derniere' : 'forme'}>
+      <span className={`${NUM} text-2xl leading-none`} style={{ color: jaugeTexte(f.value) }}>
+        {fmt1(f.value)}
+      </span>
+      <small className="text-[11px] font-bold text-doux">/10</small>
     </span>
   )
 }
 
-/**
- * Couleur de la jauge des réponses selon son remplissage (mêmes couleurs que les notes) : rouge sous 30 %, orange sous 50 %,
- * ambre sous 70 %, vert sous 90 %, turquoise à 90 % et plus. Presque tout le monde a répondu : vert ; peu de réponses : rouge.
- */
-const answeredBand = (pct: number): number => (pct >= 90 ? 4 : pct >= 70 ? 3 : pct >= 50 ? 2 : pct >= 30 ? 1 : 0)
+/** Gêne d'une réponse (carte d'un jeune) : pansement corail, « Gêne jusqu'à 6/10 », puis chaque endroit. */
+function PainNote({ entry, className = '' }: { entry: WellnessEntry; className?: string }) {
+  const max = painMax(entry)
+  if (max === null) return null
+  return (
+    <div className={`flex min-w-0 items-start gap-1.5 text-xs ${className}`} data-testid="douleurs">
+      <Icon name="bandage" className="mt-px h-[15px] w-[15px] shrink-0 text-coeur" />
+      <span className="min-w-0">
+        <b className="text-coeur">Gêne jusqu’à {max}/10</b>
+        {(entry.pains ?? []).length > 0 && <span className="font-semibold text-doux"> · {(entry.pains ?? []).map(painLine).join(' ; ')}</span>}
+      </span>
+    </div>
+  )
+}
 
-/** Résumé du jour dans l'en-tête : forme moyenne, réponses (jauge), gênes. Les notes du groupe : jauges (GroupGauges). */
+/** Résumé du jour dans le haut de page : forme moyenne en grand, réponses (barre couleur marque), gênes et attente. */
 function DaySummary({ gday, concerned, pains, waiting }: { gday: ReturnType<typeof groupDay>; concerned: number; pains: number; waiting: boolean }) {
   const pct = concerned ? Math.round((gday.answered / concerned) * 100) : 0
   const word = gday.forme !== null ? formeWord(gday.forme) : null
-  const groupForme: Forme | null = gday.forme !== null ? { value: gday.forme, notes: gday.forme, count: 4, pain: null, minus: 0 } : null
   const rest = concerned - gday.answered
+  const chip = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold'
   return (
-    <div className="flex flex-col gap-2" data-testid="wellness-bilan">
+    <div className="flex flex-col gap-2.5" data-testid="wellness-bilan">
       <div className="flex items-center gap-3">
-        <FormeBadge f={groupForme} size="lg" title={`Forme moyenne du groupe : moyenne des formes du jour de ceux qui ont répondu. ${FORME_HOW}`} />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-extrabold">
+        <span className="shrink-0 whitespace-nowrap" title={`Forme moyenne du groupe : moyenne des formes du jour de ceux qui ont répondu. ${FORME_HOW}`} data-testid="forme">
+          <span className={`${NUM} text-[40px] leading-[.9]`} style={gday.forme !== null ? { color: jaugeTexte(gday.forme) } : undefined}>
+            {gday.forme !== null ? fmt1(gday.forme) : '—'}
+          </span>
+          <small className="text-[13px] font-bold text-doux">/10</small>
+        </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[15px] font-bold">
             {word ? (
               <>
-                <WellnessPicto icon={word.icon} size={16} className="-mt-0.5 mr-0.5" /> {word.word}
+                <WellnessPicto icon={word.icon} size={18} className="text-marque" /> {word.word}
               </>
-            ) : waiting ? (
-              'En attente des réponses'
             ) : (
-              'Pas de réponse ce jour-là'
+              'Forme pas encore calculable'
             )}
           </div>
-          <div className="text-[11px] text-muted">{gday.forme !== null ? 'forme moyenne du groupe' : waiting ? 'la forme du groupe s’affichera ici' : 'rien à montrer pour ce jour'}</div>
-          <div className="mt-1.5 flex items-center gap-2">
-            <div
-              className="h-2 flex-1 overflow-hidden rounded-full bg-fg/10"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={concerned}
-              aria-valuenow={gday.answered}
-              aria-label="Réponses du jour"
-            >
-              <div className={`h-full rounded-full transition-[width] ${GAUGE_FILL[answeredBand(pct)]}`} style={{ width: `${pct}%` }} data-testid="jauge-reponses" />
-            </div>
-            <span className="shrink-0 text-[11px] font-bold tabular-nums">
-              {gday.answered}/{concerned} <span className="font-normal text-muted">réponse{gday.answered > 1 ? 's' : ''}</span>
-            </span>
-          </div>
+          <div className="text-xs text-doux">forme moyenne du groupe</div>
+        </div>
+      </div>
+      <div>
+        <div className="flex justify-between text-xs text-doux">
+          <span>Réponses</span>
+          <span>
+            <b className="text-encre">{gday.answered}</b> sur {concerned}
+          </span>
+        </div>
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-puce" role="progressbar" aria-valuemin={0} aria-valuemax={concerned} aria-valuenow={gday.answered} aria-label="Réponses du jour">
+          <div className="h-full rounded-full bg-marque transition-[width]" style={{ width: `${pct}%` }} data-testid="jauge-reponses" />
         </div>
       </div>
       {(pains > 0 || (waiting && rest > 0)) && (
         <div className="flex flex-wrap gap-1.5">
           {pains > 0 && (
-            <span className="w-fit rounded-full border border-line bg-panel/70 px-2.5 py-0.5 text-[11px]">
-              🩹 <b>{pains}</b> gêne{pains > 1 ? 's' : ''} signalée{pains > 1 ? 's' : ''}
+            <span className={`${chip} bg-coeur-doux text-coeur`}>
+              <Icon name="bandage" className="h-3.5 w-3.5" />
+              {pains} gêne{pains > 1 ? 's' : ''} signalée{pains > 1 ? 's' : ''}
             </span>
           )}
           {waiting && rest > 0 && (
-            <span className="w-fit rounded-full border border-line bg-panel/70 px-2.5 py-0.5 text-[11px]">
-              ☕ <b>{rest}</b> en attente
+            <span className={`${chip} bg-puce`}>
+              <Icon name="clock" className="h-3.5 w-3.5" />
+              {rest} en attente
             </span>
           )}
         </div>
@@ -710,90 +739,89 @@ function DaySummary({ gday, concerned, pains, waiting }: { gday: ReturnType<type
   )
 }
 
-// ---------- Le groupe dans le temps : une jauge par note ----------
-
-/** Position (en %) d'une valeur 1 → 10 sur la jauge. */
-const gaugePct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 9) * 100))
-/** Fond de la jauge : les tranches de couleur des notes (1-2, 3-4, 5-6, 7-8, 9-10), à peine teintées. */
-const GAUGE_BANDS = [
-  { w: (2 / 9) * 100, cls: 'bg-rose-400/20' },
-  { w: (2 / 9) * 100, cls: 'bg-orange-400/20' },
-  { w: (2 / 9) * 100, cls: 'bg-amber-400/25' },
-  { w: (2 / 9) * 100, cls: 'bg-emerald-400/20' },
-  { w: (1 / 9) * 100, cls: 'bg-teal-500/25' },
-] as const
-/** Remplissage de la jauge jusqu'à la valeur du jour, couleur de sa tranche. */
-const GAUGE_FILL = ['bg-rose-400', 'bg-orange-400', 'bg-amber-400', 'bg-emerald-500', 'bg-teal-500'] as const
-
-/** Une jauge : picto, nom, valeur du jour en gros ; barre 1 → 10 remplie jusqu'au jour ; repères 7 j, 30 j, 1 an ; un mot si l'écart est net. */
-function GaugeRow({ picto, label, g, big = false }: { picto: string; label: string; g: Gauge; big?: boolean }) {
-  const gap = gaugeGap(g)
-  const marks = PERIOD_KEYS.flatMap((k) => (g.refs[k] !== null ? [{ k, v: g.refs[k]!, pct: gaugePct(g.refs[k]!) }] : [])).sort((a, b) => a.pct - b.pct)
-  // Étiquettes sous la jauge : une seule pour des repères presque égaux (« 7 j · 30 j ») ; sur une autre ligne quand deux
-  // étiquettes sont trop proches pour se lire.
-  const groups: { keys: PeriodKey[]; v: number; pct: number }[] = []
-  for (const m of marks) {
-    const g0 = groups[groups.length - 1]
-    if (g0 && Math.abs(m.v - g0.v) <= 0.25) {
-      g0.keys.push(m.k)
-      g0.pct = (g0.pct + m.pct) / 2
-    } else groups.push({ keys: [m.k], v: m.v, pct: m.pct })
-  }
-  const laneEnd: number[] = []
-  const placed = groups.map((m) => {
-    let lane = laneEnd.findIndex((end) => m.pct - end >= 14 + 4 * m.keys.length)
-    if (lane < 0) lane = laneEnd.length
-    laneEnd[lane] = m.pct + 4 * (m.keys.length - 1)
-    return { ...m, lane }
-  })
-  const title = [`${label} du groupe ce jour-là : ${g.value !== null ? fmt1(g.value) : '—'}/10`, ...PERIOD_KEYS.map((k) => `${PERIOD_LABEL[k].long} : ${g.refs[k] !== null ? fmt1(g.refs[k]!) : '—'}`)].join(' · ')
+/**
+ * Aucune réponse ce jour-là : le résumé tient sur une ligne (maquette 10) : petit anneau « 0/N », ce qu'on attend, et à
+ * droite la forme moyenne du dernier jour demandé qui a des réponses (déjà lues ; sinon rien).
+ */
+function DayWaiting({ concerned, waiting, before, today: t }: { concerned: number; waiting: boolean; before: { day: string; forme: number } | null; today: string }) {
+  const when = before ? (nearName(before.day, t)?.toLowerCase() ?? shortDay(before.day)) : ''
   return (
-    <div className="flex min-w-0 flex-col gap-1" title={title} data-testid="jauge">
+    <div className="flex items-center gap-3" data-testid="wellness-bilan">
+      <svg viewBox="0 0 46 46" className="h-[46px] w-[46px] shrink-0" role="img" aria-label={`0 réponse sur ${concerned}`}>
+        <circle cx="23" cy="23" r="19" fill="none" stroke="var(--color-panel-2)" strokeWidth="5" />
+        <text x="23" y="27.5" textAnchor="middle" fontFamily="var(--font-cond)" fontWeight="800" fontSize={concerned >= 10 ? 14 : 15} fill="currentColor">
+          0/{concerned}
+        </text>
+      </svg>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm leading-tight font-bold">{waiting ? 'En attente des réponses' : 'Pas de réponse ce jour-là'}</div>
+        <div className="text-xs text-doux">{waiting ? 'Les jeunes répondent le matin' : 'rien à montrer pour ce jour'}</div>
+      </div>
+      {before && (
+        <div className="shrink-0 text-right text-[11px] leading-tight text-doux" data-testid="wellness-avant">
+          {when}
+          <b className={`${NUM} block text-xl leading-none`} style={{ color: jaugeTexte(before.forme) }}>
+            {fmt1(before.forme)}
+          </b>
+          forme moyenne
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ---------- Le groupe dans le temps (direction A de la maquette 10) : une barre par critère, trois repères discrets ----------
+
+/** Position (en %) d'une valeur 0 → 10 sur la barre. */
+const gaugePct = (v: number) => Math.max(0, Math.min(100, v * 10))
+/** Libellé des repères sous la barre (« an dernier » en clair plutôt que « 1 an »). */
+const MARK_LABEL: Record<PeriodKey, string> = { semaine: PERIOD_LABEL.semaine.short, mois: PERIOD_LABEL.mois.short, an: 'an dernier' }
+
+/** Signe d'un repère : rond creux (7 j), petit losange plein (30 j), trait fin semi-transparent (l'an dernier). */
+function Mark({ k, at, small = false }: { k: PeriodKey; at?: number; small?: boolean }) {
+  const pos = 'absolute top-1/2 -translate-x-1/2 -translate-y-1/2'
+  const style = at !== undefined ? { left: `${at}%` } : { left: '50%' }
+  if (k === 'semaine') return <span className={`${pos} h-[9px] w-[9px] rounded-full border-2 border-encre bg-surface`} style={style} />
+  if (k === 'mois') return <span className={`${pos} h-[7px] w-[7px] rotate-45 rounded-[2px] bg-encre`} style={style} />
+  return <span className={`${pos} w-0.5 rounded-sm bg-encre opacity-55 ${small ? 'h-[11px]' : 'h-4'}`} style={style} />
+}
+
+/** Une ligne : picto, nom, valeur du jour ; barre 0 → 10 remplie jusqu'au jour avec ses repères ; leurs valeurs en 3 colonnes ; un mot si l'écart est net. */
+function GaugeRow({ picto, label, g, anLoading }: { picto: PictoId; label: string; g: Gauge; anLoading: boolean }) {
+  const gap = gaugeGap(g)
+  // Ordre de dessin : trait de l'an dernier dessous, puis losange, rond creux au-dessus (toujours lisible).
+  const drawn = (['an', 'mois', 'semaine'] as const).filter((k) => g.refs[k] !== null)
+  const gapNum = gap ? fmt1(Math.abs(gap.diff)) : ''
+  return (
+    <div className="flex min-w-0 flex-col py-2.5" data-testid="jauge">
       <div className="flex items-center gap-2">
-        <span className={big ? 'text-xl leading-none' : 'text-lg leading-none'} aria-hidden>
-          {picto}
-        </span>
-        <span className={`min-w-0 flex-1 truncate font-extrabold ${big ? 'text-sm' : 'text-xs'}`}>{label}</span>
-        <span
-          className={`rounded-lg border px-2 py-0.5 leading-tight font-black tabular-nums ${big ? 'text-xl' : 'text-lg'} ${g.value !== null ? SCALE_CLS[formeBand(g.value)] : NEUTRAL_CLS}`}
-        >
+        <WellnessPicto icon={picto} size={18} className="text-marque" />
+        <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold">{label}</span>
+        <span className={`${NUM} text-xl leading-none`} style={g.value !== null ? { color: jaugeTexte(g.value) } : undefined} data-testid="jauge-valeur">
           {g.value !== null ? fmt1(g.value) : '—'}
         </span>
       </div>
-      <div className="relative mx-1.5">
-        <div className={`flex overflow-hidden rounded-full ${big ? 'h-4' : 'h-3'}`} aria-hidden>
-          {GAUGE_BANDS.map((b, i) => (
-            <span key={i} className={b.cls} style={{ width: `${b.w}%` }} />
-          ))}
-        </div>
-        {g.value !== null && (
-          <div className={`absolute top-0 left-0 rounded-full ${GAUGE_FILL[formeBand(g.value)]} ${big ? 'h-4' : 'h-3'}`} style={{ width: `max(${gaugePct(g.value)}%, 0.75rem)` }} aria-hidden />
-        )}
-        {marks.map((m) => (
-          <span
-            key={m.k}
-            className={`absolute -top-1 w-1 -translate-x-1/2 rounded-full bg-fg shadow ring-2 ring-panel ${big ? 'h-6' : 'h-5'}`}
-            style={{ left: `${m.pct}%` }}
-            aria-hidden
-          />
+      <div className="relative mt-[7px] h-2.5 rounded-full bg-puce" aria-hidden>
+        {g.value !== null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${gaugePct(g.value)}%`, background: jauge(g.value) }} />}
+        {drawn.map((k) => (
+          <Mark key={k} k={k} at={gaugePct(g.refs[k]!)} />
         ))}
       </div>
-      {placed.length > 0 && (
-        <div className="relative mx-1.5" style={{ height: `${(Math.max(...placed.map((m) => m.lane)) + 1) * 15}px` }}>
-          {placed.map((m) => (
-            <span
-              key={m.keys.join()}
-              className="absolute -translate-x-1/2 rounded-full border border-line bg-panel px-1.5 text-[9px] leading-[13px] font-bold whitespace-nowrap text-fg/80"
-              style={{ left: `clamp(${0.9 + m.keys.length * 0.6}rem, ${m.pct}%, calc(100% - ${0.9 + m.keys.length * 0.6}rem))`, top: `${m.lane * 15}px` }}
-            >
-              {PERIOD_KEYS.filter((k) => m.keys.includes(k)).map((k) => PERIOD_LABEL[k].short).join(' · ')}
+      <div className="mt-1.5 grid grid-cols-3 gap-1 text-[11.5px] text-doux">
+        {PERIOD_KEYS.map((k) => (
+          <span key={k} className="flex min-w-0 items-center gap-1.5 whitespace-nowrap" title={PERIOD_LABEL[k].long}>
+            <span className="relative inline-block h-[11px] w-[9px] shrink-0">
+              <Mark k={k} small />
             </span>
-          ))}
-        </div>
-      )}
+            {MARK_LABEL[k]}{' '}
+            <b className="text-encre [font-variant-numeric:tabular-nums]">{g.refs[k] !== null ? fmt1(g.refs[k]!) : k === 'an' && anLoading ? '…' : '—'}</b>
+          </span>
+        ))}
+      </div>
       {gap && (
-        <span className={`text-[11px] font-bold ${gap.diff < 0 ? 'text-spread-lo' : 'text-gain'}`} data-testid="jauge-ecart">
-          {gap.diff < 0 ? '↓' : '↑'} {gapText(gap, g.refs[gap.ref]!)}
+        <span className="mt-1 text-[11.5px] text-doux" data-testid="jauge-ecart">
+          {gap.diff < 0 ? '↓' : '↑'} <b className="text-encre">{gapNum}</b>
+          {gapText(gap, g.refs[gap.ref]!).slice(gapNum.length)}
         </span>
       )}
     </div>
@@ -817,21 +845,20 @@ function GroupGauges({
   lastYearLoading: boolean
 }) {
   return (
-    <section className="card flex flex-col gap-3 p-4" data-testid="wellness-jauges">
+    <section className="card flex flex-col p-3.5" data-testid="wellness-jauges">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <h2 className="text-sm font-extrabold">📈 Le groupe dans le temps</h2>
-        <span className="text-[10px] text-muted">moyennes du groupe · {day === t ? 'aujourd’hui' : longDay(day, t)}</span>
+        <h2 className="section-title mb-0">Le groupe dans le temps</h2>
+        <span className="text-[11.5px] text-doux">moyennes du groupe · {day === t ? 'aujourd’hui' : longDay(day, t)}</span>
       </div>
-      <GaugeRow picto="🔋" label="Forme" g={forme} big />
-      <div className="grid grid-cols-1 gap-x-6 gap-y-3 wide:grid-cols-2">
+      <div className="flex flex-col divide-y divide-trait">
+        <GaugeRow picto={CRIT_PICTO.forme} label="Forme" g={forme} anLoading={lastYearLoading} />
         {notes.map(({ it, g }) => (
-          <GaugeRow key={it.key} picto={WELLNESS_PICTO[it.key]} label={it.short} g={g} />
+          <GaugeRow key={it.key} picto={CRIT_PICTO[it.key]} label={it.short} g={g} anLoading={lastYearLoading} />
         ))}
       </div>
-      <p className="text-[10px] text-muted">
-        Barre : la moyenne du groupe ce jour-là. Repères : <b className="text-fg/80">7 j</b> et <b className="text-fg/80">30 j</b>, moyennes du groupe sur les 7 et 30 derniers jours ;{' '}
-        <b className="text-fg/80">1 an</b>, les mêmes semaines l’an dernier
-        {lastYearLoading ? ' (lecture…)' : lastYearKnown ? '' : ' (pas de réponses connues : repère absent)'}. Un mot apparaît quand l’écart atteint {fmt1(PERIOD_GAP)} point.
+      <p className="mt-1 text-[11px] text-doux">
+        Barre : la moyenne du groupe ce jour-là. 7 j, 30 j : les derniers jours ; an dernier : les mêmes semaines
+        {lastYearLoading ? ' (lecture…)' : lastYearKnown ? '' : ' (pas de réponses connues)'}. Une phrase apparaît dès {fmt1(PERIOD_GAP)} point d’écart.
       </p>
     </section>
   )
@@ -840,32 +867,39 @@ function GroupGauges({
 /** « Comment lire le tableau » : forme, couleurs, repères, gêne, charge (ouvert à la demande). */
 function Legend() {
   return (
-    <details className="group -my-1 text-[11px] text-muted">
-      <summary className="flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 font-bold text-fg/80">
-        <span className="grid h-4 w-4 place-items-center rounded-full border border-line text-[9px]">?</span> Comment lire le tableau
+    <details className="group -my-1 text-[11px] text-doux">
+      <summary className="flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 font-bold text-encre/80">
+        <Icon name="info" className="h-4 w-4" /> Comment lire le tableau
         <span className="transition group-open:rotate-90">›</span>
       </summary>
       <div className="card mt-1 flex flex-col gap-1.5 p-3">
         <p>
-          <b className="text-fg">Forme du jour</b> (pastille ronde) : moyenne de ses notes du matin, moins un quart de sa gêne la plus forte (gêne 8/10 : −2). Sur 10.
+          <b className="text-encre">Forme du jour</b> (le chiffre en grand) : moyenne de ses notes du matin, moins un quart de sa gêne la plus forte (gêne 8/10 : −2). Sur 10.
         </p>
         <p className="flex flex-wrap items-center gap-1">
           Couleur de la note :
-          {['1-2', '3-4', '5-6', '7-8', '9-10'].map((x, i) => (
-            <span key={x} className={`rounded-md border px-1.5 font-bold tabular-nums ${SCALE_CLS[i]}`}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => (
+            <span key={x} className="min-w-5 rounded-md px-1 text-center font-bold [font-variant-numeric:tabular-nums]" style={tint(x)}>
               {x}
             </span>
           ))}
         </p>
         <p>
-          <b className="text-spread-lo">▾</b> un peu en dessous de <b>sa propre moyenne</b> (28 jours d’avant), <b className="text-loss">▾▾</b> nettement ; sans repère : comme d’habitude ou mieux.
+          <b className="text-encre">▾</b> un peu en dessous de <b>sa propre moyenne</b> (28 jours d’avant), <b className="text-encre">▾▾</b> nettement ; sans repère : comme d’habitude ou mieux.
         </p>
         <p>
-          Pas de réponse ce jour-là : sa <b className="text-fg">dernière réponse</b>, atténuée et datée. Petites barres : sa forme des 10 derniers jours demandés (un point : pas de réponse).
+          Pas de réponse ce jour-là : sa <b className="text-encre">dernière réponse</b>, atténuée et datée. Petites barres : sa forme des 10 derniers jours demandés (un point : pas de réponse).
+        </p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {WELLNESS_ITEMS.map((it) => (
+            <span key={it.key} className="inline-flex items-center gap-1">
+              <WellnessPicto icon={CRIT_PICTO[it.key]} size={15} className="text-marque" /> {it.short.toLowerCase()}
+            </span>
+          ))}
         </p>
         <p>
-          {WELLNESS_ITEMS.map((it) => `${WELLNESS_PICTO[it.key]} ${it.short.toLowerCase()}`).join(' · ')}. Gêne : une ligne par endroit, pastille selon l’intensité la plus forte (1 à 3,{' '}
-          <span className="text-spread-lo">4 à 6</span>, <span className="text-loss">7 à 10</span>). Charge = intensité × durée ; 7 jours comparés à sa moyenne par semaine (28 jours).
+          Gêne : <Icon name="bandage" className="inline h-3.5 w-3.5 align-[-2px] text-coeur" /> l’intensité la plus forte, puis une ligne par endroit. Charge = intensité × durée ; 7 jours comparés à sa
+          moyenne par semaine (28 jours).
         </p>
       </div>
     </details>
@@ -882,24 +916,22 @@ function FormeBars({ entries, day }: { entries: readonly WellnessEntry[]; day: s
         x.forme !== null ? (
           <span
             key={x.day}
-            className={`w-1.5 rounded-sm ${GAUGE_FILL[formeBand(x.forme)]} ${x.day === day ? '' : 'opacity-75'}`}
-            style={{ height: `${6 + (x.forme / 10) * 18}px` }}
+            className={`w-1.5 rounded-sm ${x.day === day ? '' : 'opacity-75'}`}
+            style={{ height: `${6 + (x.forme / 10) * 18}px`, background: jauge(x.forme) }}
             title={`${shortDay(x.day)} : forme ${fmt1(x.forme)}`}
           />
         ) : (
-          <span key={x.day} className="h-1.5 w-1.5 rounded-full bg-fg/15" title={`${shortDay(x.day)} : pas de réponse`} />
+          <span key={x.day} className="h-1.5 w-1.5 rounded-full bg-encre/15" title={`${shortDay(x.day)} : pas de réponse`} />
         ),
       )}
     </span>
   )
 }
 
-/** Liseré gauche atténué : dernière réponse connue (pas de réponse ce jour-là). */
-const SCALE_EDGE_SOFT = ['border-l-rose-400/40', 'border-l-orange-400/40', 'border-l-amber-400/40', 'border-l-emerald-400/40', 'border-l-teal-500/40'] as const
-
 /**
- * Une carte du tableau : nom (vers la fiche, dans le groupe), forme du jour, quatre notes colorées, gêne, petites barres de
- * forme, charge. Pas de réponse ce jour-là : sa dernière réponse connue, atténuée et datée, avec ses couleurs et pictos.
+ * Une ligne du tableau (maquette 10) : avatar et nom (vers la fiche, dans le groupe), poste · mot de la forme, forme du jour
+ * en grand, quatre notes avec picto maison, gêne en corail, petites barres de forme, charge. Pas de réponse ce jour-là : sa
+ * dernière réponse connue, atténuée et datée.
  */
 function WellnessRow({
   p,
@@ -937,30 +969,25 @@ function WellnessRow({
     onOpen({ x: r.left + r.width / 2, top: r.top, bottom: r.bottom })
   }
   const word = f ? formeWord(f.value) : null
-  const edge = f ? SCALE_EDGE[formeBand(f.value)] : lastF ? SCALE_EDGE_SOFT[formeBand(lastF.value)] : 'border-l-line'
+  const sub = [p.position ? positionLabel(p.position) : '', word?.word ?? ''].filter(Boolean).join(' · ')
   return (
-    <div className={`card flex min-w-0 flex-col gap-2.5 border-l-4 p-3 ${edge} ${account ? '' : 'opacity-70'}`} data-testid="wellness-ligne">
+    <div className={`flex min-w-0 flex-col gap-2 px-3 py-2.5 ${account ? '' : 'opacity-70'}`} data-testid="wellness-ligne">
       <div className="flex min-w-0 items-center gap-2.5">
         <Link to={`/groupes/${groupId}/joueurs/${p.id}?onglet=wellness`} state={{ md: true }} className="flex min-w-0 flex-1 items-center gap-2.5">
-          <PlayerAvatar p={p} size={40} />
+          <PlayerAvatar p={p} size={36} />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold">{playerName(p)}</span>
-            {p.position && <span className="block truncate text-[10px] text-muted">{positionLabel(p.position)}</span>}
-            {word && (
-              <span className="block truncate text-[11px] font-bold">
-                <WellnessPicto icon={word.icon} size={16} className="-mt-0.5 mr-0.5" /> {word.word}
-              </span>
-            )}
+            <span className="block truncate text-sm leading-tight font-bold">{playerName(p)}</span>
+            {sub && <span className="block truncate text-[11.5px] text-doux">{sub}</span>}
           </span>
         </Link>
         {account && (
-          <button type="button" className="shrink-0 rounded-full" aria-label={`Forme du jour et détail du wellness de ${playerName(p)}`} onClick={open}>
+          <button type="button" className="shrink-0 rounded-lg" aria-label={`Forme du jour et détail du wellness de ${playerName(p)}`} onClick={open}>
             {f || !lastF ? <FormeBadge f={f} /> : <FormeBadge f={lastF} faded title={`Dernière réponse (${shortDay(lastEntry!.day)}) : ${formeTitle(lastF)}`} />}
           </button>
         )}
       </div>
       {account && e && (
-        <button type="button" className="grid grid-cols-4 gap-1.5" aria-label={`Détail du wellness de ${playerName(p)}`} onClick={open}>
+        <button type="button" className="grid grid-cols-4 gap-1" aria-label={`Détail du wellness de ${playerName(p)}`} onClick={open}>
           {WELLNESS_ITEMS.map((it) => (
             <NoteChip key={it.key} item={it} value={e.scores[it.key]} tone={row!.tones[it.key]} />
           ))}
@@ -971,36 +998,39 @@ function WellnessRow({
       ) : !e ? (
         <button type="button" className="flex min-w-0 flex-col gap-1.5 text-left" onClick={open} aria-label={`Dernière réponse et détail du wellness de ${playerName(p)}`}>
           <span className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="rounded-full border border-dashed border-line bg-panel-2 px-2.5 py-0.5 font-bold text-fg/80">☕ {isToday ? 'Pas encore répondu aujourd’hui' : 'Pas de réponse ce jour-là'}</span>
-            {lastEntry && <span className="text-muted">dernière réponse : {shortDay(lastEntry.day)}</span>}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-puce px-2.5 py-1 font-bold">
+              <Icon name="clock" className="h-3.5 w-3.5" />
+              {isToday ? 'Pas encore répondu aujourd’hui' : 'Pas de réponse ce jour-là'}
+            </span>
+            {lastEntry && <span className="text-doux">dernière réponse : {shortDay(lastEntry.day)}</span>}
           </span>
           {lastEntry && lastRow && (
-            <span className="grid grid-cols-4 gap-1.5 opacity-60" data-testid="derniere-reponse">
+            <span className="grid grid-cols-4 gap-1 opacity-60" data-testid="derniere-reponse">
               {WELLNESS_ITEMS.map((it) => (
                 <NoteChip key={it.key} item={it} value={lastEntry.scores[it.key]} tone={lastRow.tones[it.key]} />
               ))}
             </span>
           )}
-          {lastEntry && painMax(lastEntry) !== null && <PainSummary entry={lastEntry} className="opacity-60" />}
-          {!lastEntry && <span className="text-[11px] text-muted">Aucune réponse sur les 5 dernières semaines.</span>}
+          {lastEntry && <PainNote entry={lastEntry} className="opacity-60" />}
+          {!lastEntry && <span className="text-[11px] text-doux">Aucune réponse sur les 5 dernières semaines.</span>}
         </button>
       ) : (
-        <PainSummary entry={e} />
+        <PainNote entry={e} />
       )}
       {alert && (
-        <span className="w-fit rounded-full border border-spread-lo/50 bg-spread-lo/10 px-2 py-0.5 text-[10px] font-bold text-spread-lo" data-testid="wellness-alerte-ligne">
-          🔋 {alert.length} jours de suite à {alertCfg.max} ou moins ({notesText(alertCfg.note ? [alertCfg.note] : [])})
+        <span className="inline-flex w-fit items-center gap-1 rounded-full border border-spread-lo/50 bg-spread-lo/10 px-2 py-0.5 text-[10px] font-bold text-spread-lo" data-testid="wellness-alerte-ligne">
+          <WellnessPicto icon="energie-1" size={14} /> {alert.length} jours de suite à {alertCfg.max} ou moins ({notesText(alertCfg.note ? [alertCfg.note] : [])})
         </span>
       )}
       {hit && (
-        <span className="text-[11px] text-muted" data-testid="wellness-demande-ligne">
+        <span className="text-[11px] text-doux" data-testid="wellness-demande-ligne">
           {hit.values.map((v) => `${v.label[0].toUpperCase()}${v.label.slice(1)} ${fmt1(v.value)}`).join(' · ')} · {hit.day === day ? 'réponse du jour' : `réponse du ${shortDay(hit.day)}`}
         </span>
       )}
       {account && row && (
         <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-1">
           <FormeBars entries={entries} day={day} />
-          <ChargeLine charge={row.charge} className="min-w-0 text-right text-[10px] text-muted" />
+          <ChargeLine charge={row.charge} className="min-w-0 text-right text-[11px] text-doux" />
         </div>
       )}
     </div>
@@ -1038,13 +1068,17 @@ function PlayerBubble({
       <div className="flex max-h-[42vh] w-full min-w-0 flex-col gap-2 overflow-y-auto">
         {alert && (
           <p className="rounded-md border border-spread-lo/50 px-2 py-1 text-[11px]" data-testid="bulle-alerte">
-            <b className="text-spread-lo">🔋 {alertText({ ...alertCfg, days: alert.length })}</b>
+            <b className="inline-flex items-center gap-1 text-spread-lo">
+              <WellnessPicto icon="energie-1" size={15} /> {alertText({ ...alertCfg, days: alert.length })}
+            </b>
             <span className="block text-muted">{[...alert].reverse().map(shortDay).join(' · ')}</span>
           </p>
         )}
         {forme && (
-          <div className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${SCALE_CLS[formeBand(forme.value)]}`} data-testid="bulle-forme">
-            <span className="text-lg leading-none font-black tabular-nums">{fmt1(forme.value)}</span>
+          <div className="flex items-center gap-2 rounded-lg px-2 py-1.5" style={{ background: `color-mix(in srgb, ${jauge(forme.value)} 14%, transparent)` }} data-testid="bulle-forme">
+            <span className={`${NUM} text-2xl leading-none`} style={{ color: jaugeTexte(forme.value) }}>
+              {fmt1(forme.value)}
+            </span>
             <span className="min-w-0 text-[11px] leading-tight">
               <b>
                 Forme du jour · <WellnessPicto icon={formeWord(forme.value).icon} size={15} className="-mt-0.5" /> {formeWord(forme.value).word}
@@ -1060,8 +1094,8 @@ function PlayerBubble({
           <div className="grid grid-cols-4 gap-1 text-center">
             {WELLNESS_ITEMS.map((it) => (
               <div key={it.key} className="rounded-md border border-line px-1 py-1">
-                <div className="text-[9px] text-muted">
-                  {WELLNESS_PICTO[it.key]} {it.short}
+                <div className="flex items-center justify-center gap-0.5 text-[9px] text-doux">
+                  <WellnessPicto icon={CRIT_PICTO[it.key]} size={12} /> {it.short}
                 </div>
                 <div className="text-[11px] font-bold tabular-nums">{row.avg[it.key] !== null ? fmt1(row.avg[it.key] as number) : '—'}</div>
                 <div className="text-[8px] text-muted">sa moyenne</div>
@@ -1094,7 +1128,7 @@ function PlayerBubble({
                 return (
                   <tr key={e.day} className="border-t border-line">
                     <td className="truncate py-1 text-left">{shortDay(e.day)}</td>
-                    <td>{fe ? <span className={`rounded px-1 font-bold ${SCALE_CLS[formeBand(fe.value)]}`}>{fmt1(fe.value)}</span> : '—'}</td>
+                    <td>{fe ? <span className="rounded px-1 font-bold" style={tint(fe.value)}>{fmt1(fe.value)}</span> : '—'}</td>
                     {WELLNESS_ITEMS.map((it) => (
                       <td key={it.key}>{e.scores[it.key] ?? '—'}</td>
                     ))}
@@ -1177,7 +1211,8 @@ function AlertBanner({
     return (
       <div className="-my-1 flex items-center justify-between gap-2 text-[11px] text-muted" data-testid="wellness-alerte-vide">
         <span>
-          🔋 Alerte : {alertText(cfg)} · {w(gender).aucunJoueur} pour l’instant.
+          <WellnessPicto icon="energie-1" size={15} className="-mt-0.5 mr-1 text-marque" />
+          Alerte : {alertText(cfg)} · {w(gender).aucunJoueur} pour l’instant.
         </span>
         {settings}
       </div>
@@ -1186,7 +1221,9 @@ function AlertBanner({
     <section className="card flex flex-col gap-1.5 border-spread-lo/60 p-3" data-testid="wellness-alerte">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 text-sm">
-          <b className="text-spread-lo">🔋 À recharger</b> · {pluralG(alerted.length, gender)} {alerted.length > 1 ? 'sont' : 'est'} à {cfg.max} ou moins depuis au moins {cfg.days} jours demandés de suite
+          <b className="text-spread-lo">
+            <WellnessPicto icon="energie-1" size={16} className="-mt-0.5 mr-1" />À recharger
+          </b> · {pluralG(alerted.length, gender)} {alerted.length > 1 ? 'sont' : 'est'} à {cfg.max} ou moins depuis au moins {cfg.days} jours demandés de suite
           <span className="text-muted"> ({notesText(cfg.note ? [cfg.note] : [])})</span>
         </div>
         {settings}
