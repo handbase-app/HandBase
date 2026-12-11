@@ -6,7 +6,7 @@ import { accord, genderOf, pluralG, w } from '../gender'
 import { can, currentUserId, useRole } from '../roles'
 import { loadTeams } from '../teams'
 import { useLevels, useUnits } from '../installation'
-import { eventLevel } from '../levels'
+import { eventLevelOrStage } from '../eventLevels'
 import { LevelStripe } from './LevelRing'
 
 // ---------- Ajouter à un événement ----------
@@ -74,7 +74,7 @@ export function AddToEventDialog({ playerIds, onClose, onAdded }: { playerIds: s
               const inside = playerIds.filter((id) => e.playerIds?.includes(id)).length
               return (
                 <button key={e.id} onClick={() => void add(e)} className="relative flex min-h-10 items-center gap-2 overflow-hidden rounded-md border border-line bg-panel-2 px-3 py-2 text-left text-xs hover:border-accent">
-                  <LevelStripe level={eventLevel(e, units, levels)} />
+                  <LevelStripe level={eventLevelOrStage(e, units, levels)} />
                   <span className="min-w-0 flex-1">
                     <b className="block truncate">{e.name}</b>
                     <span className="text-muted">

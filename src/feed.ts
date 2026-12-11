@@ -8,7 +8,8 @@ import { momentsShort, sourceLabel } from './videos'
 import { focusLink } from './playerFocus'
 import type { IconName } from './components/ui'
 import type { AlertsResult } from './alerts'
-import { eventLevel, groupLevel, type Level } from './levels'
+import { groupLevel, type Level } from './levels'
+import { eventLevelOrStage } from './eventLevels'
 
 /*
  * Fil « Quoi de neuf » : les ajouts récents de tout le staff, jour par jour, construit avec les
@@ -114,7 +115,7 @@ export async function buildFeed({
     db.levels.toArray().then(alive),
   ])
   // Niveau d'un événement (son organisateur) : liseré de la ligne (maquette 13).
-  const levelOfEvent = (ev: HBEvent | undefined) => (ev && !ev.deleted ? eventLevel(ev, units, levels) : undefined)
+  const levelOfEvent = (ev: HBEvent | undefined) => (ev && !ev.deleted ? eventLevelOrStage(ev, units, levels) : undefined)
   // Groupe Pôle : membres en cours calculés depuis les fiches (src/poleMembers.ts ; copie jamais enregistrée).
   const groups = await withPoleMembers(storedGroups, players)
   const byId = new Map(players.map((p) => [p.id, p]))

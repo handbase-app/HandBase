@@ -14,7 +14,7 @@ import { Icon } from '../components/ui'
 import { LoadMore, useGrowth } from '../components/InfiniteList'
 import { olderDays } from '../listWindow'
 import { useLevels, useUnits } from '../installation'
-import { eventLevel } from '../levels'
+import { eventLevelOrStage } from '../eventLevels'
 import { LevelStripe } from '../components/LevelRing'
 
 /** Période la plus longue lue en descendant (le fil s'arrête là : trois ans). */
@@ -94,7 +94,7 @@ function Upcoming({ n, className = '' }: { n: number; className?: string }) {
           // Charte de la suite (06/12/2026) : carte d'événement sur le fond de l'écran, le jour en gros (Barlow Condensed),
           // « auj. » et la marque le jour même ; « Évaluer » sur la carte du jour (plus d'onglet Évaluer).
           <div key={e.id} className="relative flex items-center gap-2 overflow-hidden rounded-[14px] border border-line bg-bg pr-3 transition hover:border-marque/60">
-            <LevelStripe level={eventLevel(e, units, levels)} />
+            <LevelStripe level={eventLevelOrStage(e, units, levels)} />
             <Link to={`/evenements/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3">
               <div className={`w-[46px] shrink-0 text-center leading-none ${isToday ? 'text-marque-forte' : ''}`}>
                 <b className="block font-cond text-2xl leading-none font-extrabold">{d.getDate()}</b>

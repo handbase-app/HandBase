@@ -18,7 +18,7 @@ import { EVENT_TYPES, NewEventForm } from './Evaluate'
 import { ask, inform } from '../components/Confirm'
 import { can, currentUserId, isParticipant, teamMembersOf, useRole } from '../roles'
 import { useLevels, usePerimeter, useSportHas, useUnits } from '../installation'
-import { eventLevel, type Level } from '../levels'
+import { type Level } from '../levels'
 import { LevelStripe, LevelTag } from '../components/LevelRing'
 import { eventLevelOrStage } from '../eventLevels'
 import { DEFAULT_TERRITORY_FILTER, inMyTerritories, organizerLabel, seenThroughMyPlayers, type TerritoryFilter, type TerritoryPlayer } from '../eventOrganizer'
@@ -290,7 +290,7 @@ export default function Events() {
           </div>
           <div className="cols flex flex-col gap-3">
             {results.map((ev) => (
-              <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} upcoming={!ev.archived && ev.date >= todayIso} />
+              <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevelOrStage(ev, units, levels)} stats={stats.get(ev.id)} upcoming={!ev.archived && ev.date >= todayIso} />
             ))}
           </div>
           {!results.length && !filterLoading && <Empty>Aucun événement ne correspond.</Empty>}
@@ -307,7 +307,7 @@ export default function Events() {
             <FoldSection storeKey={foldKey('evenements', 'matchs')} defaultOpen={startsOpen('current')} title="Matchs à aller voir" count={toSee.length}>
               <div className="cols flex flex-col gap-3">
                 {toSee.map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} upcoming />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevelOrStage(ev, units, levels)} stats={stats.get(ev.id)} upcoming />
                 ))}
               </div>
             </FoldSection>
@@ -316,7 +316,7 @@ export default function Events() {
             {upcoming.length ? (
               <div className="cols flex flex-col gap-3">
                 {upcoming.map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} upcoming />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevelOrStage(ev, units, levels)} stats={stats.get(ev.id)} upcoming />
                 ))}
               </div>
             ) : (
@@ -327,7 +327,7 @@ export default function Events() {
             <FoldSection storeKey={foldKey('evenements', 'passes')} defaultOpen={startsOpen('past')} title="Passés" count={past.length} className="mt-2">
               <div className="cols flex flex-col gap-3">
                 {past.slice(0, pastShown).map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevelOrStage(ev, units, levels)} stats={stats.get(ev.id)} />
                 ))}
                 <LoadMore more={past.length > pastShown} at={pastShown} onMore={() => setPastShown(pastShown + 20)} label={`Afficher les ${past.length - pastShown} plus anciens`} />
               </div>
@@ -338,7 +338,7 @@ export default function Events() {
             <FoldSection storeKey="handbase.evenements.archived" defaultOpen={startsOpen('archived')} title="Archivés" count={archived.length} muted className="mt-2">
               <div className="cols flex flex-col gap-3">
                 {archived.map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevelOrStage(ev, units, levels)} stats={stats.get(ev.id)} />
                 ))}
               </div>
             </FoldSection>
