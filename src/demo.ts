@@ -10,6 +10,7 @@ import { clearDemoSelfEvals, seedDemoSelfEvals } from './selfEvalApi'
 import { clearDemoWellness } from './wellnessApi'
 import { buildDemoWellness, buildDemoWellnessLastYear } from './demoWellness'
 import { buildDemoLamp } from './demoLamp'
+import { buildDemoLevels } from './demoLevels'
 import { clearDemoLamp, seedDemoLamp } from './lampApi'
 import { scoutId } from './scouting'
 import { currentSport, type HandballPosition } from './sportConfig'
@@ -309,6 +310,10 @@ export async function loadDemo() {
     updatedAt: now,
   }
   for (const [i, list] of Object.entries(demoGoals.objectives)) players[Number(i)].objectives = list
+  // Niveaux (anneau autour des initiales, src/levels.ts) : France, Pôle, Ligue, Comité, seuls ou à deux, dans le groupe pôle.
+  const levels = buildDemoLevels(wellnessIds, PREFIX, now)
+  for (const p of players) Object.assign(p, levels.fiches[p.id] ?? {})
+  const franceGroup = await db.groups.get(levels.france.id)
   // Objectif donné à toute la liste du « Tournoi de l'Espenon » (src/groupObjectives.ts) : une copie par fiche, identifiants
   // « demo-don-… », avancement tiré de l'identifiant (hashN, pas rand()) ; section « Objectifs donnés » de l'événement.
   for (const p of players) p.objectives = [...(p.objectives ?? []), demoGift(p.id, now)]
@@ -320,6 +325,8 @@ export async function loadDemo() {
     await db.rewatch.bulkPut(scout.rewatch)
     await db.groups.bulkPut(scout.groups)
     await db.groups.put(wellnessGroup)
+    await db.groups.bulkPut(levels.groups)
+    if (!franceGroup || franceGroup.deleted) await db.groups.put(levels.france)
     await db.players.bulkPut(players)
     await db.measurements.bulkPut(measurements)
     await db.events.bulkPut(EVENTS.map((e) => ({ ...e, updatedAt: now })))
