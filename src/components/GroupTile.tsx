@@ -1,4 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { fetchGroupLamps } from '../lampApi'
+import { fetchGroupWellness } from '../wellnessApi'
+import { today } from '../db'
+import { lampTileText, wellnessTileText } from '../groupTiles'
 import { Icon, type IconName } from './ui'
 
 /*
@@ -40,4 +45,32 @@ export function GroupTile({ to, icon, title, sub, tone, testId, compact }: { to:
       </span>
     </Link>
   )
+}
+
+/** Chiffres des deux tuiles du groupe, lus comme les pages Wellness et Vœux (serveur, ou l'appareil en mode essai). */
+export function useGroupTileStats(groupId: string | undefined, playerIds: readonly string[], wellness: boolean, lamp: boolean) {
+  const [stats, setStats] = useState<{ wellness?: string; lamp?: string }>({})
+  const key = playerIds.join(',')
+  useEffect(() => {
+    let live = true
+    setStats({})
+    if (!groupId || !playerIds.length) return
+    const day = today()
+    if (wellness)
+      void fetchGroupWellness(groupId, playerIds, 1).then((r) => {
+        if (!live || !r.ok) return
+        const answered = [...r.value.accounts].filter((id) => r.value.entries.get(id)?.some((e) => e.day === day)).length
+        setStats((s) => ({ ...s, wellness: wellnessTileText(answered, r.value.accounts.size, day) }))
+      })
+    if (lamp)
+      void fetchGroupLamps(groupId, playerIds).then((r) => {
+        if (!live || !r.ok) return
+        const rows = [...r.value.rows.values()]
+        setStats((s) => ({ ...s, lamp: lampTileText(rows.filter((x) => x.wishes.length).length, rows.filter((x) => x.granted).length) }))
+      })
+    return () => {
+      live = false
+    }
+  }, [groupId, key, wellness, lamp]) // eslint-disable-line react-hooks/exhaustive-deps
+  return stats
 }

@@ -54,7 +54,7 @@ import { afterWindow, FormActions, FormWindow } from '../components/FormWindow'
 import { useGiveObjective } from '../components/GroupObjectives'
 import { canReadWellness, canToggleWellness, useWellnessEnabled } from '../components/Wellness'
 import { useLampSettings } from '../components/LampStaff'
-import { GroupTile } from '../components/GroupTile'
+import { GroupTile, useGroupTileStats } from '../components/GroupTile'
 import { WorkGroupDetail, WorkGroupsTab } from './Teams'
 import { CapsuleTabs } from '../components/CapsuleTabs'
 import { Demander, postAsk } from '../components/Demander'
@@ -1171,6 +1171,9 @@ function PlayerGroupDetail() {
     selected: () => selRef.current?.() ?? [],
   })
 
+  // Chiffres des tuiles Wellness et Vœux (11/12) : avant les retours anticipés (règle des hooks) ; mêmes conditions que les tuiles.
+  const tileGroup = data?.g && data.g.id === id && !data.g.selection && canReadWellness(role, data.g) && wellnessOn && data.g.wellness ? data.g : undefined
+  const tileStats = useGroupTileStats(tileGroup?.id, (data?.g?.poleUnitId ? pm?.shown : data?.players)?.map((p) => p.id) ?? [], !!tileGroup, !!tileGroup && lampSettings.actif)
   // Données encore celles du groupe précédent (navigation d'un groupe à l'autre) : on attend.
   if (!data || (data.g && data.g.id !== id) || (pole && !pm) || (sel && !sm)) return <div className="py-20 text-center text-sm text-muted">Chargement…</div>
   const { g, teams } = data
@@ -1461,9 +1464,9 @@ function PlayerGroupDetail() {
           {((wellnessOn && g.wellness && wellnessRead) || lampOn) && (
             <div className="mt-2 grid max-w-md grid-cols-2 gap-2">
               {wellnessOn && g.wellness && wellnessRead && (
-                <GroupTile to={`/groupes/${g.id}/wellness`} icon="wellness" title="Wellness" sub="Forme du jour" tone="wellness" testId="lien-wellness" />
+                <GroupTile to={`/groupes/${g.id}/wellness`} icon="wellness" title="Wellness" sub={tileStats.wellness ?? 'Forme du jour'} tone="wellness" testId="lien-wellness" />
               )}
-              {lampOn && <GroupTile to={`/groupes/${g.id}/lampes`} icon="wish" title="Vœux" sub="Leurs 3 vœux" tone="lamp" testId="lien-lampes" />}
+              {lampOn && <GroupTile to={`/groupes/${g.id}/lampes`} icon="wish" title="Vœux" sub={tileStats.lamp ?? 'Leurs 3 vœux'} tone="lamp" testId="lien-lampes" />}
             </div>
           )}
           <Participants
