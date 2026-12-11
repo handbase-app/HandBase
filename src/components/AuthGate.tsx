@@ -1,6 +1,6 @@
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { useEffect, useState, type ReactNode } from 'react'
-import { clearRole, isPlayerRole, myPlayerId, refreshRole, useRole } from '../roles'
+import { clearRole, hasNoRole, isPlayerRole, myPlayerId, refreshRole, useRole } from '../roles'
 import { claimDevice, keptSessionText, supabase, syncNow } from '../sync'
 import { TRIAL, TRIAL_LABEL } from '../db'
 import { useAppBrand } from '../appBrand'
@@ -13,6 +13,8 @@ import { AccountWindows, LoginAccounts } from './TestAccounts'
 import { ConfirmHost } from './Confirm'
 import { CHARTER_VERSION, CharterText, PLAYER_CHARTER_VERSION, PlayerCharterText, PrivacyText } from '../pages/Privacy'
 import { claimErrorText, formatInviteCode, INVITE_LENGTH, isInviteCode, normalizeInviteCode } from '../playerSpace'
+import { ConnexionNextar, FaconsConnexion } from './ConnexionNextar'
+import { parMotDePasse, terminerLiaison } from '../compteNextar'
 
 /**
  * Lien d'accès envoyé par un administrateur : …/#acces=<e-mail>:<mot de passe provisoire>.
@@ -102,6 +104,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return
     void loadSession().then(async ({ session: s, error }) => {
+      // Retour de « Ajouter Google / Apple » (Réglages) : la liaison se termine ici, compte déjà connecté.
+      if (s && !error) await terminerLiaison()
       // Lien d'accès : connexion directe (l'appli demandera ensuite de choisir son mot de passe).
       if (invite && s?.user.email?.toLowerCase() !== invite.email.toLowerCase()) {
         if (s) await supabase!.auth.signOut()
@@ -171,11 +175,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (!supabase) return <>{children}</>
   if (session === undefined || !owned) return null
+  // Connexion : écran du compte Nextar (Google, Apple, code par e-mail) ; le mot de passe reste en lien discret, et s'ouvre
+  // directement quand un lien d'accès (#acces=…) n'a pas marché, avec son message, comme avant.
   if (!session) return <Login initialEmail={invite?.email} initialError={inviteErr} />
-  // Mot de passe provisoire (compte créé par un administrateur) ou lien « mot de passe oublié ».
-  if (recovery || session.user.user_metadata?.must_change_password) return <NewPassword recovery={recovery} onDone={() => setRecovery(false)} />
+  // Mot de passe provisoire (compte créé par un administrateur, connecté avec lui) ou lien « mot de passe oublié ». Entré par
+  // un code ou par Google / Apple : rien à choisir (l'adresse est prouvée), le compte garde son état.
+  if (recovery || (session.user.user_metadata?.must_change_password && parMotDePasse(session.access_token)))
+    return <NewPassword recovery={recovery} onDone={() => setRecovery(false)} />
   if (!name) return <AskName />
   if (!roleReady) return null
+  // Compte Nextar sans rôle (créé par la personne elle-même, aucun club ne lui a encore donné d'accès) : on le dit.
+  if (!isPlayerRole(role) && hasNoRole()) return <NoAccess email={session.user.email ?? ''} />
   // Compte joueur (espace joueur, supabase/051) : sa charte à lui, puis son code tant que sa fiche n'est pas reliée ; ensuite
   // l'appli, qui ne lui montre que sa page (src/App.tsx → /moi).
   if (isPlayerRole(role)) {
@@ -282,7 +292,44 @@ function Shell({ children }: { children: ReactNode }) {
   )
 }
 
+/**
+ * Connexion. Par défaut l'écran du compte Nextar (src/components/ConnexionNextar.tsx, module partage/compte-nextar) ;
+ * « Se connecter avec un mot de passe » ouvre l'ancien écran (comptes qui ont un mot de passe), qui s'ouvre aussi tout seul
+ * quand un lien d'accès n'a pas marché.
+ */
 function Login({ initialEmail = '', initialError = '' }: { initialEmail?: string; initialError?: string }) {
+  const [motDePasse, setMotDePasse] = useState(!!initialError)
+  const [privacy, setPrivacy] = useState(false)
+  if (motDePasse && !privacy) return <PasswordLogin initialEmail={initialEmail} initialError={initialError} onBack={() => setMotDePasse(false)} />
+  if (privacy)
+    return (
+      <Shell>
+        <div className="card flex flex-col gap-3 p-5">
+          <div className="text-sm font-extrabold">Confidentialité</div>
+          <PrivacyText />
+          <button type="button" className="btn-ghost text-xs" onClick={() => setPrivacy(false)}>
+            Retour à la connexion
+          </button>
+        </div>
+      </Shell>
+    )
+  return (
+    <Shell>
+      <ConnexionNextar onMotDePasse={() => setMotDePasse(true)} />
+      <p className="text-center text-[11px] text-muted">Une fois connecté, l'app fonctionne aussi hors ligne.</p>
+      {/* Compte de test dont la session ne vaut plus (« Changer de compte ») : retour sur l'administrateur gardé. */}
+      <LoginAccounts />
+      <AccountWindows />
+      <ConfirmHost />
+      <button type="button" className="text-[11px] font-bold text-muted underline" onClick={() => setPrivacy(true)}>
+        Confidentialité
+      </button>
+    </Shell>
+  )
+}
+
+/** Connexion par e-mail + mot de passe (comptes créés avec un mot de passe ; lien d'accès d'un administrateur). */
+function PasswordLogin({ initialEmail = '', initialError = '', onBack }: { initialEmail?: string; initialError?: string; onBack: () => void }) {
   const [email, setEmail] = useState(initialEmail)
   const [password, setPassword] = useState('')
   const [err, setErr] = useState(initialError)
@@ -358,7 +405,7 @@ function Login({ initialEmail = '', initialError = '' }: { initialEmail?: string
           if (error) setErr(loginError(error.message))
         }}
       >
-        <div className="text-sm font-extrabold">Connexion staff</div>
+        <div className="text-sm font-extrabold">Connexion avec un mot de passe</div>
         <div>
           <span className="label">E-mail</span>
           <input className="field" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -382,6 +429,9 @@ function Login({ initialEmail = '', initialError = '' }: { initialEmail?: string
           Mot de passe oublié ?
         </button>
         <p className="text-[11px] text-muted">Pas de compte ? Demande à un administrateur. Une fois connecté, l'app fonctionne aussi hors ligne.</p>
+        <button type="button" className="self-start text-[11px] font-bold text-muted underline" onClick={onBack}>
+          ← Autres façons de se connecter
+        </button>
       </form>
       {/* Compte de test dont la session ne vaut plus (« Changer de compte ») : retour sur l'administrateur gardé. */}
       <LoginAccounts />
@@ -390,6 +440,41 @@ function Login({ initialEmail = '', initialError = '' }: { initialEmail?: string
       <button type="button" className="text-[11px] font-bold text-muted underline" onClick={() => setPrivacy(true)}>
         Confidentialité
       </button>
+    </Shell>
+  )
+}
+
+/**
+ * Compte Nextar sans accès : créé par la personne (Google, Apple, code), aucun club ne lui a encore donné de rôle. Rien des
+ * données n'est visible (supabase/029) ; on lui dit quoi faire, et elle peut déjà relier ses façons de se connecter.
+ */
+function NoAccess({ email }: { email: string }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <Shell>
+      <div className="card flex flex-col gap-3 p-5" data-testid="compte-sans-acces">
+        <div className="text-sm font-extrabold">Ton compte Nextar est prêt</div>
+        <p className="text-xs">
+          Aucun club ne t’a encore donné d’accès. Donne ton adresse{email ? <> (<b>{email}</b>)</> : null} à un administrateur de ton club : dès qu’il
+          t’aura ajouté, l’appli s’ouvrira ici.
+        </p>
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            await refreshRole()
+            setBusy(false)
+          }}
+        >
+          {busy ? 'Vérification…' : 'Vérifier de nouveau'}
+        </button>
+        <button type="button" className="text-[11px] font-bold text-muted underline" onClick={() => void supabase!.auth.signOut()}>
+          Se déconnecter
+        </button>
+      </div>
+      <FaconsConnexion />
     </Shell>
   )
 }

@@ -235,6 +235,10 @@ body {
 @utility btn-save { @apply btn min-h-11 rounded-full bg-fg text-panel hover:brightness-110; }
 @utility btn-save-ghost { @apply btn min-h-11 rounded-full border-[1.5px] border-line bg-transparent px-4 text-fg hover:border-muted; }
 
+/* Compte Nextar (partage/compte-nextar, src/components/ConnexionNextar.tsx) : couleurs d'état comme le reste de l'appli. */
+.cn-appli { --cn-erreur: #fca5a5; --cn-ok: #6ee7b7; }
+:root[data-light] .cn-appli { --cn-erreur: #b91c1c; --cn-ok: #047857; }
+
 /* Thèmes clairs : les couleurs d'état pensées pour un fond sombre (texte orange, vert, rouge clair…)
    passent en version foncée pour rester lisibles (src/theme.ts pose data-light sur <html>). */
 :root[data-light] {

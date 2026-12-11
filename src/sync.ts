@@ -259,8 +259,16 @@ const authFetch = guardRefresh({
   onWait: (until) => setBusy(until),
   onDone: () => setBusy(0),
 })
+// detectSessionInUrl : les retours du compte Nextar (Google, Apple, ?nextar_retour=… ; partage/compte-nextar) sont traités par
+// AuthGate, pas par supabase-js (qui effacerait la session en cours sur une erreur de liaison). Le lien « mot de passe
+// oublié » (#access_token=…&type=recovery) reste lu par supabase-js, comme avant.
 export const supabase: SupabaseClient | null =
-  url && key ? createClient(url, key, { global: { fetch: authFetch }, auth: { storage: authStorage, storageKey: authStorageKey } }) : null
+  url && key
+    ? createClient(url, key, {
+        global: { fetch: authFetch },
+        auth: { storage: authStorage, storageKey: authStorageKey, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') },
+      })
+    : null
 
 /** Session gardée sur l'appareil (même si son jeton d'accès a expiré) ; null : aucune. */
 export async function keptSessionText(): Promise<string | null> {
