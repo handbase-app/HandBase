@@ -10,7 +10,7 @@ import { askArrival, joinMessage, joinPoleMany, PoleChip, usePoleLeader, usePole
 import { getMe, GroupMark } from './ui'
 import { addMessage, addToSelection, canManageSelection, SelectionChip, useSelectionCounts, useUnitName } from './SelectionGroup'
 import { isSelectedAt } from '../selections'
-import { groupLevel } from '../levels'
+import { groupLevel, LEVEL_TONES, levelCss } from '../levels'
 import { LevelStripe } from './LevelRing'
 
 /** Ajoute des joueurs au groupe (sans doublon, ordre conservé). Renvoie le nombre de nouveaux. */
@@ -223,14 +223,27 @@ export function PlayerGroups({ playerId }: { playerId: string }) {
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] font-bold tracking-wider text-muted uppercase">Groupes</span>
-        {groups.map((g) => (
-          <Link key={g.id} to={`/groupes/${g.id}`} className="rounded-full border border-accent/50 bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold hover:border-accent">
+        {groups.map((g) => {
+          // Pastille au contour de la couleur du niveau (France bleu, Pôle vert, Ligue rouge, Comité orange ; 11/12, oui de
+          // Geoffroy), fond très léger de la même couleur ; sans niveau : gris neutre (le bleu dirait « France »).
+          const lv = groupLevel(g)
+          return (
+          <Link
+            key={g.id}
+            to={`/groupes/${g.id}`}
+            data-niveau={lv}
+            title={lv ? `Niveau ${LEVEL_TONES[lv].label}` : undefined}
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${lv ? 'border-[1.5px] hover:brightness-110' : 'border-line bg-panel-2 hover:border-accent'}`}
+            style={lv ? { borderColor: levelCss(lv), background: `color-mix(in srgb, ${levelCss(lv)} 12%, var(--color-panel))` } : undefined}
+          >
+            {lv && <span className="sr-only">Niveau {LEVEL_TONES[lv].label} : </span>}
             <GroupMark g={g} />
             {g.name}
             {g.poleUnitId && <PoleChip className="ml-1" />}
             {g.selection && <SelectionChip className="ml-1" />}
           </Link>
-        ))}
+          )
+        })}
         {!groups.length && <span className="text-[11px] text-muted">aucun</span>}
         {can.manageGroups(role) && !adding && (
           <button className="rounded-full border border-dashed border-line px-2.5 py-0.5 text-[11px] text-muted hover:text-fg" onClick={() => (setAdding(true), setMsg({ text: '' }))}>

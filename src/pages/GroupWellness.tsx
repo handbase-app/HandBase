@@ -8,11 +8,10 @@ import { FilterField, pillClass } from '../components/FilterWindow'
 import { RosterQueryBar, type OwnFilters } from '../components/PlayersQuery'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
 import { canReadWellness, canToggleWellness, ChargeLine, PainLines, PAIN_TEXT_CLS, shortDay, useWellnessEnabled } from '../components/Wellness'
-import { GroupTile } from '../components/GroupTile'
 import { Empty, Icon, playerName } from '../components/ui'
 import { PlayerAvatar } from '../components/LevelRing'
 import type { AxisAnchor } from '../components/ZoneRadar'
-import { useGroupZone, useLampSettings } from '../components/LampStaff'
+import { useGroupZone } from '../components/LampStaff'
 import { isRequestedDay } from '../lamp'
 import { alive, db, positionLabel, save, today, type Player, type PlayerGroup } from '../db'
 import { pluralG, setGender, w } from '../gender'
@@ -130,7 +129,6 @@ export default function GroupWellnessPage() {
   const { id } = useParams()
   const role = useRole()
   const enabled = useWellnessEnabled()
-  const lamp = useLampSettings()
   const data = useLiveQuery(async () => {
     const g = await db.groups.get(id!)
     const got = (await db.players.bulkGet(g?.playerIds ?? [])).filter((p): p is Player => !!p)
@@ -359,7 +357,7 @@ export default function GroupWellnessPage() {
             </h1>
             <div className="truncate text-xs text-doux">{g.name}</div>
           </div>
-          {board && lamp.actif && <GroupTile to={`/groupes/${g.id}/lampes`} icon="wish" title="Vœux" tone="lamp" testId="lien-lampes" compact />}
+          {/* Plus de raccourci « Vœux » ici (11/12, Geoffroy) : on y va par la tuile de la page du groupe. */}
         </div>
         {board && <DayNav day={day} last={last} today={t} onPick={pickDay} onOpenPicker={setPickAt} />}
         {showTable && gday && (gday.answered > 0 ? <DaySummary gday={gday} concerned={concerned} pains={pains} waiting={day === t} /> : <DayWaiting concerned={concerned} waiting={day === t} before={before} today={t} />)}
