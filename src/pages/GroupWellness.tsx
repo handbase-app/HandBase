@@ -22,6 +22,9 @@ import {
   daysBetween,
   fmt1,
   formeTrend,
+  groupSeries,
+  seriesOf,
+  showCurve,
   gapText,
   gaugeGap,
   groupPeriod,
@@ -30,7 +33,6 @@ import {
   PERIOD_KEYS,
   PERIOD_LABEL,
   periodBounds,
-  PERIOD_GAP,
   prevStaffDay,
   type Gauge,
   type GroupPeriod,
@@ -301,9 +303,11 @@ export default function GroupWellnessPage() {
       }
       return out
     }
+    // Mini-courbes : la moyenne du groupe jour par jour sur la fenêtre du repère « 30 j » (jours de semaine avec réponses).
+    const series = groupSeries(lists, b.mois.from, b.mois.to)
     return {
-      forme: { value: gday.forme, refs: refs((x) => x.forme) } as Gauge,
-      notes: WELLNESS_ITEMS.map((it) => ({ it, g: { value: gday.avg[it.key], refs: refs((x) => x.avg[it.key]) } as Gauge })),
+      forme: { value: gday.forme, refs: refs((x) => x.forme), points: seriesOf(series, 'forme') },
+      notes: WELLNESS_ITEMS.map((it) => ({ it, g: { value: gday.avg[it.key], refs: refs((x) => x.avg[it.key]), points: seriesOf(series, it.key) } })),
       lastYearKnown: !!per.an?.answers,
     }
   })()
@@ -770,56 +774,92 @@ function DayWaiting({ concerned, waiting, before, today: t }: { concerned: numbe
   )
 }
 
-// ---------- Le groupe dans le temps (direction A de la maquette 10) : une barre par critère, trois repères discrets ----------
+// ---------- Le groupe dans le temps (maquette 10, direction C avec les chiffres de la A, choix de Geoffroy du 11/12) ----------
 
-/** Position (en %) d'une valeur 0 → 10 sur la barre. */
+/** Position (en %) d'une valeur 0 → 10 sur la barre simple (moins de CURVE_MIN_DAYS jours avec réponses). */
 const gaugePct = (v: number) => Math.max(0, Math.min(100, v * 10))
-/** Libellé des repères sous la barre (« an dernier » en clair plutôt que « 1 an »). */
+/** Libellé des chiffres sous la courbe (« an dernier » en clair plutôt que « 1 an »). */
 const MARK_LABEL: Record<PeriodKey, string> = { semaine: PERIOD_LABEL.semaine.short, mois: PERIOD_LABEL.mois.short, an: 'an dernier' }
-
-/** Signe d'un repère : rond creux (7 j), petit losange plein (30 j), trait fin semi-transparent (l'an dernier). */
-function Mark({ k, at, small = false }: { k: PeriodKey; at?: number; small?: boolean }) {
-  const pos = 'absolute top-1/2 -translate-x-1/2 -translate-y-1/2'
-  const style = at !== undefined ? { left: `${at}%` } : { left: '50%' }
-  if (k === 'semaine') return <span className={`${pos} h-[9px] w-[9px] rounded-full border-2 border-encre bg-surface`} style={style} />
-  if (k === 'mois') return <span className={`${pos} h-[7px] w-[7px] rotate-45 rounded-[2px] bg-encre`} style={style} />
-  return <span className={`${pos} w-0.5 rounded-sm bg-encre opacity-55 ${small ? 'h-[11px]' : 'h-4'}`} style={style} />
+/** Jauge d'un critère et sa courbe : moyenne du groupe jour par jour (jours de semaine avec réponses, src/wellness.ts : groupSeries). */
+type CurveGauge = Gauge & { points: { day: string; v: number }[] }
+/** Hauteur de la courbe (px) ; la largeur suit sa colonne (118 px au téléphone, 150 px au grand écran). */
+const CURVE_H = 34
+/** Petits traits de la légende : plein (courbe, couleur marque) ou pointillé (an dernier), comme sur la courbe. */
+function Dash({ dotted = false }: { dotted?: boolean }) {
+  return (
+    <svg width="14" height="4" viewBox="0 0 14 4" className="shrink-0" aria-hidden>
+      <line x1="0" x2="14" y1="2" y2="2" stroke={dotted ? 'var(--color-muted)' : 'var(--marque)'} strokeWidth="2" strokeDasharray={dotted ? '3 2.5' : undefined} />
+    </svg>
+  )
 }
 
-/** Une ligne : picto, nom, valeur du jour ; barre 0 → 10 remplie jusqu'au jour avec ses repères ; leurs valeurs en 3 colonnes ; un mot si l'écart est net. */
-function GaugeRow({ picto, label, g, anLoading }: { picto: PictoId; label: string; g: Gauge; anLoading: boolean }) {
+/**
+ * Mini-courbe sur 30 jours : trait couleur marque, ligne pointillée à la moyenne de l'an dernier, point au dernier jour dans
+ * la couleur de sa jauge, cerclé de la couleur de la carte. Abscisse : un pas par jour avec réponses (week-ends et jours
+ * sans réponse sautés). Ordonnée : 3 → 10 (plus bas si une moyenne descend sous 3), comme la maquette.
+ */
+function Curve({ points, an, label, when }: { points: { day: string; v: number }[]; an: number | null; label: string; when: string }) {
+  const vs = points.map((x) => x.v)
+  const lo = Math.min(3, Math.floor(Math.min(...vs, an ?? 10)))
+  const y = (v: number) => 3 + (1 - (v - lo) / (10 - lo)) * (CURVE_H - 6)
+  const x = (i: number) => (points.length > 1 ? (i / (points.length - 1)) * 100 : 100)
+  const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(2)} ${y(p.v).toFixed(2)}`).join('')
+  const lastV = vs[vs.length - 1]
+  return (
+    <span className="relative block h-[34px] w-full overflow-visible">
+      <svg
+        viewBox={`0 0 100 ${CURVE_H}`}
+        preserveAspectRatio="none"
+        className="block h-full w-full overflow-visible"
+        role="img"
+        aria-label={`${label}, 30 derniers jours, de ${fmt1(Math.min(...vs))} à ${fmt1(Math.max(...vs))}, ${when} ${fmt1(lastV)}`}
+      >
+        {an !== null && <line x1="0" x2="100" y1={y(an)} y2={y(an)} stroke="var(--color-muted)" strokeWidth="1.2" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
+        <path d={d} fill="none" stroke="var(--marque)" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {/* Le point en HTML (l'échelle du SVG est étirée en largeur : un cercle y deviendrait ovale). */}
+      <span
+        className="absolute h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-surface"
+        style={{ left: '100%', top: `${y(lastV)}px`, background: jauge(lastV), boxSizing: 'content-box' }}
+        aria-hidden
+      />
+    </span>
+  )
+}
+
+/** Une ligne : picto, nom, courbe (ou barre simple s'il y a trop peu de jours), valeur du jour ; chiffres 7 j / 30 j / an dernier ; un mot si l'écart est net. */
+function GaugeRow({ picto, label, g, anLoading, when }: { picto: PictoId; label: string; g: CurveGauge; anLoading: boolean; when: string }) {
   const gap = gaugeGap(g)
-  // Ordre de dessin : trait de l'an dernier dessous, puis losange, rond creux au-dessus (toujours lisible).
-  const drawn = (['an', 'mois', 'semaine'] as const).filter((k) => g.refs[k] !== null)
   const gapNum = gap ? fmt1(Math.abs(gap.diff)) : ''
   return (
-    <div className="flex min-w-0 flex-col py-2.5" data-testid="jauge">
-      <div className="flex items-center gap-2">
-        <WellnessPicto icon={picto} size={18} className="text-marque" />
-        <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold">{label}</span>
-        <span className={`${NUM} text-xl leading-none`} style={g.value !== null ? { color: jaugeTexte(g.value) } : undefined} data-testid="jauge-valeur">
+    <div className="flex min-w-0 flex-col py-2" data-testid="jauge">
+      <div className="grid h-[34px] grid-cols-[minmax(0,1fr)_118px_44px] items-center gap-2 wide:grid-cols-[minmax(0,1fr)_150px_48px]">
+        <span className="flex min-w-0 items-center gap-2">
+          <WellnessPicto icon={picto} size={18} className="text-marque" />
+          <span className="min-w-0 truncate text-[13.5px] font-bold">{label}</span>
+        </span>
+        {showCurve(g.points) ? (
+          <Curve points={g.points} an={g.refs.an} label={label} when={when} />
+        ) : (
+          <span className="relative block h-2.5 rounded-full bg-puce" role="img" aria-label={`${label} : ${g.value !== null ? fmt1(g.value) : 'pas de réponse'} sur 10 (trop peu de jours pour une courbe)`} data-testid="jauge-barre">
+            {g.value !== null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${gaugePct(g.value)}%`, background: jauge(g.value) }} />}
+          </span>
+        )}
+        <span className={`${NUM} text-right text-xl leading-none`} style={g.value !== null ? { color: jaugeTexte(g.value) } : undefined} data-testid="jauge-valeur">
           {g.value !== null ? fmt1(g.value) : '—'}
         </span>
       </div>
-      <div className="relative mt-[7px] h-2.5 rounded-full bg-puce" aria-hidden>
-        {g.value !== null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${gaugePct(g.value)}%`, background: jauge(g.value) }} />}
-        {drawn.map((k) => (
-          <Mark key={k} k={k} at={gaugePct(g.refs[k]!)} />
-        ))}
-      </div>
-      <div className="mt-1.5 grid grid-cols-3 gap-1 text-[11.5px] text-doux">
+      <div className="mt-1 grid grid-cols-3 gap-1 text-[11.5px] text-doux">
         {PERIOD_KEYS.map((k) => (
-          <span key={k} className="flex min-w-0 items-center gap-1.5 whitespace-nowrap" title={PERIOD_LABEL[k].long}>
-            <span className="relative inline-block h-[11px] w-[9px] shrink-0">
-              <Mark k={k} small />
-            </span>
+          <span key={k} className="flex min-w-0 items-center gap-1 whitespace-nowrap" title={PERIOD_LABEL[k].long}>
+            {k === 'an' && <Dash dotted />}
             {MARK_LABEL[k]}{' '}
             <b className="text-encre [font-variant-numeric:tabular-nums]">{g.refs[k] !== null ? fmt1(g.refs[k]!) : k === 'an' && anLoading ? '…' : '—'}</b>
           </span>
         ))}
       </div>
       {gap && (
-        <span className="mt-1 text-[11.5px] text-doux" data-testid="jauge-ecart">
+        <span className="mt-0.5 text-[11.5px] text-doux" data-testid="jauge-ecart">
           {gap.diff < 0 ? '↓' : '↑'} <b className="text-encre">{gapNum}</b>
           {gapText(gap, g.refs[gap.ref]!).slice(gapNum.length)}
         </span>
@@ -828,7 +868,7 @@ function GaugeRow({ picto, label, g, anLoading }: { picto: PictoId; label: strin
   )
 }
 
-/** « Le groupe dans le temps » : forme et quatre notes, le jour face aux 7 et 30 derniers jours et à l'an dernier. */
+/** « Le groupe dans le temps » : forme et quatre notes, courbe des 30 derniers jours, chiffres 7 j / 30 j / an dernier. */
 function GroupGauges({
   day,
   today: t,
@@ -839,11 +879,12 @@ function GroupGauges({
 }: {
   day: string
   today: string
-  forme: Gauge
-  notes: { it: (typeof WELLNESS_ITEMS)[number]; g: Gauge }[]
+  forme: CurveGauge
+  notes: { it: (typeof WELLNESS_ITEMS)[number]; g: CurveGauge }[]
   lastYearKnown: boolean
   lastYearLoading: boolean
 }) {
+  const when = day === t ? 'aujourd’hui' : `le ${shortDay(day)}`
   return (
     <section className="card flex flex-col p-3.5" data-testid="wellness-jauges">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -851,14 +892,19 @@ function GroupGauges({
         <span className="text-[11.5px] text-doux">moyennes du groupe · {day === t ? 'aujourd’hui' : longDay(day, t)}</span>
       </div>
       <div className="flex flex-col divide-y divide-trait">
-        <GaugeRow picto={CRIT_PICTO.forme} label="Forme" g={forme} anLoading={lastYearLoading} />
+        <GaugeRow picto={CRIT_PICTO.forme} label="Forme" g={forme} anLoading={lastYearLoading} when={when} />
         {notes.map(({ it, g }) => (
-          <GaugeRow key={it.key} picto={CRIT_PICTO[it.key]} label={it.short} g={g} anLoading={lastYearLoading} />
+          <GaugeRow key={it.key} picto={CRIT_PICTO[it.key]} label={it.short} g={g} anLoading={lastYearLoading} when={when} />
         ))}
       </div>
-      <p className="mt-1 text-[11px] text-doux">
-        Barre : la moyenne du groupe ce jour-là. 7 j, 30 j : les derniers jours ; an dernier : les mêmes semaines
-        {lastYearLoading ? ' (lecture…)' : lastYearKnown ? '' : ' (pas de réponses connues)'}. Une phrase apparaît dès {fmt1(PERIOD_GAP)} point d’écart.
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-doux" data-testid="jauges-legende">
+        <span className="inline-flex items-center gap-1">
+          <Dash /> 30 derniers jours
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <Dash dotted /> an dernier
+          {lastYearLoading ? ' (lecture…)' : lastYearKnown ? ' (mêmes semaines)' : ' (pas de réponses connues)'}
+        </span>
       </p>
     </section>
   )

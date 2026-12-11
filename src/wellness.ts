@@ -782,6 +782,32 @@ export function groupPeriod(byPlayer: Iterable<readonly WellnessEntry[]>, from: 
   return { from, to, answers, players, avg, forme: fn ? round2(fs / fn) : null }
 }
 
+/**
+ * Mini-courbes de « Le groupe dans le temps » (maquette 10, direction C, choix de Geoffroy du 11/12) : la moyenne du groupe
+ * jour par jour sur [from, to], même calcul que les repères (groupPeriod sur un seul jour). Jours de semaine seulement
+ * (les jeunes répondent du lundi au vendredi) ; un jour sans réponse est sauté : la courbe relie les jours qui en ont, sans
+ * trou ni chute à zéro. Pur (test : tools/test-wellness-courbes.ts).
+ */
+export function groupSeries(byPlayer: readonly (readonly WellnessEntry[])[], from: string, to: string): { day: string; p: GroupPeriod }[] {
+  const out: { day: string; p: GroupPeriod }[] = []
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    if (!isWeekday(d)) continue
+    const p = groupPeriod(byPlayer, d, d)
+    if (p.answers) out.push({ day: d, p })
+  }
+  return out
+}
+/** Valeurs d'un critère dans une série (forme, ou une note), jours sans cette valeur sautés. */
+export function seriesOf(series: readonly { day: string; p: GroupPeriod }[], key: WellnessKey | 'forme'): { day: string; v: number }[] {
+  return series.flatMap(({ day, p }) => {
+    const v = key === 'forme' ? p.forme : p.avg[key]
+    return v === null ? [] : [{ day, v }]
+  })
+}
+/** Moins de jours avec des réponses dans la fenêtre : pas de courbe (elle ne dirait rien), une barre simple à la place. */
+export const CURVE_MIN_DAYS = 7
+export const showCurve = (points: readonly unknown[]) => points.length >= CURVE_MIN_DAYS
+
 /** Une jauge : la valeur du jour et ses repères (null : pas de réponse sur la période, ou repère pas lisible). */
 export interface Gauge {
   value: number | null
