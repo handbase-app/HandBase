@@ -493,6 +493,10 @@ export default function App() {
   useEffect(() => {
     void setIconBadge(toReview + alerts + toValidate)
   }, [toReview, alerts, toValidate])
+  // Mode essai : une démo chargée avant les niveaux (11/12) reçoit ses niveaux France, Pôle, Ligue, Comité sans tout recharger.
+  useEffect(() => {
+    if (TRIAL) void import('./demo').then((m) => m.upgradeDemoLevels()).catch(() => undefined)
+  }, [])
   // Noms des départements (liste modifiable) : toute l'appli se redessine quand ils changent.
   useDepartments()
   // Sport et postes de l'installation (table hb_config, handball par défaut) : redessin quand ils changent.

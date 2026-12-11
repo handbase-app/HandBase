@@ -594,6 +594,24 @@ function buildScouting(players: Player[], now: number) {
   return { events, seen, evaluations, rewatch, groups: [group] }
 }
 
+/**
+ * Démo chargée avant les niveaux (11/12) : ajoute les niveaux (src/demoLevels.ts) sans tout recharger, une fois, au
+ * démarrage du mode essai. Rien si la démo n'est pas là ou a déjà ses groupes Ligue et Comité.
+ */
+export async function upgradeDemoLevels() {
+  const wellness = await db.groups.get(PREFIX + 'g-wellness')
+  if (!wellness || wellness.deleted || (await db.groups.get(PREFIX + 'g-ligue'))) return
+  const now = Date.now()
+  const levels = buildDemoLevels(wellness.playerIds, PREFIX, now)
+  const players = (await db.players.bulkGet(Object.keys(levels.fiches))).filter((p): p is Player => !!p && !p.poles?.length && !p.selections?.length)
+  const france = await db.groups.get(levels.france.id)
+  await db.transaction('rw', [db.players, db.groups], async () => {
+    await db.players.bulkPut(players.map((p) => ({ ...p, ...levels.fiches[p.id], updatedAt: now })))
+    await db.groups.bulkPut(levels.groups)
+    if (!france || france.deleted) await db.groups.put(levels.france)
+  })
+}
+
 export async function clearDemo() {
   const isDemo = (x: { id: string }) => x.id.startsWith(PREFIX)
   clearDemoSelfEvals()
