@@ -14,7 +14,11 @@
  *    Bouton « Entrer quand même » après BUTTON_MS, entrée automatique à la fin (ou si la synchro devient impossible : hors
  *    ligne, l'appli s'ouvre sur ce qu'a l'appareil, comme avant). POURQUOI : à 10 000 ouvertures simultanées (série 6 du
  *    29/10), un premier chargement complet pouvait attendre plusieurs minutes ; l'appli est utile dès les joueurs reçus ;
- *  - toucher / clic / Entrée / Échap : on passe (sauf pendant le premier chargement, où c'est le bouton).
+ *  - toucher / clic / Entrée / Échap : on passe (sauf pendant le premier chargement, où c'est le bouton) ;
+ *  - base locale en cours de recopie depuis son ancien nom (src/recopieBase.ts, une fois après la mise à jour qui renomme
+ *    HandBase en Nextar) : on reste, avec « Mise à jour de tes données… », ni toucher ni bouton (derrière, l'appli attend la
+ *    fin de la recopie et paraîtrait vide), jusqu'à COPY_MAX_MS au plus. POURQUOI : 45 s pour 40 000 joueurs et 153 000
+ *    mesures sur un Pixel 9 (11/12) : un accueil vide pendant ce temps fait croire que tout est perdu.
  */
 import { BUSY_LABEL, progressLabel, type SyncProgress } from './syncProgress'
 
@@ -23,6 +27,8 @@ export const STALL_MS = 2500
 export const MAX_MS = 8000
 export const LOGIN_MIN_MS = 2000
 export const BUTTON_MS = 10_000
+export const COPY_MAX_MS = 5 * 60_000
+export const COPY_LABEL = 'Mise à jour de tes données…'
 
 /**
  * Où en est la synchro : none = impossible (pas de serveur, hors ligne, erreur) ; login = pas connecté ;
@@ -44,6 +50,8 @@ export interface SplashInput {
   forced?: boolean
   /** Première page de joueurs reçue (premier chargement : on peut entrer, le reste arrive derrière). */
   playersReady?: boolean
+  /** Base locale en cours de recopie depuis son ancien nom (src/recopieBase.ts). */
+  copying?: boolean
 }
 
 export interface SplashDecision {
@@ -59,6 +67,8 @@ export interface SplashDecision {
 export function splashDecision(i: SplashInput): SplashDecision {
   const pulse = i.sync === 'pending'
   const out = (enter: boolean, extra: Partial<SplashDecision> = {}): SplashDecision => ({ enter, button: false, pulse: enter && pulse, skippable: true, ...extra })
+  // Recopie de la base locale : on reste (ni toucher ni bouton), plafond COPY_MAX_MS.
+  if (i.copying) return out(i.elapsed >= COPY_MAX_MS, { skippable: false })
   if (i.sync === 'login') return out(!!i.skipped || !!i.forced || i.elapsed >= LOGIN_MIN_MS)
   // Premier chargement : seule la fin de la synchro (ou son impossibilité) ou le bouton font entrer.
   if (i.firstLoad && i.sync === 'pending') {
@@ -75,7 +85,8 @@ export function splashDecision(i: SplashInput): SplashDecision {
 }
 
 /** Largeur de la barre (0 à 1), null : avancement inconnu (barre « en attente »). */
-export function splashBar(sync: SplashSync, p: SyncProgress | null): number | null {
+export function splashBar(sync: SplashSync, p: SyncProgress | null, copying = false): number | null {
+  if (copying) return null
   // À jour, ou rien à attendre (données de l'appareil prêtes) : barre pleine.
   if (sync === 'done' || sync === 'none') return 1
   // Avancement par tables et par pages (src/syncProgress.ts) : rien encore reçu, barre « en attente ».
@@ -87,7 +98,8 @@ export function splashBar(sync: SplashSync, p: SyncProgress | null): number | nu
  * Texte sous la barre (lu poliment par les lecteurs d'écran). busy : serveur très demandé, une requête attend son tour : le
  * message d'attente (src/syncProgress.ts, BUSY_LABEL) plutôt qu'un compte qui n'avance plus.
  */
-export function splashText(sync: SplashSync, p: SyncProgress | null, server: boolean, online: boolean, busy = false): string {
+export function splashText(sync: SplashSync, p: SyncProgress | null, server: boolean, online: boolean, busy = false, copying = false): string {
+  if (copying) return COPY_LABEL
   if (sync === 'login') return ''
   if (sync === 'done') return 'À jour'
   if (sync === 'none') return !server ? 'Données de l’appareil' : online ? 'Synchro impossible : données de l’appareil' : 'Hors ligne : données de l’appareil'

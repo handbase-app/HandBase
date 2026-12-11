@@ -6,13 +6,28 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { BUTTON_MS, LOGIN_MIN_MS, MAX_MS, MIN_MS, splashBar, splashDecision, splashText, STALL_MS, type SplashInput } from '../src/splash'
+import { BUTTON_MS, COPY_LABEL, COPY_MAX_MS, LOGIN_MIN_MS, MAX_MS, MIN_MS, splashBar, splashDecision, splashText, STALL_MS, type SplashInput } from '../src/splash'
 import { BUSY_LABEL } from '../src/syncProgress'
 import { THEMES } from '../src/theme'
 import { contrast, paletteOf, STYLES } from '../src/uiStyle'
 
 const at = (elapsed: number, o: Partial<SplashInput> = {}) => splashDecision({ elapsed, lastActivity: elapsed, sync: 'pending', firstLoad: false, ...o })
 const enters = (elapsed: number, o: Partial<SplashInput> = {}) => at(elapsed, o).enter
+
+// Recopie de la base locale depuis son ancien nom (src/recopieBase.ts) : on reste, ni toucher ni bouton, quelle que soit la
+// synchro ; plafond COPY_MAX_MS ; texte et barre « en attente » dédiés.
+assert.equal(COPY_MAX_MS, 300_000)
+for (const sync of ['none', 'done', 'pending', 'login'] as const)
+  for (const t of [MIN_MS, MAX_MS, 45_000, COPY_MAX_MS - 1]) {
+    assert.deepEqual(at(t, { sync, copying: true, skipped: true, forced: true, lastActivity: 0 }), { enter: false, button: false, pulse: false, skippable: false }, `recopie ${sync} à ${t}`)
+  }
+assert.equal(enters(COPY_MAX_MS, { copying: true, sync: 'done' }), true, 'plafond de la recopie')
+assert.equal(enters(46_000, { copying: false, sync: 'done', lastActivity: 0 }), true, 'recopie finie à 46 s : on entre tout de suite')
+assert.equal(splashText('done', null, true, true, false, true), COPY_LABEL)
+assert.equal(splashText('pending', null, true, true, true, true), COPY_LABEL)
+assert.equal(COPY_LABEL, 'Mise à jour de tes données…')
+assert.equal(splashBar('done', null, true), null)
+assert.equal(splashBar('done', null), 1)
 
 assert.equal(MIN_MS, 2800)
 assert.equal(STALL_MS, 2500)
