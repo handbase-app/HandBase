@@ -271,7 +271,7 @@ function PlayerRound({ side, goTab }: { side: boolean; goTab: (t: MeTab, push?: 
   const items: MenuItem[] = [
     { label: 'J’ai besoin d’en parler', icon: 'heartAlert', onSelect: () => setTalk(true) },
     { label: 'Mon cahier', icon: 'book', separated: true, onSelect: () => goTab('cahier', true) },
-    { label: 'Mes vœux', icon: 'lamp', onSelect: () => goTab('lampe', true) },
+    { label: 'Mes vœux', icon: 'wish', onSelect: () => goTab('lampe', true) },
   ]
   return (
     <div className={`flex flex-col items-center ${side ? 'gap-1' : 'gap-0.5'}`}>

@@ -145,7 +145,7 @@ const TABS: readonly PictoTab<MeTab>[] = [
   { id: 'tests', label: 'Mes tests', icon: 'stopwatch' },
   { id: 'matchs', label: 'Mes matchs', icon: 'ball' },
   { id: 'cahier', label: 'Mon cahier', icon: 'book' },
-  { id: 'lampe', label: 'Mes vœux', icon: 'lamp' },
+  { id: 'lampe', label: 'Mes vœux', icon: 'wish' },
   { id: 'moi', label: 'Moi', icon: 'user' },
 ]
 
@@ -377,7 +377,7 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
         {/* Mes vœux et Mon cahier (charte : carte « Mes vœux », ex-« Ma lampe », sous la forme du matin) ; nouvelle entrée d'historique : « Retour »
             ramène ici. */}
         <div className="grid gap-2 sm:grid-cols-2">
-          <TabCard icon="lamp" tone="bg-ambre-doux text-ambre" title="Mes vœux" sub="Forme, séance, cahier : chaque jour te rapproche de tes vœux" onClick={() => openTab('lampe')} />
+          <TabCard icon="wish" tone="bg-or-doux text-or" title="Mes vœux" sub="Forme, séance, cahier : chaque jour te rapproche de tes vœux" onClick={() => openTab('lampe')} />
           <TabCard icon="book" tone="bg-marque-douce text-marque-forte" title="Mon cahier" sub="Tes notes du hand, à toi" onClick={() => openTab('cahier')} />
         </div>
       </div>

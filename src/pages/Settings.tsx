@@ -174,7 +174,7 @@ export default function Settings() {
           </Fold>
           {/* Mes vœux (ex-Lampe d'Aladin ; src/lamp.ts, supabase/074) : ouverture, début, zone, critères des encadrants, catalogue des vœux ;
               configuration partagée (hb_config, clé « lampe »), administrateurs. */}
-          <Fold id="lampe" icon="lamp" title="Mes vœux" summary="Jauge de la saison de l’espace joueur : critères des encadrants, catalogue des vœux">
+          <Fold id="lampe" icon="wish" title="Mes vœux" summary="Jauge de la saison de l’espace joueur : critères des encadrants, catalogue des vœux">
             <LampSettingsEditor editable={can.editStructure(role)} />
           </Fold>
           <Fold id="imports" icon="download" title="Imports et sauvegarde" summary={gestHand ? 'Gest’Hand, sauvegarde, démo' : 'Sauvegarde, démo'}>

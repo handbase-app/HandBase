@@ -85,6 +85,10 @@
   --color-violet: var(--violet);
   --color-violet-doux: var(--violet-doux);
   --color-rouge: var(--rouge);
+  --color-coeur: var(--coeur);
+  --color-coeur-doux: var(--coeur-doux);
+  --color-or: var(--or);
+  --color-or-doux: var(--or-doux);
 }
 
 /* Charte de la suite Nextar (06/12/2026) : sombre par défaut (comme l'appli), clair avec data-light (posé par src/theme.ts :
@@ -102,6 +106,12 @@
   --vert-doux: #113322;
   --ambre: #f5b84a;
   --ambre-doux: #33270f;
+  /* Tuiles d'un groupe (maquette 09b, variante A2 du 11/12) : cœur du Wellness en corail adouci (à part du rouge LIVE),
+     étoile des Vœux en or (celle de « Mes vœux »). */
+  --coeur: #ff7e7b;
+  --coeur-doux: #3b1d22;
+  --or: #ffc23a;
+  --or-doux: #3a2f12;
   --bleu: #6fa2ff;
   --bleu-doux: #14264a;
   --violet: #b9a2ff;
@@ -145,6 +155,10 @@
   --vert-doux: #e2f5ea;
   --ambre: #a8620a;
   --ambre-doux: #fdf1dc;
+  --coeur: #e2585a;
+  --coeur-doux: #fdecec;
+  --or: #e9a000;
+  --or-doux: #fff3d6;
   --bleu: #2563c9;
   --bleu-doux: #e6eefb;
   --violet: #5b41e0;

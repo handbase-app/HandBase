@@ -542,6 +542,10 @@ export const ICONS = {
   sync: 'M20 11a8 8 0 0 0-14.9-4M4 3v4h4M4 13a8 8 0 0 0 14.9 4M20 21v-4h-4',
   /** Se déconnecter (porte et flèche). */
   logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  /** Wellness d'un groupe : cœur et battement (maquette 09b, 11/12). */
+  wellness: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM7.5 12H10l1.2-2.2 1.8 4 1.2-1.8h2.3',
+  /** Vœux : étoile filante (celle de « Mes vœux », à la place de la lampe). */
+  wish: 'M14.5 5.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4zM3 21l6-6M4 16l3-3M8 20l3-3',
   palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01',
 } as const
 export type IconName = keyof typeof ICONS

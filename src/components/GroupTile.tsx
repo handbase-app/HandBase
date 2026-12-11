@@ -2,47 +2,40 @@ import { Link } from 'react-router-dom'
 import { Icon, type IconName } from './ui'
 
 /*
- * Tuiles d'accès d'un groupe (23/11, Geoffroy : « pas assez visible… plus voyant, plus joli, bien intégré ») : Wellness (cœur
- * blanc sur une pastille pêche → corail, fond rosé) et Vœux (lampe sur une pastille dorée, fond ambre). Sous le titre du
- * groupe (src/pages/Groups.tsx) ; `compact` : petite capsule (lien « Vœux » de src/pages/GroupWellness.tsx).
- * Textes colorés en -300 : les thèmes clairs les foncent (src/index.css, :root[data-light]).
+ * Tuiles d'accès d'un groupe, sous son titre (src/pages/Groups.tsx) : Wellness et Vœux. Maquette 09b, variante A2 validée
+ * par Geoffroy le 11/12 (les cartes à dégradé rose et jaune du 23/11 étaient « hors thème ») : même carte que les tuiles de
+ * l'accueil (fond de carte, bord fin, picto au trait dans un carré doux), cœur du Wellness en corail adouci, étoile des
+ * Vœux en or (src/index.css : --coeur, --or et leurs fonds doux). `compact` : petite capsule (lien « Vœux » de
+ * src/pages/GroupWellness.tsx).
  */
 export type TileTone = 'wellness' | 'lamp'
 
-const TONES: Record<TileTone, { box: string; dot: string; sub: string }> = {
-  wellness: {
-    box: 'border-rose-400/40 bg-gradient-to-br from-orange-400/15 to-rose-500/15 hover:border-rose-400/80',
-    dot: 'bg-gradient-to-br from-orange-300 to-rose-500 text-white shadow-sm shadow-rose-500/40',
-    sub: 'text-rose-300',
-  },
-  lamp: {
-    box: 'border-amber-400/40 bg-gradient-to-br from-yellow-300/15 to-amber-500/15 hover:border-amber-400/80',
-    dot: 'bg-gradient-to-br from-yellow-300 to-amber-500 text-white shadow-sm shadow-amber-500/40',
-    sub: 'text-amber-300',
-  },
+const TONES: Record<TileTone, string> = {
+  wellness: 'bg-coeur-doux text-coeur',
+  lamp: 'bg-or-doux text-or',
 }
 
 export function GroupTile({ to, icon, title, sub, tone, testId, compact }: { to: string; icon: IconName; title: string; sub?: string; tone: TileTone; testId?: string; compact?: boolean }) {
-  const t = TONES[tone]
+  const dot = TONES[tone]
   if (compact)
     return (
-      <Link to={to} className={`inline-flex min-h-9 w-fit items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-xs font-bold transition active:scale-[.98] ${t.box}`} data-testid={testId}>
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${t.dot}`}>
-          <Icon name={icon} className="h-4 w-4" filled={icon === 'heart'} />
+      <Link to={to} className="card inline-flex min-h-9 w-fit items-center gap-2 rounded-full! py-1 pr-3 pl-1 text-xs font-bold transition hover:border-marque/60 active:scale-[.98]" data-testid={testId}>
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${dot}`}>
+          <Icon name={icon} className="h-4 w-4" />
         </span>
-        {title} <span className={t.sub}>›</span>
+        {title} <span className="text-doux">›</span>
       </Link>
     )
   return (
-    <Link to={to} className={`flex min-h-14 min-w-0 items-center gap-2 rounded-xl border p-2 sm:pr-3 transition active:scale-[.98] ${t.box}`} data-testid={testId}>
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${t.dot}`}>
-        <Icon name={icon} className="h-5 w-5" filled={icon === 'heart'} />
+    <Link to={to} className="card flex min-h-14 min-w-0 items-center gap-2.5 p-2.5 transition hover:border-marque/60 active:scale-[.98] sm:pr-3" data-testid={testId}>
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[13px] ${dot}`}>
+        <Icon name={icon} className="h-[21px] w-[21px]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm leading-tight font-extrabold">{title}</span>
-        {sub && <span className={`block truncate text-[11px] leading-tight font-bold ${t.sub}`}>{sub}</span>}
+        <span className="block truncate text-sm leading-tight font-bold">{title}</span>
+        {sub && <span className="mt-0.5 block truncate text-[11.5px] leading-tight text-doux">{sub}</span>}
       </span>
-      <span className={`hidden shrink-0 text-lg leading-none sm:inline ${t.sub}`} aria-hidden>
+      <span className="shrink-0 text-lg leading-none text-doux" aria-hidden>
         ›
       </span>
     </Link>
