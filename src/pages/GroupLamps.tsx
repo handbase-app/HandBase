@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { BackButton } from '../backNav'
 import { LampDetails, staffLampView, useGroupZone, WishGrantList } from '../components/LampStaff'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
-import { Empty, playerName } from '../components/ui'
+import { Empty, InfoButton, playerName } from '../components/ui'
 import { WishSky } from '../components/WishStar'
 import { PlayerAvatar } from '../components/LevelRing'
 import { canReadWellness, useWellnessEnabled } from '../components/Wellness'
@@ -84,7 +84,19 @@ export default function GroupLampsPage() {
     <div className="flex flex-col gap-4" data-testid="lampes-groupe">
       <BackButton fallback={`/groupes/${g.id}`} label="GROUPE" className="self-start" />
       <div>
-        <h1 className="text-lg font-extrabold">Vœux du groupe</h1>
+        {/* Règles de la jauge : dans la bulle « i » (11/12, Geoffroy : « trop de choses marquées en haut »). */}
+        <h1 className="flex items-center gap-2 text-lg font-extrabold">
+          Vœux du groupe
+          <InfoButton title="Comment avance la jauge">
+            <span className="block">
+              Journée allumée : wellness, séance et cahier du hand le même jour de classe. 3 trimestres à 30 % (proportionnel aux journées allumées), + 1 % par
+              cahier de match après une semaine complète (assiduité plafonnée à 90 %), + 10 % des encadrants.
+            </span>
+            <span className="mt-1.5 block">Lot assuré : 100 % atteint, ou encore sur la route (allumer toutes les journées à venir suffit).</span>
+            <span className="mt-1.5 block">Lot de consolation : meilleur pourcentage des autres (ex aequo compris).</span>
+            <span className="mt-1.5 block">Les {gw.joueurs} ne voient que leur propre jauge, jamais ce tableau.</span>
+          </InfoButton>
+        </h1>
         <div className="text-xs font-bold text-accent">{g.name}</div>
       </div>
       {!wellnessOn || !g.wellness ? (
@@ -99,11 +111,6 @@ export default function GroupLampsPage() {
         <Empty>« Mes vœux » ne sont pas encore ouverts sur l’installation (Réglages → Mes vœux, administrateurs).</Empty>
       ) : (
         <>
-          <p className="text-[11px] text-muted">
-            Journée allumée : wellness, séance et cahier du hand le même jour de classe. 3 trimestres à 30 % (proportionnel aux journées allumées), + 1 % par cahier de match après une
-            semaine complète (assiduité plafonnée à 90 %), + 10 % des encadrants. <b>Lot assuré</b> : 100 % atteint, ou encore sur la route (allumer toutes les journées à venir suffit). <b>Lot de consolation</b> : meilleur
-            pourcentage des autres (ex aequo compris). Les {gw.joueurs} ne voient que leur propre jauge, jamais ce tableau.
-          </p>
           {sorted.length === 0 ? (
             <Empty>{gw.AucunJoueur} avec un espace joueur dans ce groupe.</Empty>
           ) : (
