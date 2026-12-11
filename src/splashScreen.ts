@@ -1,6 +1,7 @@
 import { deviceEmpty, subscribeSync, syncEnabled, syncSnapshot } from './sync'
 import { splashBar, splashDecision, splashText, type SplashSync } from './splash'
 import { KEEP_OPEN_LABEL } from './syncProgress'
+import { copyRunning } from './recopieBase'
 
 /*
  * Écran d'ouverture : posé par index.html avant tout script (logo animé, pas d'écran blanc), piloté ici une fois l'appli
@@ -91,14 +92,15 @@ export function startSplash() {
       const now = performance.now() - t0
       const sync = syncKind()
       const { progress, playersReady, busy } = syncSnapshot()
-      const d = splashDecision({ elapsed: now, lastActivity, sync, firstLoad, skipped, forced, playersReady })
-      const share = splashBar(sync, progress)
+      const copying = copyRunning()
+      const d = splashDecision({ elapsed: now, lastActivity, sync, firstLoad, skipped, forced, playersReady, copying })
+      const share = splashBar(sync, progress, copying)
       bar?.classList.toggle('sp-wait', share === null)
       if (fill) fill.style.width = share === null ? '' : `${(share * 100).toFixed(1)}%`
-      const text = splashText(sync, progress, syncEnabled, navigator.onLine, busy)
+      const text = splashText(sync, progress, syncEnabled, navigator.onLine, busy, copying)
       if (txt && txt.textContent !== text) txt.textContent = text
       btn?.classList.toggle('sp-show', d.button)
-      hint?.classList.toggle('sp-show', firstLoad && sync === 'pending')
+      hint?.classList.toggle('sp-show', copying || (firstLoad && sync === 'pending'))
       el!.title = d.skippable ? 'Toucher pour passer' : ''
       if (!d.enter) return
       // Appli encore vide derrière : on attend son premier affichage, un court instant au plus.

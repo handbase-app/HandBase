@@ -301,7 +301,7 @@ t('premier chargement : on entre dès la première page de joueurs (à la fin de
   assert.equal(showProgress({ table: 'measurements', done: 1, share: 0.4, first: true }), true)
   // L'écran d'ouverture lit bien l'état « joueurs reçus » de la synchro.
   const screen = readFileSync(new URL('../src/splashScreen.ts', import.meta.url), 'utf8')
-  assert.ok(screen.includes('playersReady })'))
+  assert.ok(/splashDecision\(\{[^}]*\bplayersReady\b[^}]*\}\)/.test(screen))
 })
 
 chain.then(

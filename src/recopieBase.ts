@@ -9,11 +9,15 @@
  *   Contrôle du nombre de lignes, puis le repère est retiré. Un échec (ou une page fermée au milieu) laisse le repère : la
  *   recopie reprend à l'ouverture suivante, sans doublon (src/nomsLocaux.ts, rowsToCopy) ; l'appli s'ouvre quand même.
  * - Plusieurs onglets : un verrou (Web Locks) fait passer la recopie une seule fois.
+ * - Pendant la recopie (≈ 45 s pour 40 000 joueurs sur un Pixel 9, 11/12) : l'écran d'ouverture reste affiché avec « Mise à
+ *   jour de tes données… » (copyRunning, src/splash.ts) et l'écran du téléphone reste allumé (src/wakeLock.ts, motif
+ *   « recopie »), sinon l'accueil paraîtrait vide.
  * - L'ancienne base n'est PAS effacée (filet) ; elle l'est avec la nouvelle à la déconnexion (src/sync.ts, wipeDevice) et au
  *   retrait d'un compte de test (src/comptes.ts).
  */
 import type Dexie from 'dexie'
 import { copyMarkKey, legacyDbName, rowsToCopy } from './nomsLocaux'
+import { keepScreenOn } from './wakeLock'
 
 type Row = Record<string, unknown>
 
@@ -51,6 +55,9 @@ const withLock = <T>(name: string, fn: () => Promise<T>): Promise<T> => {
 }
 
 let report: { copied: number; from: string } | null = null
+let running = 0
+/** Recopie en cours dans cette page (écran d'ouverture : « Mise à jour de tes données… », src/splash.ts). */
+export const copyRunning = () => running > 0
 /** Dernière recopie faite par cette page (pour l'essai : rien n'est envoyé). */
 export const lastCopy = () => report
 
@@ -74,6 +81,8 @@ export function installCopy(db: Dexie) {
       /* stockage indisponible */
     }
     if (!pending) return
+    running++
+    keepScreenOn(true, 'recopie') // « l'écran reste allumé » (écriteau de l'écran d'ouverture) : vrai aussi ici
     return withLock(`nextar-recopie-${db.name}`, async () => {
       if (localStorage.getItem(mark) !== '1') return // un autre onglet l'a faite
       const old = await openLegacy(from)
@@ -113,6 +122,9 @@ export function installCopy(db: Dexie) {
     }).catch((e) => {
       // Repère gardé : nouvel essai à l'ouverture suivante. L'appli s'ouvre quand même.
       console.warn('Base locale : recopie depuis l’ancien nom à reprendre', e)
+    }).finally(() => {
+      running--
+      if (!running) keepScreenOn(false, 'recopie')
     })
   })
 }
