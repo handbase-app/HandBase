@@ -40,6 +40,7 @@ import { accord } from './gender'
 import { filledSelection, isStageType, selectionBaseName, STAGE_LEVEL, type SelectionLevel, type SelectionPeriod } from './selections'
 import { SPORT_CONTENT, type SportContent } from './sportContent'
 import type { LevelRow, UnitRow } from './structureTree'
+import { eventLevel, type Level } from './levels'
 
 export type PalierId = 'repere' | 'comite' | 'ligue' | 'pole' | 'france'
 /** Ordre fixe des paliers, du premier repérage à l'équipe de France. */
@@ -113,6 +114,11 @@ export interface ParcoursStep {
   listed?: boolean
   /** Étape d'une période de sélection, ou d'un événement « stage » (libellés). */
   kind?: 'selection' | 'stage'
+  /**
+   * Niveau de l'étape (liseré de couleur, maquette 13, 11/12) : pôle → Pôle ; sélection → son niveau ; événement → niveau de
+   * son unité organisatrice (src/levels.ts, eventLevel), sinon celui de son type de stage ; club ou sans indice : aucun.
+   */
+  level?: Level
 }
 
 export interface Palier {
@@ -264,6 +270,7 @@ export function parcours(input: ParcoursInput): Palier[] {
     // Événement à venir (04/11) : pas encore une étape du parcours, même s'il porte déjà un vu ou un avis.
     if (!ev || ev.date > input.today) continue
     const p = palierOf(ev, input.units, input.levels)
+    const level = eventLevel(ev, input.units, input.levels) ?? (isStageType(ev.type) ? STAGE_LEVEL[ev.type] : undefined)
     const who = obs.get(eid) ?? new Set<string>()
     observersOf.set(p, new Set([...(observersOf.get(p) ?? []), ...who]))
     push(p, {
@@ -278,13 +285,14 @@ export function parcours(input: ParcoursInput): Palier[] {
       observers: who.size,
       listed: (!who.size && !mesures.has(eid)) || undefined,
       ...(isStageType(ev.type) && { kind: 'stage' as const }),
+      ...(level && { level }),
     })
   }
   // Pôle : une étape par période renseignée.
   for (const [i, x] of (input.poles ?? []).entries()) {
     if (!(x.from || x.to || x.name || x.regionId || x.site)) continue
     const current = (!x.from || x.from <= input.today) && (!x.to || x.to >= input.today)
-    push('pole', { key: `p${i}`, name: input.poleName?.(x) ?? 'Pôle Espoirs', date: x.from ?? x.to ?? '', end: x.to, avis: 0, mesures: 0, observers: 0, current })
+    push('pole', { key: `p${i}`, name: input.poleName?.(x) ?? 'Pôle Espoirs', date: x.from ?? x.to ?? '', end: x.to, avis: 0, mesures: 0, observers: 0, current, level: 'pole' })
   }
 
   // Sélections : une étape par période renseignée et commencée (une entrée à venir n'est pas encore une étape).
@@ -292,7 +300,7 @@ export function parcours(input: ParcoursInput): Palier[] {
     if (!filledSelection(x) || !LEVEL_PALIER[x.level]) continue
     if (x.from && x.from > input.today) continue
     const current = !x.to || x.to >= input.today
-    push(LEVEL_PALIER[x.level], { key: `s${i}`, name: input.selectionName?.(x) ?? selectionBaseName(x), date: x.from ?? x.to ?? '', end: x.to, avis: 0, mesures: 0, observers: 0, current, kind: 'selection' })
+    push(LEVEL_PALIER[x.level], { key: `s${i}`, name: input.selectionName?.(x) ?? selectionBaseName(x), date: x.from ?? x.to ?? '', end: x.to, avis: 0, mesures: 0, observers: 0, current, kind: 'selection', level: x.level })
   }
 
   const out: Palier[] = []
@@ -320,6 +328,9 @@ export function parcours(input: ParcoursInput): Palier[] {
   }
   return out
 }
+
+/** Niveau d'un palier (liseré de sa ligne, maquette 13) : Comité, Ligue, Pôle, France ; Repéré (club) : aucun. */
+export const palierLevel = (id: PalierId): Level | undefined => (id === 'repere' ? undefined : id)
 
 /** Période d'un palier : « 2024 → 2026 », « 2024 » ; pôle en cours : « depuis sept. 2025 ». */
 export function periodLabel(p: Palier): string {

@@ -8,6 +8,7 @@ import { momentsShort, sourceLabel } from './videos'
 import { focusLink } from './playerFocus'
 import type { IconName } from './components/ui'
 import type { AlertsResult } from './alerts'
+import { eventLevel, groupLevel, type Level } from './levels'
 
 /*
  * Fil « Quoi de neuf » : les ajouts récents de tout le staff, jour par jour, construit avec les
@@ -42,6 +43,11 @@ export interface FeedItem {
   detail?: string
   /** Page à ouvrir. */
   to?: string
+  /**
+   * Niveau du groupe ou de l'événement concerné (liseré de couleur, maquette 13, 11/12) : groupe → groupLevel ; événement,
+   * ses avis, ses vidéos → niveau de son organisateur (eventLevel). Fiches, mesures, validations, profils : aucun.
+   */
+  level?: Level
 }
 
 /**
@@ -74,7 +80,7 @@ function bucket<T>(rows: T[], key: (r: T) => string) {
 }
 
 /** Tables lues par le fil (pour le relancer quand elles changent). */
-export const FEED_TABLES = ['players', 'measurements', 'evaluations', 'events', 'groups', 'teams', 'criteria', 'videos']
+export const FEED_TABLES = ['players', 'measurements', 'evaluations', 'events', 'groups', 'teams', 'criteria', 'videos', 'units', 'levels']
 
 /**
  * Fil des `days` derniers jours ; `sector` : seulement les joueurs de mon secteur ;
@@ -96,7 +102,7 @@ export async function buildFeed({
   const me = currentUserId()
   // Staffs relus d'abord : ils comptent dans les participants (can.seeGroup).
   await loadTeams()
-  const [players, measurements, evaluations, events, storedGroups, criteria, videos] = await Promise.all([
+  const [players, measurements, evaluations, events, storedGroups, criteria, videos, units, levels] = await Promise.all([
     db.players.toArray(),
     db.measurements.toArray().then(alive),
     db.evaluations.toArray().then(alive),
@@ -104,7 +110,11 @@ export async function buildFeed({
     db.groups.toArray().then(alive),
     db.criteria.toArray(),
     db.videos.toArray().then(alive),
+    db.units.toArray(),
+    db.levels.toArray().then(alive),
   ])
+  // Niveau d'un événement (son organisateur) : liseré de la ligne (maquette 13).
+  const levelOfEvent = (ev: HBEvent | undefined) => (ev && !ev.deleted ? eventLevel(ev, units, levels) : undefined)
   // Groupe Pôle : membres en cours calculés depuis les fiches (src/poleMembers.ts ; copie jamais enregistrée).
   const groups = await withPoleMembers(storedGroups, players)
   const byId = new Map(players.map((p) => [p.id, p]))
@@ -159,6 +169,7 @@ export async function buildFeed({
       authorId: who.length === 1 ? who[0][0] : undefined,
       text: `${plural(rs.length, 'avis', 'avis')} · ${ev ? ev.name : rs.length === 1 ? contextLabel(rs[0]) : 'avis spontanés'}`,
       detail: [`${pluralG(pids.length, genderOf(pids.map((id) => byId.get(id))))} : ${listNames(pids.map((id) => byId.get(id)))}`, pending && `${pending} à valider`].filter(Boolean).join(' · '),
+      level: levelOfEvent(ev),
       to: ev && !ev.deleted ? `/evenements/${ev.id}` : pids.length === 1 ? focusLink(pids[0], { kind: 'avis', id: rs.length === 1 ? rs[0].id : 'tous' }) : undefined,
     })
   }
@@ -181,6 +192,7 @@ export async function buildFeed({
       authorId: v.createdBy,
       text: `${rs.length === 1 ? 'nouvelle vidéo' : `${rs.length} nouvelles vidéos`} : ${subject}`,
       detail: rs.map((x) => [x.title || sourceLabel(x.url), momentsShort(x)].filter(Boolean).join(' ')).join(' · '),
+      level: v.targetKind === 'player' ? undefined : levelOfEvent(evById.get(v.targetId)),
       to: v.targetKind === 'player' ? focusLink(v.targetId, { kind: 'video', id: rs.length === 1 ? v.id : 'toutes' }) : `/evenements/${v.targetId}?onglet=video`,
     })
   }
@@ -214,6 +226,7 @@ export async function buildFeed({
       text: `nouvel événement : ${e.name}`,
       detail: [`${new Date(e.date + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`, e.place].filter(Boolean).join(', '),
       to: `/evenements/${e.id}`,
+      level: levelOfEvent(e),
     })
   }
 
@@ -230,6 +243,7 @@ export async function buildFeed({
       text: `nouveau groupe : ${g.name}${groupTag(g)}`,
       detail: pluralG(g.playerIds.length, setGender(g.sex, g.playerIds.map((id) => byId.get(id)))),
       to: `/groupes/${g.id}`,
+      level: groupLevel(g),
     })
   }
 

@@ -5,6 +5,9 @@ import { alive, db, fmtDate, save, today, type HBEvent } from '../db'
 import { accord, genderOf, pluralG, w } from '../gender'
 import { can, currentUserId, useRole } from '../roles'
 import { loadTeams } from '../teams'
+import { useLevels, useUnits } from '../installation'
+import { eventLevel } from '../levels'
+import { LevelStripe } from './LevelRing'
 
 // ---------- Ajouter à un événement ----------
 
@@ -31,6 +34,9 @@ export async function addPlayersToEvent(ev: HBEvent, playerIds: string[]): Promi
 /** Événements à venir où je peux ajouter des joueurs (organisateur, administrateur, participant) ; un toucher les ajoute. */
 export function AddToEventDialog({ playerIds, onClose, onAdded }: { playerIds: string[]; onClose: () => void; /** Après un ajout : le message (sélection multiple). */ onAdded?: (msg: string, eventId: string) => void }) {
   const role = useRole()
+  // Niveau de l'organisateur : liseré de couleur sur chaque ligne (maquette 13), comme la liste des événements.
+  const units = useUnits()
+  const levels = useLevels()
   const [done, setDone] = useState<string | null>(null)
   const events = useLiveQuery(async () => {
     await loadTeams()
@@ -67,7 +73,8 @@ export function AddToEventDialog({ playerIds, onClose, onAdded }: { playerIds: s
             {events.map((e) => {
               const inside = playerIds.filter((id) => e.playerIds?.includes(id)).length
               return (
-                <button key={e.id} onClick={() => void add(e)} className="flex min-h-10 items-center gap-2 rounded-md border border-line bg-panel-2 px-3 py-2 text-left text-xs hover:border-accent">
+                <button key={e.id} onClick={() => void add(e)} className="relative flex min-h-10 items-center gap-2 overflow-hidden rounded-md border border-line bg-panel-2 px-3 py-2 text-left text-xs hover:border-accent">
+                  <LevelStripe level={eventLevel(e, units, levels)} />
                   <span className="min-w-0 flex-1">
                     <b className="block truncate">{e.name}</b>
                     <span className="text-muted">

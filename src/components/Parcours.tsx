@@ -6,7 +6,8 @@ import { useBackCloses } from '../backNav'
 import { alive, db, poleName, today, type HBEvent, type Player, type Unit } from '../db'
 import { useSportConfig } from '../installation'
 import { regionLabel } from '../lists'
-import { dotCount, foldSteps, monthYear, palierFacts, parcours, periodLabel, stripTag, type Palier, type PalierId, type ParcoursStep } from '../parcours'
+import { dotCount, foldSteps, monthYear, palierFacts, palierLevel, parcours, periodLabel, stripTag, type Palier, type PalierId, type ParcoursStep } from '../parcours'
+import { LevelStripe } from './LevelRing'
 import { selectionBaseName } from '../selections'
 
 /*
@@ -254,9 +255,18 @@ function PalierRow({ p, top, open, toggle }: { p: Palier; top: boolean; open: bo
   const detail = facts.length || p.id === 'pole' ? facts : [p.steps.slice(0, 2).map((s) => s.name).join(', ')]
   const sub = [periodLabel(p), ...detail].filter(Boolean).join(' · ')
   const { dots, more } = dotCount(p.steps.length)
+  // Liseré du niveau du palier à gauche (maquette 13, 11/12) ; Repéré (club) : aucun. Même retrait pour toutes les lignes.
+  const level = palierLevel(p.id)
   return (
     <li className="py-1">
-      <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id} className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-panel-2">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={id}
+        className="relative -mx-1.5 flex w-[calc(100%+0.75rem)] items-start gap-2.5 overflow-hidden rounded-lg py-1.5 pr-1.5 pl-3 text-left transition hover:bg-panel-2"
+      >
+        <LevelStripe level={level} />
         <span
           aria-hidden
           className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-[9px] font-extrabold ${
@@ -323,7 +333,9 @@ function StepRow({ s }: { s: ParcoursStep }) {
     .filter(Boolean)
     .join(' · ')
   return (
-    <li className="flex items-baseline justify-between gap-2 py-0.5">
+    // Liseré du niveau de l'étape (maquette 13) : pôle, sélection, organisateur de l'événement ; sinon aucun.
+    <li className={`relative flex items-baseline justify-between gap-2 overflow-hidden py-0.5 ${s.level ? '-ml-2.5 pl-2.5' : ''}`}>
+      <LevelStripe level={s.level} />
       <span className="min-w-0">
         {s.eventId && !s.gone ? (
           <Link to={`/evenements/${s.eventId}`} className="font-bold hover:underline">

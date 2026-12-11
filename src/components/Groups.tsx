@@ -10,6 +10,8 @@ import { askArrival, joinMessage, joinPoleMany, PoleChip, usePoleLeader, usePole
 import { getMe, GroupMark } from './ui'
 import { addMessage, addToSelection, canManageSelection, SelectionChip, useSelectionCounts, useUnitName } from './SelectionGroup'
 import { isSelectedAt } from '../selections'
+import { groupLevel } from '../levels'
+import { LevelStripe } from './LevelRing'
 
 /** Ajoute des joueurs au groupe (sans doublon, ordre conservé). Renvoie le nombre de nouveaux. */
 export function addToGroup(g: PlayerGroup, ids: string[]) {
@@ -117,8 +119,10 @@ export function AddToGroupDialog({ playerIds, onClose }: { playerIds: string[]; 
                   key={g.id}
                   disabled={all}
                   onClick={() => setPicked(g.id)}
-                  className={`flex items-center gap-3 rounded-md border px-3 py-2 text-left text-xs disabled:opacity-50 ${picked === g.id ? 'border-accent bg-accent-soft' : 'border-line bg-panel-2 hover:border-accent'}`}
+                  className={`relative flex items-center gap-3 overflow-hidden rounded-md border px-3 py-2 text-left text-xs disabled:opacity-50 ${picked === g.id ? 'border-accent bg-accent-soft' : 'border-line bg-panel-2 hover:border-accent'}`}
                 >
+                  {/* Liseré du niveau du groupe (maquette 13) : Pôle, sélection, périmètre ; groupe ordinaire : aucun. */}
+                  <LevelStripe level={groupLevel(g)} />
                   <span className={`h-3.5 w-3.5 shrink-0 rounded-full border ${picked === g.id ? 'border-accent bg-accent' : 'border-line'}`} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">

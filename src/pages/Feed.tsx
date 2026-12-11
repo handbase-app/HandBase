@@ -13,6 +13,9 @@ import { EVENT_TYPES } from './Evaluate'
 import { Icon } from '../components/ui'
 import { LoadMore, useGrowth } from '../components/InfiniteList'
 import { olderDays } from '../listWindow'
+import { useLevels, useUnits } from '../installation'
+import { eventLevel } from '../levels'
+import { LevelStripe } from '../components/LevelRing'
 
 /** Période la plus longue lue en descendant (le fil s'arrête là : trois ans). */
 const OLDEST_DAYS = 3 * 365
@@ -46,8 +49,10 @@ function dayLabel(day: string) {
 /** `withDay` : l'heure seule aujourd'hui, sinon « hier » ou la date (encadré de l'accueil). */
 function Row({ it, seen, withDay = false }: { it: FeedItem; seen: number; withDay?: boolean }) {
   const today = it.day === localDay(Date.now())
+  // Groupe ou événement : liseré de son niveau à gauche (maquette 13), le contenu un peu en retrait pour ne pas le toucher.
   const body = (
-    <div className="flex items-start gap-[11px] py-[9px]">
+    <div className={`relative flex items-start gap-[11px] overflow-hidden py-[9px] ${it.level ? 'pl-3' : ''}`}>
+      <LevelStripe level={it.level} />
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-panel-2 text-muted">
         <Icon name={icon(it.kind)} className="h-[17px] w-[17px]" />
       </span>
@@ -75,6 +80,9 @@ function Row({ it, seen, withDay = false }: { it: FeedItem; seen: number; withDa
 
 function Upcoming({ n, className = '' }: { n: number; className?: string }) {
   const evs = useLiveQuery(() => upcomingEvents(n), [n], [])
+  // Niveau de l'organisateur : liseré de la carte (maquette 13), comme la liste des événements.
+  const units = useUnits()
+  const levels = useLevels()
   const today = localDay(Date.now())
   if (!evs.length) return null
   return (
@@ -85,7 +93,8 @@ function Upcoming({ n, className = '' }: { n: number; className?: string }) {
         return (
           // Charte de la suite (06/12/2026) : carte d'événement sur le fond de l'écran, le jour en gros (Barlow Condensed),
           // « auj. » et la marque le jour même ; « Évaluer » sur la carte du jour (plus d'onglet Évaluer).
-          <div key={e.id} className="flex items-center gap-2 rounded-[14px] border border-line bg-bg pr-3 transition hover:border-marque/60">
+          <div key={e.id} className="relative flex items-center gap-2 overflow-hidden rounded-[14px] border border-line bg-bg pr-3 transition hover:border-marque/60">
+            <LevelStripe level={eventLevel(e, units, levels)} />
             <Link to={`/evenements/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3">
               <div className={`w-[46px] shrink-0 text-center leading-none ${isToday ? 'text-marque-forte' : ''}`}>
                 <b className="block font-cond text-2xl leading-none font-extrabold">{d.getDate()}</b>
