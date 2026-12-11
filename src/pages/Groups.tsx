@@ -103,6 +103,8 @@ import {
   useUnitName,
 } from '../components/SelectionGroup'
 import { periodsIn, seasonBounds, SELECTION_KIND, selectionExitLabel, selectionViewOf, withSelectionView, type SelectionRef, type SelectionView } from '../selections'
+import { groupLevel } from '../levels'
+import { LevelStripe } from '../components/LevelRing'
 
 /** Onglets de la page Groupes (?onglet=travail ; groupes de joueurs par défaut, sans paramètre). */
 type GroupsTab = 'joueurs' | typeof STAFF.tab
@@ -693,9 +695,10 @@ function GroupRow({ g, teams, pick }: { g: PlayerGroup; teams: Team[]; pick?: { 
       to={`/groupes/${g.id}`}
       data-md={g.id}
       aria-current={on || undefined}
-      className={`card flex items-center justify-between gap-3 p-3 outline-none hover:border-accent focus-visible:border-accent ${MENU_ROW} ${g.archived ? 'opacity-60' : ''} ${selectedCls(on)}`}
+      className={`card relative flex items-center justify-between gap-3 overflow-hidden p-3 outline-none hover:border-accent focus-visible:border-accent ${MENU_ROW} ${g.archived ? 'opacity-60' : ''} ${selectedCls(on)}`}
       {...menu.bind}
     >
+      <LevelStripe level={groupLevel(g)} />
       {body}
       <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-muted">
         <FollowStar kind="group" id={g.id} />

@@ -10,7 +10,7 @@ import { clearDemoSelfEvals, seedDemoSelfEvals } from './selfEvalApi'
 import { clearDemoWellness } from './wellnessApi'
 import { buildDemoWellness, buildDemoWellnessLastYear } from './demoWellness'
 import { buildDemoLamp } from './demoLamp'
-import { buildDemoLevels } from './demoLevels'
+import { buildDemoLevels, buildDemoOrganizers } from './demoLevels'
 import { clearDemoLamp, seedDemoLamp } from './lampApi'
 import { scoutId } from './scouting'
 import { currentSport, type HandballPosition } from './sportConfig'
@@ -346,6 +346,8 @@ export async function loadDemo() {
   // Objectifs « à moi » et coches du jeune : sur l'appareil aussi (src/myGoalsApi.ts) ; modèles d'objectifs de la démo.
   seedDemoGoals(Object.fromEntries(Object.entries(demoGoals.mine).map(([i, g]) => [players[Number(i)].id, g])))
   await seedDemoTemplates()
+  // Organisateurs des événements (liseré de niveau, maquette 12 B) : Fédération, Ligue, Comité de démonstration.
+  await applyDemoOrganizers()
   return { criteria, players: players.length, measurements: measurements.length, events: EVENTS.length + scout.events.length + prog.events.length, evaluations: evaluations.length, videos: videos.length }
 }
 
@@ -600,7 +602,9 @@ function buildScouting(players: Player[], now: number) {
  */
 export async function upgradeDemoLevels() {
   const wellness = await db.groups.get(PREFIX + 'g-wellness')
-  if (!wellness || wellness.deleted || (await db.groups.get(PREFIX + 'g-ligue'))) return
+  if (!wellness || wellness.deleted) return
+  await applyDemoOrganizers()
+  if (await db.groups.get(PREFIX + 'g-ligue')) return
   const now = Date.now()
   const levels = buildDemoLevels(wellness.playerIds, PREFIX, now)
   const players = (await db.players.bulkGet(Object.keys(levels.fiches))).filter((p): p is Player => !!p && !p.poles?.length && !p.selections?.length)
@@ -609,6 +613,26 @@ export async function upgradeDemoLevels() {
     await db.players.bulkPut(players.map((p) => ({ ...p, ...levels.fiches[p.id], updatedAt: now })))
     await db.groups.bulkPut(levels.groups)
     if (!france || france.deleted) await db.groups.put(levels.france)
+  })
+}
+
+/**
+ * Organisateurs de la démo (maquette 12 B, 11/12) : structure fictive Fédération → Ligue → Comité, le « Stage de
+ * Toussaint » organisé par la Fédération (liseré bleu), un stage Ligue et une détection Comité à venir. Une fois : rien si
+ * l'unité de la Fédération de démonstration est déjà là ; jamais sans le stage de la démo.
+ */
+async function applyDemoOrganizers() {
+  const stage = await db.events.get(PREFIX + 'ev-stage')
+  if (!stage || stage.deleted || (await db.units.get(PREFIX + 'u-federation'))) return
+  const now = Date.now()
+  const day = (n: number) => localDay(now + n * 24 * 3600 * 1000)
+  const levelIds = (await db.levels.toArray()).filter((l) => !l.deleted).map((l) => l.id)
+  const org = buildDemoOrganizers(PREFIX, now, levelIds, day, stage.playerIds ?? [])
+  await db.transaction('rw', [db.levels, db.units, db.events], async () => {
+    await db.levels.bulkPut(org.levels)
+    await db.units.bulkPut(org.units)
+    await db.events.put({ ...stage, organizerUnitId: org.stageUnitId, organizerName: org.units[0].name, updatedAt: now })
+    await db.events.bulkPut(org.events)
   })
 }
 
@@ -621,8 +645,9 @@ export async function clearDemo() {
   // Modèles d'objectifs de la démo (jamais ceux qu'un administrateur a enregistrés).
   const tpl = await db.config.get(GOAL_TEMPLATES_KEY)
   if (tpl && isDemoTemplatesValue(tpl.value)) await db.config.delete(GOAL_TEMPLATES_KEY)
-  await db.transaction('rw', [db.players, db.measurements, db.events, db.evaluations, db.teams, db.videos, db.rewatch, db.groups, db.seen, db.outbox], async () => {
-    for (const t of [db.players, db.measurements, db.events, db.evaluations, db.teams, db.videos, db.rewatch, db.groups] as const) {
+  await db.transaction('rw', [db.players, db.measurements, db.events, db.evaluations, db.teams, db.videos, db.rewatch, db.groups, db.seen, db.outbox, db.units, db.levels], async () => {
+    // Structure de la démo (organisateurs des événements, applyDemoOrganizers) : unités et niveaux « demo-… » seulement.
+    for (const t of [db.players, db.measurements, db.events, db.evaluations, db.teams, db.videos, db.rewatch, db.groups, db.units, db.levels] as const) {
       const ids = (await t.toArray()).filter(isDemo).map((x) => x.id)
       await t.bulkDelete(ids)
     }

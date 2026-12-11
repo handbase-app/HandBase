@@ -72,3 +72,40 @@ export function buildDemoLevels(ids: readonly string[], prefix: string, now: num
   }
   return { fiches, groups, france }
 }
+
+/** Unités organisatrices de la démo et leurs niveaux (liseré de couleur des événements, maquette 12 B, 11/12). */
+export interface DemoOrganizers {
+  levels: { id: string; name: string; order: number; updatedAt: number }[]
+  units: { id: string; levelId: string; name: string; parentId?: string; updatedAt: number }[]
+  /** Unité organisatrice du « Stage de Toussaint » (France). */
+  stageUnitId: string
+  /** Stages à venir organisés par la Ligue et le Comité. */
+  events: { id: string; name: string; type: 'entrainement' | 'tournoi'; date: string; place: string; playerIds: string[]; organizerUnitId: string; organizerName: string; updatedAt: number }[]
+}
+
+/**
+ * Structure fictive : Fédération → Ligue → Comité (la démo n'en a pas : aucun événement n'avait d'organisateur). Niveaux
+ * de la structure repris s'ils existent déjà (niveau-federation…), sinon créés sous le préfixe de la démo (effacés avec elle).
+ * `day(n)` : date ISO dans n jours ; `players` : convoqués du stage Ligue (les 8 premiers) et de la détection Comité (tous).
+ */
+export function buildDemoOrganizers(prefix: string, now: number, existingLevelIds: readonly string[], day: (n: number) => string, players: readonly string[]): DemoOrganizers {
+  const lv = (key: 'federation' | 'ligue' | 'comite', name: string, order: number) =>
+    existingLevelIds.includes(`niveau-${key}`) ? { id: `niveau-${key}`, create: undefined } : { id: `${prefix}niv-${key}`, create: { id: `${prefix}niv-${key}`, name, order, updatedAt: now } }
+  const fed = lv('federation', 'Fédération', 1)
+  const lig = lv('ligue', 'Ligue', 2)
+  const com = lv('comite', 'Comité', 3)
+  const units = [
+    { id: `${prefix}u-federation`, levelId: fed.id, name: 'Fédération (démonstration)', updatedAt: now },
+    { id: `${prefix}u-ligue`, levelId: lig.id, name: 'Ligue (démonstration)', parentId: `${prefix}u-federation`, updatedAt: now },
+    { id: `${prefix}u-comite`, levelId: com.id, name: 'Comité (démonstration)', parentId: `${prefix}u-ligue`, updatedAt: now },
+  ]
+  return {
+    levels: [fed.create, lig.create, com.create].filter((x): x is NonNullable<typeof x> => !!x),
+    units,
+    stageUnitId: units[0].id,
+    events: [
+      { id: `${prefix}ev-stage-ligue`, name: 'Stage Ligue U16', type: 'entrainement', date: day(24), place: 'Lyon', playerIds: players.slice(0, 8), organizerUnitId: units[1].id, organizerName: units[1].name, updatedAt: now },
+      { id: `${prefix}ev-detection-comite`, name: 'Détection Comité', type: 'tournoi', date: day(31), place: 'Montélimar', playerIds: [...players], organizerUnitId: units[2].id, organizerName: units[2].name, updatedAt: now },
+    ],
+  }
+}

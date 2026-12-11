@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { alive, db, poleStatus, today, type Player } from '../db'
-import { allPlayerLevels, levelCss, levelLabel, playerLevels, RING_GAP, ringWidth, scopeLevelMap, type Level } from '../levels'
+import { allPlayerLevels, LEVEL_TONES, levelCss, levelLabel, playerLevels, RING_GAP, ringWidth, scopeLevelMap, type Level } from '../levels'
 import { sharedQuery, useShared } from '../live'
 import { Avatar } from './ui'
 import { can } from '../roles'
@@ -80,5 +80,19 @@ export function PlayerAvatar({ p, size }: { p: Pick<Player, 'firstName' | 'lastN
     <LevelFrame levels={usePlayerLevels(p)} size={size}>
       <Avatar p={p} size={size} />
     </LevelFrame>
+  )
+}
+
+/**
+ * Liseré du niveau sur le bord gauche d'une carte de groupe ou d'événement (maquette 12 B, 11/12) : la couleur des anneaux
+ * des joueurs (France bleu, Pôle vert, Ligue rouge, Comité orange). La carte doit être `relative overflow-hidden`.
+ */
+export function LevelStripe({ level }: { level?: Level }) {
+  if (!level) return null
+  return (
+    <>
+      <span aria-hidden data-niveau={level} className="pointer-events-none absolute inset-y-0 left-0 w-[5px]" style={{ background: levelCss(level) }} />
+      <span className="sr-only">Niveau {LEVEL_TONES[level].label}</span>
+    </>
   )
 }

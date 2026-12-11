@@ -81,3 +81,37 @@ export function levelRingBackground(levels: readonly Level[], size: number): str
 
 /** « Niveaux : France, Pôle » (lecteur d'écran, bulle de la photo). */
 export const levelLabel = (ls: readonly Level[]) => (ls.length ? `${ls.length > 1 ? 'Niveaux' : 'Niveau'} : ${ls.map((l) => LEVEL_TONES[l].label).join(', ')}` : '')
+
+/**
+ * Niveau d'un groupe (liseré de couleur sur sa carte, maquette 12 B, 11/12) : Pôle, niveau de la sélection, sinon son
+ * périmètre (France, Ligue, Comité). Club ou sans niveau : aucun.
+ */
+export function groupLevel(g: { poleUnitId?: string; selection?: { level: string }; scope?: string }): Level | undefined {
+  if (g.poleUnitId) return 'pole'
+  const sel = g.selection?.level
+  if (sel === 'france' || sel === 'ligue' || sel === 'comite') return sel
+  return g.scope ? SCOPE_LEVEL[g.scope as GroupScope] : undefined
+}
+
+const UNIT_LEVEL_IDS: Record<string, Level> = { 'niveau-federation': 'france', 'niveau-ligue': 'ligue', 'niveau-comite': 'comite', 'niveau-pole': 'pole' }
+
+/** Niveau d'après le nom d'un niveau de la structure (niveaux renommés ou ajoutés) : Fédération / France, Ligue, Comité, Pôle. */
+export function levelFromName(name: string | undefined): Level | undefined {
+  const n = (name ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  if (/^(federation|france)/.test(n)) return 'france'
+  if (/^ligue/.test(n)) return 'ligue'
+  if (/^comite/.test(n)) return 'comite'
+  if (/^pole/.test(n)) return 'pole'
+  return undefined
+}
+
+/** Niveau d'un événement : celui de son unité organisatrice (stage France bleu, stage Ligue rouge…). Sans organisateur : aucun. */
+export function eventLevel(
+  ev: { organizerUnitId?: string },
+  units: readonly { id: string; levelId: string; deleted?: boolean }[],
+  levels: readonly { id: string; name: string }[],
+): Level | undefined {
+  const u = ev.organizerUnitId ? units.find((x) => x.id === ev.organizerUnitId && !x.deleted) : undefined
+  if (!u) return undefined
+  return UNIT_LEVEL_IDS[u.levelId] ?? levelFromName(levels.find((l) => l.id === u.levelId)?.name)
+}

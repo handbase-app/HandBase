@@ -17,7 +17,9 @@ import { alive, counts, db, fmtDate, POSITIONS, remove, save, type Criterion, ty
 import { EVENT_TYPES, NewEventForm } from './Evaluate'
 import { ask, inform } from '../components/Confirm'
 import { can, currentUserId, isParticipant, teamMembersOf, useRole } from '../roles'
-import { usePerimeter, useSportHas, useUnits } from '../installation'
+import { useLevels, usePerimeter, useSportHas, useUnits } from '../installation'
+import { eventLevel, type Level } from '../levels'
+import { LevelStripe } from '../components/LevelRing'
 import { DEFAULT_TERRITORY_FILTER, inMyTerritories, organizerLabel, seenThroughMyPlayers, type TerritoryFilter, type TerritoryPlayer } from '../eventOrganizer'
 import { arrowNav, department, useSessionState } from '../components/PlayerFilter'
 import { useEventsQuery, type EventStats } from '../components/EventsQuery'
@@ -87,6 +89,8 @@ export default function Events() {
   // « Mes territoires » / « Tous ». Par défaut « Tous » tant que supabase/048 n'est pas passé (DEFAULT_TERRITORY_FILTER) :
   // rien ne disparaît de la liste par surprise. Filtre proposé seulement à un compte qui ne voit pas tout et a une affectation.
   const units = useUnits()
+  // Niveau de l'organisateur : liseré de couleur sur la carte (maquette 12 B).
+  const levels = useLevels()
   const per = usePerimeter()
   const territoryOn = !!per && !per.all && per.units.length > 0
   const [territory, setTerritory] = useSessionState<TerritoryFilter>('handbase.evenements.territoires', DEFAULT_TERRITORY_FILTER)
@@ -285,7 +289,7 @@ export default function Events() {
           </div>
           <div className="cols flex flex-col gap-3">
             {results.map((ev) => (
-              <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} stats={stats.get(ev.id)} upcoming={!ev.archived && ev.date >= todayIso} />
+              <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} upcoming={!ev.archived && ev.date >= todayIso} />
             ))}
           </div>
           {!results.length && !filterLoading && <Empty>Aucun événement ne correspond.</Empty>}
@@ -302,7 +306,7 @@ export default function Events() {
             <FoldSection storeKey={foldKey('evenements', 'matchs')} defaultOpen={startsOpen('current')} title="Matchs à aller voir" count={toSee.length}>
               <div className="cols flex flex-col gap-3">
                 {toSee.map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} stats={stats.get(ev.id)} upcoming />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} upcoming />
                 ))}
               </div>
             </FoldSection>
@@ -311,7 +315,7 @@ export default function Events() {
             {upcoming.length ? (
               <div className="cols flex flex-col gap-3">
                 {upcoming.map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} stats={stats.get(ev.id)} upcoming />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} upcoming />
                 ))}
               </div>
             ) : (
@@ -322,7 +326,7 @@ export default function Events() {
             <FoldSection storeKey={foldKey('evenements', 'passes')} defaultOpen={startsOpen('past')} title="Passés" count={past.length} className="mt-2">
               <div className="cols flex flex-col gap-3">
                 {past.slice(0, pastShown).map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} stats={stats.get(ev.id)} />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} />
                 ))}
                 <LoadMore more={past.length > pastShown} at={pastShown} onMore={() => setPastShown(pastShown + 20)} label={`Afficher les ${past.length - pastShown} plus anciens`} />
               </div>
@@ -333,7 +337,7 @@ export default function Events() {
             <FoldSection storeKey="handbase.evenements.archived" defaultOpen={startsOpen('archived')} title="Archivés" count={archived.length} muted className="mt-2">
               <div className="cols flex flex-col gap-3">
                 {archived.map((ev) => (
-                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} stats={stats.get(ev.id)} />
+                  <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevel(ev, units, levels)} stats={stats.get(ev.id)} />
                 ))}
               </div>
             </FoldSection>
@@ -442,7 +446,7 @@ function EventMenu({ ev, menu, onDuplicate }: { ev: HBEvent; menu: ReturnType<ty
   )
 }
 
-function EventRow({ ev, stats, upcoming = false, organizer, g = ev.sex }: { ev: HBEvent; stats?: EventStats; upcoming?: boolean; organizer?: string; g?: Gender }) {
+function EventRow({ ev, stats, upcoming = false, organizer, level, g = ev.sex }: { ev: HBEvent; stats?: EventStats; upcoming?: boolean; organizer?: string; level?: Level; g?: Gender }) {
   const d = new Date(ev.date + 'T00:00:00')
   const today = upcoming && inDays(ev.date) === 'aujourd’hui'
   // Match ajouté depuis une rencontre : qui du staff y va (« Toi et Stef y allez »).
@@ -461,9 +465,10 @@ function EventRow({ ev, stats, upcoming = false, organizer, g = ev.sex }: { ev: 
       to={`/evenements/${ev.id}${tabQuery}`}
       data-md={ev.id}
       aria-current={on || undefined}
-      className={`card flex items-center gap-3 p-3 outline-none hover:border-accent focus-visible:border-accent ${MENU_ROW} ${today ? 'border-accent/70' : ''} ${selectedCls(on)}`}
+      className={`card relative flex items-center gap-3 overflow-hidden p-3 outline-none hover:border-accent focus-visible:border-accent ${MENU_ROW} ${today ? 'border-accent/70' : ''} ${selectedCls(on)}`}
       {...menu.bind}
     >
+      <LevelStripe level={level} />
       <div className={`w-11 shrink-0 rounded-md py-1 text-center leading-tight ${upcoming ? 'bg-accent/15' : 'bg-panel-2'}`}>
         <div className="text-[9px] font-bold text-muted uppercase">{d.toLocaleDateString('fr-FR', { weekday: 'short' })}</div>
         <div className={`text-base font-extrabold ${upcoming ? 'text-accent' : ''}`}>{d.getDate()}</div>
