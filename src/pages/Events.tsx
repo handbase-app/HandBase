@@ -19,7 +19,8 @@ import { ask, inform } from '../components/Confirm'
 import { can, currentUserId, isParticipant, teamMembersOf, useRole } from '../roles'
 import { useLevels, usePerimeter, useSportHas, useUnits } from '../installation'
 import { eventLevel, type Level } from '../levels'
-import { LevelStripe } from '../components/LevelRing'
+import { LevelStripe, LevelTag } from '../components/LevelRing'
+import { eventLevelOrStage } from '../eventLevels'
 import { DEFAULT_TERRITORY_FILTER, inMyTerritories, organizerLabel, seenThroughMyPlayers, type TerritoryFilter, type TerritoryPlayer } from '../eventOrganizer'
 import { arrowNav, department, useSessionState } from '../components/PlayerFilter'
 import { useEventsQuery, type EventStats } from '../components/EventsQuery'
@@ -531,6 +532,8 @@ export function EventDetail() {
   const role = useRole()
   const teams = useTeams() ?? []
   const units = useUnits()
+  // Niveau de l'événement (organisateur, sinon type de stage) : bande et mot du niveau en haut de la page (maquette 13).
+  const levels = useLevels()
   const per = usePerimeter()
   // « Ajouter des joueurs », « Modifier » depuis le menu d'une ligne de la liste : ?ajout=1, ?modifier=1 (comme les groupes).
   const [params, setParams] = useSearchParams()
@@ -765,6 +768,7 @@ export function EventDetail() {
   const settled = offList.filter((p) => !pendingOff.some((e) => e.playerId === p.id) && evals.some((e) => e.playerId === p.id && counts(e)))
   const manage = can.editEvent(role, ev)
   const organizerName = organizerLabel(ev, units)
+  const level = eventLevelOrStage(ev, units, levels)
   // Vu seulement grâce à mes joueurs (048, règle (d) : organisateur hors de mes territoires, ni créateur ni participant) :
   // lecture seule, mention discrète sous « Organisé par ».
   const viaMyPlayers = per
@@ -981,6 +985,11 @@ export function EventDetail() {
       {stampOpen && stamp && <StampWindow stamp={stamp} title="Infos de l’événement" onClose={() => setStampOpen(false)} />}
         <div>
           {ev.archived && <div className="mb-1 w-fit rounded bg-panel-2 px-1.5 py-0.5 text-[10px] font-bold text-muted">ARCHIVÉ</div>}
+          {/* Bloc du titre : bande du niveau à gauche (petit retrait) et le niveau écrit au-dessus du nom, dans sa couleur
+              (maquette 13, endroit 4) ; club ou sans niveau : rien. */}
+          <div className={level ? 'relative pl-3.5' : undefined}>
+          <LevelStripe level={level} className="rounded-full" />
+          <LevelTag level={level} />
           {/* Le nom, et au bout de la rangée le ⋮ (actions de l'événement, Supprimer en dernier, avec confirmation) ; pas de
               suivi pour les événements. */}
           <div className="flex items-start justify-between gap-2">
@@ -1031,6 +1040,7 @@ export function EventDetail() {
               )}
             </div>
           )}
+          </div>
           <ProposalBar table="events" row={ev} />
           {/* Push de la veille (src/components/VeillePrep.tsx) : pour l'organisateur, les participants et le staff, avant l'événement. */}
           {!ev.archived && ev.date >= new Date().toLocaleDateString('sv') && (ev.createdBy === currentUserId() || isParticipant(ev)) && <VeillePrep compact />}

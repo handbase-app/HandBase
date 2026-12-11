@@ -19,6 +19,9 @@ import { CHEVRON_CELL, FoldCard, LINE_LINK, PICTO_CELL, PictoMark, type SummaryP
 import { ContextBar, ContextRoster, rememberScroll, useLeaveTo, useRestoreScroll } from '../components/ContextRoster'
 import MasterDetail from '../components/MasterDetail'
 import { FollowStar } from '../components/Follow'
+import { LevelStripe } from '../components/LevelRing'
+import { levelCss } from '../levels'
+import { rewatchStage, eventLevelOrStage } from '../eventLevels'
 import { MQ, useMedia } from '../layout'
 import PlayerDetail from './PlayerDetail'
 
@@ -87,18 +90,29 @@ async function loadRewatchPage() {
     for (const g of r.groups ?? []) grIds.add(g)
     if (r.origin?.kind === 'group' && r.origin.id) grIds.add(r.origin.id)
   }
-  const [events, groups] = await Promise.all([db.events.bulkGet([...evIds]), db.groups.bulkGet([...grIds])])
+  const [events, groups, units, levels] = await Promise.all([db.events.bulkGet([...evIds]), db.groups.bulkGet([...grIds]), db.units.toArray().then(alive), db.levels.toArray().then(alive)])
   const ranked: RankedRow<Rewatch>[] = rows.filter((r) => players.has(r.playerId)).map((r) => ({ r, fact: rewatchFact(r, mates, keys), at: Date.parse(createdAtOf(r)) || r.updatedAt }))
+  const evs = events.filter((e): e is HBEvent => !!e)
   return {
     ranked,
     keys,
     players,
-    events: new Map(events.filter((e): e is HBEvent => !!e).map((e) => [e.id, e])),
+    events: new Map(evs.map((e) => [e.id, e])),
+    // Niveau des événements visés (organisateur, sinon type de stage) : bande et couleur du stage (maquette 13, endroit 6).
+    levels: new Map(evs.map((e) => [e.id, eventLevelOrStage(e, units, levels)])),
     groups: new Map(alive(groups.filter((g): g is PlayerGroup => !!g)).map((g) => [g.id, g])),
   }
 }
 type PageData = Awaited<ReturnType<typeof loadRewatchPage>>
-const TABLES = ['rewatch', 'seen', 'evaluations', 'players', 'events', 'groups', 'teams']
+const TABLES = ['rewatch', 'seen', 'evaluations', 'players', 'events', 'groups', 'teams', 'units', 'levels']
+
+/** Stage visé par ces « à revoir » (le premier à venir, src/eventLevels.ts) : sa bande. */
+const stageOf = (d: Pick<PageData, 'events' | 'levels'>, rows: readonly Rewatch[]) =>
+  rewatchStage(
+    [...new Set(rows.flatMap((r) => r.events ?? []))].map((id) => d.events.get(id)),
+    today(),
+    (e) => d.levels.get(e.id),
+  )
 
 const namesOf = (d: Pick<PageData, 'events' | 'groups'>): OriginNames => ({ event: (id) => d.events.get(id)?.name, group: (id) => d.groups.get(id)?.name })
 
@@ -229,8 +243,11 @@ function PlayerLine({ p, rows, data, open, onToggle }: { p?: Player; rows: Ranke
   const nDone = rows.length - nOpen
   const who = nameOf(p)
   const sw = w(p.sex)
+  // Stage visé (le premier à venir) : bande de son niveau à gauche de la ligne (maquette 13, endroit 6).
+  const stage = stageOf(data, rows.map((x) => x.r))
   return (
-    <div className="py-0.5">
+    <div className="relative py-0.5 pl-2">
+      <LevelStripe level={stage?.level} className="my-1 rounded-full" />
       <div className="flex items-center gap-0.5">
         <Link
           to={`${BASE}/${p.id}`}
@@ -283,8 +300,11 @@ function RowDetail({ x, sex, data }: { x: RankedRow<Rewatch>; sex?: string; data
   const via = revisitedAt(r, data.keys)
   const evs = (r.events ?? []).map((id) => data.events.get(id)).filter((e): e is HBEvent => !!e)
   const grs = (r.groups ?? []).map((id) => data.groups.get(id)).filter((gr): gr is PlayerGroup => !!gr)
+  // Stage visé (le premier à venir) : bande de son niveau ; chaque stage écrit dans sa couleur (maquette 13, endroit 6).
+  const stage = stageOf(data, [r])
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-line bg-panel-2/40 px-2 py-1.5 text-[11px]">
+    <div className={`relative flex flex-col gap-1 overflow-hidden rounded-md border border-line bg-panel-2/40 py-1.5 pr-2 text-[11px] ${stage ? 'pl-3' : 'pl-2'}`}>
+      <LevelStripe level={stage?.level} />
       <span>{rewatchLine(r, fact.mine, namesOf(data))}</span>
       {r.note && <span className="text-sky-300">« {r.note} »</span>}
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -313,11 +333,14 @@ function RowDetail({ x, sex, data }: { x: RankedRow<Rewatch>; sex?: string; data
       {(evs.length > 0 || grs.length > 0) && (
         <span className="flex flex-wrap items-center gap-1 text-[10px]">
           <span className="text-muted">À revoir à :</span>
-          {evs.map((e) => (
-            <Link key={e.id} to={`/evenements/${e.id}`} className="rounded-full border border-sky-500/50 bg-sky-500/10 px-2 py-0.5 font-bold">
-              {e.name} · {fmtDate(e.date)}
-            </Link>
-          ))}
+          {evs.map((e) => {
+            const l = data.levels.get(e.id)
+            return (
+              <Link key={e.id} to={`/evenements/${e.id}`} className="rounded-full border border-sky-500/50 bg-sky-500/10 px-2 py-0.5 font-bold">
+                <span style={l ? { color: levelCss(l) } : undefined}>{e.name}</span> · {fmtDate(e.date)}
+              </Link>
+            )
+          })}
           {grs.map((gr) => (
             <Link key={gr.id} to={`/groupes/${gr.id}`} className="rounded-full border border-accent/50 bg-accent-soft px-2 py-0.5 font-bold">
               <GroupMark g={gr} />

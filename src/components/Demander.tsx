@@ -40,6 +40,9 @@ import { MicStatus, useMicRecorder } from './MicButton'
 import { Spark, useWait, WaitBar } from './Attente'
 import { useAiFlight } from '../aiWait'
 import { Icon, playerName } from './ui'
+import { LevelStripe } from './LevelRing'
+import { groupLevel } from '../levels'
+import { eventLevelOrStage } from '../eventLevels'
 
 /*
  * « Demander » : une seule porte pour tout demander, comme la barre d'adresse d'un navigateur (partie pure : src/demander.ts).
@@ -370,8 +373,11 @@ export function Demander(p: DemanderProps) {
           close()
           p.go?.(r)
         },
+        // « Ouvrir l'événement / le groupe … » : bande de son niveau, comme dans les listes (maquette 13, endroit 5).
+        cls: r.level ? 'relative overflow-hidden' : undefined,
         node: (
           <>
+            <LevelStripe level={r.level} />
             <span className={`shrink-0 text-base font-extrabold ${r.kind === 'select' ? 'text-suggest' : 'text-ai'}`} aria-hidden>
               {r.kind.startsWith('open') ? '↗' : r.kind === 'bilan' ? '?' : r.kind === 'select' ? '+' : r.kind === 'action' ? '✦' : '→'}
             </span>
@@ -762,7 +768,14 @@ function useAskContext(wanted: boolean): AskContext {
   }, [wanted, canRead])
   const names = useLiveQuery(async () => {
     if (!wanted) return undefined
-    const [players, events, groups, config] = await Promise.all([db.players.toArray(), db.events.toArray(), loadTeams().then(() => db.groups.toArray()), db.config.toArray()])
+    const [players, events, groups, config, units, levels] = await Promise.all([
+      db.players.toArray(),
+      db.events.toArray(),
+      loadTeams().then(() => db.groups.toArray()),
+      db.config.toArray(),
+      db.units.toArray().then(alive),
+      db.levels.toArray().then(alive),
+    ])
     // Wellness dans « Demander » (src/wellnessAlert.ts) : groupes activés dont ce compte lit le tableau ; rien n'est lu ici.
     const wellnessOn = WELLNESS_IN_ASK && !!canRead && wellnessEnabledOf(config, { trial: TRIAL, local: !supabase })
     const wellnessGroups = wellnessOn
@@ -773,10 +786,11 @@ function useAskContext(wanted: boolean): AskContext {
       players: alive(players)
         .filter((p) => p.review !== 'refused')
         .map((p) => ({ id: p.id, name: playerName(p) })),
-      events: alive(events).map((e) => ({ id: e.id, name: e.name })),
+      // Niveau (organisateur ou type de stage ; groupe : Pôle, sélection, périmètre) : bande de la ligne « Ouvrir … » (maquette 13).
+      events: alive(events).map((e) => ({ id: e.id, name: e.name, level: eventLevelOrStage(e, units, levels) })),
       groups: alive(groups)
         .filter((g) => can.seeGroup(g))
-        .map((g) => ({ id: g.id, name: g.name })),
+        .map((g) => ({ id: g.id, name: g.name, level: groupLevel(g) })),
     }
   }, [wanted, canRead, role])
   return names ?? {}

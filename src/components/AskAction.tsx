@@ -47,6 +47,10 @@ import { addToGroup, removeFromGroup } from './Groups'
 import { department, hayOf, tokensOf } from './PlayerFilter'
 import { playerName } from './ui'
 import { useWait, WaitLine } from './Attente'
+import { LevelStripe } from './LevelRing'
+import { useLevels, useUnits } from '../installation'
+import { groupLevel } from '../levels'
+import { eventLevelOrStage } from '../eventLevels'
 
 /*
  * Actions de « Demander » : la CARTE DE VALIDATION (partie pure : src/askAction.ts). Une phrase d'action, dite ou tapée dans
@@ -202,6 +206,9 @@ function ActionDialog({ req, onClose }: { req: Request; onClose: () => void }) {
   const { questionReady, actionReady, allowed, access } = useDictation()
   const model = useQuestionModel(true)
   const criteria = useLiveQuery(() => db.criteria.toArray(), [])
+  // Niveau des groupes et des événements proposés (« Ou choisir un autre ») : bande de la ligne (maquette 13, endroit 5).
+  const units = useUnits()
+  const levels = useLevels()
   const [step, setStep] = useState<Step>({ k: 'plan' })
   const [plan, setPlan] = useState<AskPlan | null>(null)
   const [raw, setRaw] = useState<{ recette: unknown; nonGere: string[] } | null>(null)
@@ -696,6 +703,14 @@ function ActionDialog({ req, onClose }: { req: Request; onClose: () => void }) {
     )
   } else if (step.k === 'name') {
     const [best, ...others] = step.choices
+    const levelOf = (id: string) => {
+      if (step.kind === 'groupe') {
+        const g = model.data?.groups.find((x) => x.id === id)
+        return g && groupLevel(g)
+      }
+      const e = model.data?.events.find((x) => x.id === id)
+      return e && eventLevelOrStage(e, units, levels)
+    }
     body = (
       <>
         <p className="text-sm font-bold">Tu voulais dire « {best.name} »{best.date ? ` (${best.date.split('-').reverse().join('/')})` : ''} ?</p>
@@ -731,13 +746,14 @@ function ActionDialog({ req, onClose }: { req: Request; onClose: () => void }) {
               <button
                 key={c.id}
                 type="button"
-                className="flex min-h-10 items-center rounded-md border border-line bg-panel-2 px-3 py-2 text-left text-xs hover:border-accent"
+                className="relative flex min-h-10 items-center overflow-hidden rounded-md border border-line bg-panel-2 px-3 py-2 text-left text-xs hover:border-accent"
                 onClick={() => {
                   if (step.slot === 'suite') setThenTarget(c)
                   else setTarget(c)
                   setStep({ k: 'plan' })
                 }}
               >
+                <LevelStripe level={levelOf(c.id)} />
                 <span className="min-w-0 flex-1 truncate font-bold">{c.name}</span>
                 {c.date && <span className="shrink-0 pl-2 text-[10px] text-muted">{c.date.split('-').reverse().join('/')}</span>}
               </button>

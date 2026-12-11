@@ -3,6 +3,7 @@ import { isNameQuery } from './playerQuery'
 import { nameKey, queryWords, searchByName } from './nameMatch'
 import { currentSport, isHandball, POSITIONS } from './sportConfig'
 import { criterionParam, criterionText, wellnessAsk, type WellnessCriterion } from './wellnessAlert'
+import type { Level } from './levels'
 
 /*
  * « Demander » : une seule porte pour tout demander (src/components/Demander.tsx), comme la barre d'adresse d'un
@@ -143,9 +144,12 @@ export type AskRoute = {
   apply?: AskApply
   /** kind « action » : la carte de validation s'ouvre ici, avec ce qu'a lu detectAction (rien n'est fait sans « Accepter »). */
   action?: { phrase: string; detected: Detected }
+  /** « Ouvrir l'événement / le groupe … » : son niveau (bande de couleur de la ligne, maquette 13, endroit 5). */
+  level?: Level
 }
 
-export type Named = { id: string; name: string }
+/** `level` : niveau d'un événement ou d'un groupe (bande de couleur de sa ligne « Ouvrir … »). */
+export type Named = { id: string; name: string; level?: Level }
 export type AskContext = {
   /** Noms des joueurs de l'appareil (jamais envoyés nulle part) ; absents : pas de proposition « Ouvrir la fiche ». */
   players?: readonly Named[]
@@ -212,8 +216,8 @@ const open = (kind: 'open-player' | 'open-event' | 'open-group', n: Named): AskR
   kind === 'open-player'
     ? { kind, label: `Ouvrir la fiche de ${n.name}`, to: `/joueurs/${n.id}` }
     : kind === 'open-event'
-      ? { kind, label: `Ouvrir l’événement « ${n.name} »`, to: `/evenements/${n.id}` }
-      : { kind, label: `Ouvrir le groupe « ${n.name} »`, to: `/groupes/${n.id}` }
+      ? { kind, label: `Ouvrir l’événement « ${n.name} »`, to: `/evenements/${n.id}`, ...(n.level && { level: n.level }) }
+      : { kind, label: `Ouvrir le groupe « ${n.name} »`, to: `/groupes/${n.id}`, ...(n.level && { level: n.level }) }
 
 const list = (page: AskPage, phrase: string, first = false): AskRoute => ({
   kind: page === 'joueurs' ? 'players' : page === 'evenements' ? 'events' : 'groups',

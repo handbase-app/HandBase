@@ -104,7 +104,7 @@ import {
 } from '../components/SelectionGroup'
 import { periodsIn, seasonBounds, SELECTION_KIND, selectionExitLabel, selectionViewOf, withSelectionView, type SelectionRef, type SelectionView } from '../selections'
 import { groupLevel } from '../levels'
-import { LevelStripe } from '../components/LevelRing'
+import { LevelStripe, LevelTag } from '../components/LevelRing'
 
 /** Onglets de la page Groupes (?onglet=travail ; groupes de joueurs par défaut, sans paramètre). */
 type GroupsTab = 'joueurs' | typeof STAFF.tab
@@ -1190,6 +1190,8 @@ function PlayerGroupDetail() {
   const manage = can.editGroup(role, g) || leads
   // Groupe permanent (Pôle ou sélection) : ni dupliqué, ni archivé, ni supprimé, ni réattribué.
   const fixed = pole || !!sel
+  // Niveau du groupe (Pôle, sélection, périmètre) : bande et mot du niveau en haut de la page (maquette 13, endroit 4).
+  const level = groupLevel(g)
   // Sélection : ceux qui modifient les fiches ajoutent et retirent, dans la vue d'aujourd'hui seulement (une saison passée se lit).
   const selManage = !!sel && canManageSelection(role) && selView === 'courante'
   // Participant (023) : ajoute des joueurs, retire les siens, peut se retirer du groupe. Groupe Pôle : ses dirigeants seuls.
@@ -1399,6 +1401,11 @@ function PlayerGroupDetail() {
       {stampOpen && stamp && <StampWindow stamp={stamp} title="Infos du groupe" onClose={() => setStampOpen(false)} />}
       {pasting && <ImportMesures scope={{ kind: 'groupe', id: g.id, name: g.name, players }} onClose={() => setPasting(false)} />}
         <div>
+          {/* Bloc du titre : bande du niveau à gauche (petit retrait) et le niveau écrit au-dessus du nom, dans sa couleur
+              (maquette 13, endroit 4) ; club ou sans niveau : rien. */}
+          <div className={level ? 'relative pl-3.5' : undefined}>
+          <LevelStripe level={level} className="rounded-full" />
+          <LevelTag level={level} />
           {/* Le nom, et au bout de la rangée « Suivre » puis le ⋮ (actions du groupe, Supprimer en dernier). */}
           <div className="flex items-start justify-between gap-2">
             <h1 className="min-w-0 text-lg font-extrabold">
@@ -1463,6 +1470,7 @@ function PlayerGroupDetail() {
           {teamFollowed(g) && <div className="text-[10px] text-muted">{TEAM_FOLLOW.already}</div>}
           {info && <div className="mt-0.5 text-xs font-bold text-accent">{info}</div>}
           {g.description && <div className="text-xs text-muted">{g.description}</div>}
+          </div>
           {/* Deux tuiles sous le titre (23/11 ; charte, maquette 09b A2 du 11/12) : Wellness (cœur corail) et Vœux (étoile en or). */}
           {((wellnessOn && g.wellness && wellnessRead) || lampOn) && (
             <div className="mt-2 grid max-w-md grid-cols-2 gap-2">

@@ -4,7 +4,10 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { RowAvatar } from '../components/PlayerRow'
 import { scoreLegend } from '../sportContent'
 import { CriterionInput, groupBy, Icon, NoCriteria, NumberField, playerName, PosBadge, PosBadges, QuarterBadge, Segmented, useMe } from '../components/ui'
-import { PlayerAvatar } from '../components/LevelRing'
+import { LevelStripe, PlayerAvatar } from '../components/LevelRing'
+import { useLevels, useUnits } from '../installation'
+import type { Level } from '../levels'
+import { eventLevelOrStage } from '../eventLevels'
 import { can, currentUserId, groupTag, useRole } from '../roles'
 import { loadTeams } from '../teams'
 import { ask, choose, setLeaveGuard, useUnsaved } from '../components/Confirm'
@@ -97,6 +100,9 @@ export default function Evaluate() {
   // Fiches par nom, gardées en mémoire (src/playersCache.ts).
   const players = usePlayersByName() ?? NO_PLAYERS
   const events = useLiveQuery(() => db.events.orderBy('date').reverse().toArray().then(alive), [], [])
+  // Niveau de l'événement évalué (organisateur, sinon type de stage) : bande à gauche de son titre (maquette 13, endroit 6).
+  const units = useUnits()
+  const levels = useLevels()
   const criteria = useLiveQuery(
     () => db.criteria.orderBy('order').toArray().then((cs) => alive(cs).filter((c) => c.active && c.kind === 'subjective')),
     [],
@@ -130,6 +136,7 @@ export default function Evaluate() {
     return () => setRatingFocus(false)
   }, [rating])
   const event = events.find((e) => e.id === eventId)
+  const eventLvl = event && eventLevelOrStage(event, units, levels)
   const own = useLiveQuery(() => (avisId ? db.evaluations.get(avisId) : undefined), [avisId])
   const existing = spontaneous
     ? own && !own.deleted && own.playerId === playerId ? own : undefined
@@ -374,7 +381,8 @@ export default function Evaluate() {
       )}
 
       {listMode ? null : event && !spontaneous ? (
-        <div>
+        <div className={eventLvl ? 'relative pl-3.5' : undefined}>
+          <LevelStripe level={eventLvl} className="rounded-full" />
           {compact ? (
             <div className="flex items-start justify-between gap-2">
               <button data-noswipe className="flex min-w-0 items-center gap-1.5 text-left" onClick={() => setRosterOpen(true)} title={`Liste des ${ew.joueurs} de l’événement`}>
@@ -902,6 +910,7 @@ export default function Evaluate() {
       <div className="grid items-start gap-5 rail:gap-2" style={{ gridTemplateColumns: 'minmax(0, var(--md-col)) minmax(0, 1fr)' }} {...touch}>
         <RosterList
           event={event}
+          level={eventLvl}
           g={eg}
           roster={roster}
           total={fullRoster.length}
@@ -940,6 +949,7 @@ export default function Evaluate() {
  */
 function RosterList({
   event,
+  level,
   g,
   roster,
   total,
@@ -954,6 +964,8 @@ function RosterList({
   onOther,
 }: {
   event: HBEvent
+  /** Niveau de l'événement : bande à gauche de son nom (maquette 13). */
+  level?: Level
   /** Genre de la liste (src/gender.ts). */
   g: Gender
   roster: Player[]
@@ -1002,7 +1014,8 @@ function RosterList({
       aria-label={`${w(g).Joueurs} de l’événement`}
       className="sticky top-[calc(var(--hdr)+1.25rem)] flex max-h-[calc(100dvh-var(--hdr)-2.5rem)] min-w-0 flex-col gap-2 rounded-xl border border-line bg-panel p-2.5 rail:top-[calc(var(--hdr)+0.5rem)] rail:max-h-[calc(100dvh-var(--hdr)-1rem)] rail:gap-1.5 rail:p-1.5"
     >
-      <div className="min-w-0">
+      <div className={`min-w-0 ${level ? 'relative pl-3' : ''}`}>
+        <LevelStripe level={level} className="rounded-full" />
         <BackButton fallback={`/evenements/${event.id}`} label={event.name} className="block w-full hover:text-fg" />
         <div className="truncate text-[10px] text-muted rail:hidden">
           {EVENT_TYPES.find((t) => t.value === event.type)?.label} · {fmtDate(event.date)}

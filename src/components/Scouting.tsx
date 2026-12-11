@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { alive, dayOf, db, fmtDate, newId, plural, remove, save, type HBEvent, type Player, type PlayerGroup, type Rewatch, type Team } from '../db'
+import { alive, dayOf, db, fmtDate, newId, plural, remove, save, today, type HBEvent, type Player, type PlayerGroup, type Rewatch, type Team } from '../db'
 import { can, currentUserId, useRole } from '../roles'
 import { loadTeams } from '../teams'
 import {
@@ -38,6 +38,9 @@ import { FormActions, FormWindow } from './FormWindow'
 import { accord, pluralG, w, type Gender } from '../gender'
 import { pickOrigin } from '../rewatchCore'
 import { useRewatchOrigin } from '../rewatchPlace'
+import { LevelStripe } from './LevelRing'
+import { levelCss } from '../levels'
+import { eventLevelOrStage, rewatchStage } from '../eventLevels'
 
 /*
  * Repérage en tournoi (supabase/041_reperage_tournoi.sql) : bouton « vu », couverture de l'équipe d'observateurs,
@@ -767,19 +770,34 @@ export function RewatchHistory({ playerId, sex }: { playerId: string; sex?: stri
     const events = new Map((await db.events.bulkGet(eventIds)).filter((e): e is HBEvent => !!e).map((e) => [e.id, e]))
     const groups = new Map((await db.groups.bulkGet(rewatch.flatMap((r) => r.groups ?? []))).filter((g): g is PlayerGroup => !!g).map((g) => [g.id, g]))
     const keys = await revisitedKeys(rewatch.flatMap((r) => r.events ?? []))
-    return { rewatch, events, groups, keys }
+    // Niveau des événements visés (organisateur, sinon type de stage) : bande et couleur du stage (maquette 13, endroit 6).
+    const [units, levels] = await Promise.all([db.units.toArray().then(alive), db.levels.toArray().then(alive)])
+    const evLevels = new Map([...events.values()].map((e) => [e.id, eventLevelOrStage(e, units, levels)]))
+    return { rewatch, events, groups, keys, evLevels }
   }, [playerId])
   if (!data?.rewatch.length) return null
-  const { rewatch, events, groups, keys } = data
+  const { rewatch, events, groups, keys, evLevels } = data
+  const day = today()
   const steps = rewatch.map((r) => {
-    const dests = [...(r.events ?? []).map((e) => events.get(e)?.name), ...(r.groups ?? []).map((g) => groups.get(g)?.name)].filter(Boolean)
+    // Stages et groupes visés ; un stage écrit dans la couleur de son niveau.
+    const dests: ReactNode[] = [
+      ...(r.events ?? []).map((id) => {
+        const e = events.get(id)
+        const l = evLevels.get(id)
+        return e && (l ? <b key={id} style={{ color: levelCss(l) }}>{e.name}</b> : <span key={id}>{e.name}</span>)
+      }),
+      ...(r.groups ?? []).map((g) => groups.get(g) && <span key={g}>{groups.get(g)!.name}</span>),
+    ].filter(Boolean)
     const at = revisitedAt(r, keys)
+    // Le premier stage à venir (sinon le dernier passé) : bande de son niveau sur la pastille.
+    const stage = rewatchStage((r.events ?? []).map((id) => events.get(id)), day, (e) => evLevels.get(e.id))
     return {
       key: r.id,
+      level: stage?.level,
       date: r.createdAtServer ? dayOf(r.createdAtServer) : new Date(stamp(r)).toLocaleDateString('sv'),
       node: (
         <span title={r.note}>
-          à revoir {dests.length ? <>au {dests.join(', ')}</> : '(liste générale)'}
+          à revoir {dests.length ? <>au {dests.flatMap((d, i) => (i ? [', ', d] : [d]))}</> : '(liste générale)'}
           <span className="text-muted"> · {isMyRewatch(r) ? 'toi' : (r.createdByName ?? '?')}</span>
           {isRevisited(r, keys) && (
             <span className="font-bold text-emerald-300"> → {w(sex).revu} ✓{at && events.get(at) ? ` (${events.get(at)!.name})` : ''}</span>
@@ -798,7 +816,10 @@ export function RewatchHistory({ playerId, sex }: { playerId: string; sex?: stri
         {steps.map((s, i) => (
           <span key={s.key} className="inline-flex items-center gap-1.5">
             {i > 0 && <span className="text-muted">→</span>}
-            <span className="rounded-full border border-line bg-panel-2 px-2 py-0.5">{s.node}</span>
+            <span className={`relative overflow-hidden rounded-full border border-line bg-panel-2 py-0.5 pr-2 ${s.level ? 'pl-3' : 'pl-2'}`}>
+              <LevelStripe level={s.level} />
+              {s.node}
+            </span>
           </span>
         ))}
       </div>

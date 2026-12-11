@@ -87,12 +87,26 @@ export function PlayerAvatar({ p, size }: { p: Pick<Player, 'firstName' | 'lastN
  * Liseré du niveau sur le bord gauche d'une carte de groupe ou d'événement (maquette 12 B, 11/12) : la couleur des anneaux
  * des joueurs (France bleu, Pôle vert, Ligue rouge, Comité orange). La carte doit être `relative overflow-hidden`.
  */
-export function LevelStripe({ level }: { level?: Level }) {
+export function LevelStripe({ level, className = '' }: { level?: Level; /** Bloc qui n'est pas une carte : bande arrondie (`rounded-full`). */ className?: string }) {
   if (!level) return null
   return (
     <>
-      <span aria-hidden data-niveau={level} className="pointer-events-none absolute inset-y-0 left-0 w-[5px]" style={{ background: levelCss(level) }} />
+      <span aria-hidden data-niveau={level} className={`pointer-events-none absolute inset-y-0 left-0 w-[5px] ${className}`} style={{ background: levelCss(level) }} />
       <span className="sr-only">Niveau {LEVEL_TONES[level].label}</span>
     </>
+  )
+}
+
+/**
+ * Petit mot du niveau au-dessus du titre d'une page de groupe ou d'événement (maquette 13, endroit 4) : « FRANCE »,
+ * « PÔLE », « LIGUE », « COMITÉ », en capitales, dans la couleur du niveau. Lu par la bande (LevelStripe) : caché aux
+ * lecteurs d'écran.
+ */
+export function LevelTag({ level }: { level?: Level }) {
+  if (!level) return null
+  return (
+    <span aria-hidden data-niveau-mot={level} className="mb-0.5 block text-[10.5px] leading-tight font-extrabold tracking-[0.08em] uppercase" style={{ color: levelCss(level) }}>
+      {LEVEL_TONES[level].label}
+    </span>
   )
 }

@@ -65,6 +65,9 @@ import PlayerDetail from './PlayerDetail'
 import { YearPicker } from '../components/YearPicker'
 import { putYears, recentYears } from '../birthYears'
 import { SEX_LABELS, w, type Gender } from '../gender'
+import { LevelStripe } from '../components/LevelRing'
+import { useLevels, useUnits } from '../installation'
+import { eventLevelOrStage } from '../eventLevels'
 
 type Model = QuestionModel
 /** Ce dont les pastilles ont besoin (noms, critères, événements). */
@@ -404,6 +407,9 @@ function AnswerView({
   setMap: (patch: { mr?: string; md?: string; mc?: string }) => void
 }) {
   const nav = useNavigate()
+  // Tableau « par événement » : bande du niveau de chaque événement (organisateur, sinon type de stage ; maquette 13, endroit 5).
+  const units = useUnits()
+  const levels = useLevels()
   const cond = hasConditions(recipe)
   const f = recipe.pop.sex === 'F'
   const g: Gender = f ? 'F' : undefined
@@ -558,8 +564,10 @@ function AnswerView({
             const t: Tally = { seen: row.match, total: row.total }
             // Par événement : pas de liste à ouvrir (un joueur y est compté s'il y a été vu ; le filtre d'événement compte aussi sa liste).
             const go = row.key && by !== 'event' ? () => open(restrict(recipe, by, row.key)) : undefined
+            const rowEvent = by === 'event' && row.key ? model.data?.events.find((e) => e.id === row.key) : undefined
             return (
-              <button key={row.key || '?'} type="button" disabled={!go} onClick={go} className="card flex min-h-11 items-center gap-3 px-3 py-2 text-left transition hover:border-accent disabled:opacity-80">
+              <button key={row.key || '?'} type="button" disabled={!go} onClick={go} className="card relative flex min-h-11 items-center gap-3 overflow-hidden px-3 py-2 text-left transition hover:border-accent disabled:opacity-80">
+                <LevelStripe level={rowEvent && eventLevelOrStage(rowEvent, units, levels)} />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-sm font-bold ${row.key ? '' : 'text-muted italic'}`}>{label}</span>
                   <span className="mt-1 flex items-center gap-2 text-[10px] text-muted">
