@@ -3,7 +3,7 @@
  * proposées par l'avis vocal, étiquette « proposé ». Il s'accorde au thème (src/theme.ts : Nuit, Océan, Charbon, Clair,
  * Sable, Ciel) ou au style de l'installation (src/uiStyle.ts : Sport, Officiel, Salle — le style l'emporte, comme pour les
  * autres couleurs). Aucun réglage pour l'utilisateur. La marque (icône de l'appli, écusson, écran d'ouverture) garde
- * toujours la menthe #89F7B3 → #61D0D1 : elle n'utilise pas ces variables. Le mot « Nextar » (en-tête, connexion) les suit.
+ * toujours son bleu ciel #9BDCFA → #4CC3F5 (menthe jusqu’au 11/12) : elle n'utilise pas ces variables. Le mot « Nextar » (en-tête, connexion) les suit.
  *
  * Variables posées sur <html> (src/theme.ts, applyTheme) ; dégradé, halo et fond « soft » en sont tirés dans src/index.css.
  * Fichier pur : testé par tools/test-capsule-notes.ts (chaque thème et style a son néon, contrastes).
@@ -20,7 +20,7 @@ export interface Neon {
   text: string
 }
 
-/** La menthe du logo (thème Nuit, d'origine). */
+/** La menthe du premier logo (thème Nuit de l'ancien style, gardée telle quelle). */
 export const BRAND_NEON: Neon = { a: '#89f7b3', b: '#61d0d1', ink: '#0a182d', text: '#89f7b3' }
 
 /** Variables CSS d'un néon. */

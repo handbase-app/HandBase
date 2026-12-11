@@ -29,7 +29,7 @@ assert.ok(band, '« NEXTAR » de la bande introuvable dans public/brand/nextar-p
 const STAR = 'M407.71,131.10 L351.49,137.70 L318.78,91.51'
 const X = 'M129,161 h69 L359,391 h-69 Z'
 assert.ok(shield.includes(STAR) && shield.includes(X), 'écusson : X et étoile')
-assert.ok(shield.includes('#89F7B3') && shield.includes('#61D0D1') && shield.includes('#0A182D'), 'écusson : menthe et bleu nuit')
+assert.ok(shield.includes('#9BDCFA') && shield.includes('#4CC3F5') && shield.includes('#0A182D'), 'écusson : bleu ciel et bleu nuit')
 for (const f of ['public/brand/nextar-pictogramme.svg', 'public/brand/nextar.svg', 'public/brand/nextar-sombre.svg', 'public/icon.svg', 'public/favicon.svg'])
   assert.ok(!/<text\b/.test(read(f)), `${f} : texte en <text> (doit être en tracés)`)
 
@@ -37,7 +37,7 @@ for (const f of ['public/brand/nextar-pictogramme.svg', 'public/brand/nextar.svg
 const icon = read('public/icon.svg')
 assert.ok(icon.includes(STAR) && icon.includes(X), 'icon.svg : X et étoile de l’écusson')
 assert.ok(/<rect width="512" height="512" rx="\d+" fill="url\(#bgi\)"\/>/.test(icon), 'icon.svg : carré arrondi')
-assert.ok(icon.includes('#89F7B3') && icon.includes('#61D0D1'), 'icon.svg : dégradé menthe absent')
+assert.ok(icon.includes('#9BDCFA') && icon.includes('#4CC3F5'), 'icon.svg : dégradé bleu ciel absent')
 assert.deepEqual(png(join(pub, 'icon-192.png')), { w: 192, h: 192, color: 6 }, 'icon-192.png')
 assert.deepEqual(png(join(pub, 'icon-512.png')), { w: 512, h: 512, color: 6 }, 'icon-512.png')
 assert.deepEqual(png(join(pub, 'icon-maskable-512.png')), { w: 512, h: 512, color: 2 }, 'maskable opaque')

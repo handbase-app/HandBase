@@ -7,7 +7,7 @@ import type { SportWord } from '../sportWordmark'
  * nom et logo » ; src/appBrandCore.ts). Distincte de celle de l'organisation qui l'utilise (fédération, ligue… : nom et
  * logo de Réglages → Style de l'installation, affichés sur l'accueil).
  *
- * Logo Nextar (30/11/2026) : l'ÉCUSSON, forme classique à pointe, bande menthe portant « NEXTAR », X à l'étoile filante
+ * Logo Nextar (30/11/2026) : l'ÉCUSSON, forme classique à pointe, bande bleu ciel portant « NEXTAR » (menthe jusqu’au 11/12, passée au bleu de la charte), X à l'étoile filante
  * sur le bleu nuit. Fichiers : public/brand/nextar-pictogramme.svg (l'écusson seul, détouré), public/brand/nextar.svg et
  * nextar-sombre.svg (écusson + mot « Nextar », fond clair / sombre), icônes de l'appli et favicons (public/, tools/icones-sport.py).
  * L'écusson a son propre fond bleu nuit et son liseré : lisible dans tous les styles, en clair comme en sombre.
@@ -53,7 +53,7 @@ export function NextarStar({ className = 'h-4 w-4' }: { className?: string }) {
 
 /**
  * Le mot « Nextar » du logo (le X est une étoile filante), en ligne : bouton « Demander » de l'en-tête. Lettres en
- * currentColor (suivent le thème), traînée et étoile au néon du thème (src/neon.ts : la menthe du logo en thème Nuit). En-tête
+ * currentColor (suivent le thème), traînée et étoile au néon du thème (src/neon.ts : le bleu ciel dans le style de la charte, la menthe en thème Nuit). En-tête
  * (après l'écusson) et écran de connexion (NextarLogo, `sport` : nom du sport dessous). `spin` : l'étoile tourne.
  */
 export function NextarWordmark({ className = 'h-5', spin = false, sport }: { className?: string; spin?: boolean; sport?: SportWord }) {
@@ -64,13 +64,13 @@ export function NextarWordmark({ className = 'h-5', spin = false, sport }: { cla
     <svg viewBox={box} className={`w-auto shrink-0 ${className}`} aria-hidden>
       <defs>
         <linearGradient id={`c${id}`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" style={{ stopColor: 'var(--neon-b, #61D0D1)' }} stopOpacity="0" />
-          <stop offset="0.6" style={{ stopColor: 'var(--neon-b, #61D0D1)' }} stopOpacity="0.85" />
-          <stop offset="1" style={{ stopColor: 'var(--neon-a, #89F7B3)' }} />
+          <stop offset="0" style={{ stopColor: 'var(--neon-b, #4CC3F5)' }} stopOpacity="0" />
+          <stop offset="0.6" style={{ stopColor: 'var(--neon-b, #4CC3F5)' }} stopOpacity="0.85" />
+          <stop offset="1" style={{ stopColor: 'var(--neon-a, #9BDCFA)' }} />
         </linearGradient>
         <linearGradient id={`s${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--neon-a, #89F7B3)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--neon-b, #61D0D1)' }} />
+          <stop offset="0" style={{ stopColor: 'var(--neon-a, #9BDCFA)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--neon-b, #4CC3F5)' }} />
         </linearGradient>
       </defs>
       <path
@@ -87,8 +87,8 @@ export function NextarWordmark({ className = 'h-5', spin = false, sport }: { cla
         strokeWidth="4.3"
         strokeLinejoin="round"
       />
-      {/* Néon écrit du thème (src/neon.ts : la menthe du logo en thème Nuit, plus soutenu en thème clair). */}
-      {sport && <path d={sport.d} style={{ fill: 'var(--neon-text, #89F7B3)' }} />}
+      {/* Néon écrit du thème (src/neon.ts : bleu ciel dans la charte, menthe en thème Nuit, plus soutenu en thème clair). */}
+      {sport && <path d={sport.d} style={{ fill: 'var(--neon-text, #9BDCFA)' }} />}
     </svg>
   )
 }
@@ -98,7 +98,7 @@ const SHIELD_BAND_WORD =
   'M-120.6 -99.4V-136.4H-114.8L-112.4 -129V-99.4ZM-95.1 -99.4 -116.9 -127.4 -114.8 -136.4 -93 -108.5ZM-95.1 -99.4 -97.3 -106.8V-136.4H-89V-99.4ZM-75.1 -99.4V-136.4H-66.9V-99.4ZM-68.8 -99.4V-106.5H-48.5V-99.4ZM-68.8 -114.9V-121.7H-50.4V-114.9ZM-68.8 -129.3V-136.4H-48.8V-129.3ZM-12.6 -99.4 -22.9 -115.9H-23.9L-38.2 -136.4H-28.4L-18.2 -120.9H-17.2L-2.9 -99.4ZM-38.8 -99.4 -25.2 -119.2 -18.8 -115.7 -29.5 -99.4ZM-16.9 -116.9 -23.2 -120.4 -12.9 -136.4H-3.6ZM17.3 -99.4V-135.9H25.5V-99.4ZM5.7 -129.2V-136.4H37.1V-129.2ZM45.8 -99.4 60.4 -136.4H67.9L82.4 -99.4H73.7L62.6 -130.1H65.6L54.3 -99.4ZM54.1 -106.1V-112.8H74.3V-106.1ZM99.8 -114.7V-120.8H107.6Q110.1 -120.8 111.4 -122Q112.8 -123.3 112.8 -125.4Q112.8 -127.4 111.5 -128.7Q110.2 -130 107.7 -130H99.8V-136.4H108.6Q112.3 -136.4 115.1 -135Q117.9 -133.6 119.4 -131.2Q121 -128.7 121 -125.5Q121 -122.3 119.4 -119.8Q117.9 -117.4 115 -116Q112.2 -114.7 108.4 -114.7ZM93.5 -99.4V-136.4H101.8V-99.4ZM113.7 -99.4 102.1 -115.4 109.7 -117.4 123.4 -99.4Z'
 
 /**
- * Écusson Nextar en ligne (public/brand/nextar-pictogramme.svg, détouré : bande menthe « NEXTAR », X et étoile filante sur
+ * Écusson Nextar en ligne (public/brand/nextar-pictogramme.svg, détouré : bande bleu ciel « NEXTAR », X et étoile filante sur
  * le bleu nuit, liseré blanc) : en-tête, avant le mot « Nextar » ; bouton « Demander » du menu de gauche sur téléphone
  * couché (AskButton, src/components/Demander.tsx) ; écran de connexion (NextarLogo). `spin` : l'étoile tourne (demande en
  * cours), l'écusson reste immobile. Proportions 322 × 382 : dans une boîte carrée, il est centré.
@@ -115,13 +115,13 @@ export function NextarPictogram({ className = 'h-9 w-9', spin = false }: { class
           <stop offset="1" stopColor="#0A182D" />
         </linearGradient>
         <linearGradient id={`m${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#89F7B3" />
-          <stop offset="1" stopColor="#61D0D1" />
+          <stop offset="0" stopColor="#9BDCFA" />
+          <stop offset="1" stopColor="#4CC3F5" />
         </linearGradient>
         <linearGradient id={`c${id}`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#61D0D1" stopOpacity="0" />
-          <stop offset="0.6" stopColor="#61D0D1" stopOpacity="0.85" />
-          <stop offset="1" stopColor="#89F7B3" />
+          <stop offset="0" stopColor="#4CC3F5" stopOpacity="0" />
+          <stop offset="0.6" stopColor="#4CC3F5" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#9BDCFA" />
         </linearGradient>
         <clipPath id={`k${id}`}>
           <path d={shield} />

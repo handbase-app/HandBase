@@ -111,7 +111,7 @@ export const STYLES: UiStyle[] = [
       onBrand: '#ffffff',
       emph: { bg: '#075985', bg2: '#0a5078', fg: '#ffffff', muted: '#d6ebf8', accent: '#e0f2fe', onAccent: '#04192a', line: '#2a7fb0' },
       scale: '#0277bd',
-      neon: { a: '#34d399', b: '#06b6d4', ink: '#0a182d', text: '#0f766e' },
+      neon: { a: '#4cc3f5', b: '#0ea5e9', ink: '#04192a', text: '#075985' },
     },
     dark: {
       bg: '#0a111d',
@@ -128,7 +128,7 @@ export const STYLES: UiStyle[] = [
       onBrand: '#04192a',
       emph: { bg: '#0c2b40', bg2: '#123a55', fg: '#e5ecf6', muted: '#a9c6da', accent: '#4cc3f5', onAccent: '#04192a', line: '#1f4c6b' },
       scale: '#4cc3f5',
-      neon: { a: '#89f7b3', b: '#61d0d1', ink: '#0a182d', text: '#89f7b3' },
+      neon: { a: '#9bdcfa', b: '#4cc3f5', ink: '#04192a', text: '#9bdcfa' },
     },
   },
   { id: 'actuel', label: 'Actuel', note: 'l’appli d’avant la charte de la suite, six thèmes de couleurs' },
