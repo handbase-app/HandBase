@@ -63,7 +63,7 @@ type Info = (g: Pick<PlayerGroup, 'sex' | 'department' | 'years' | 'scope'>, reg
 
 // ---------- Interrupteur (gardé pour la session seulement) ----------
 
-const KEY = 'handbase.groupes.tous'
+const KEY = 'nextar.groupes.tous'
 let on = (() => {
   try {
     return sessionStorage.getItem(KEY) === '1'

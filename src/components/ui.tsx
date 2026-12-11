@@ -7,7 +7,7 @@ import { LEVEL_TAGS, LEVEL_TONES, type Level } from '../levels'
 
 // ---------- Identité de l'utilisateur sur cet appareil ----------
 
-const ME_KEY = 'handbase.me'
+const ME_KEY = 'nextar.me'
 export function getMe(): string {
   // « Voir comme… » : le nom du membre simulé (pour « mes avis », « noté par moi »…).
   const spy = spyTarget()

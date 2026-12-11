@@ -43,7 +43,7 @@ const offline = (): Res<never> => ({ ok: false, error: 'Il faut être en ligne p
 
 // ---------- Sur l'appareil ----------
 
-const LAMP_PREFIX = `handbase${TRIAL ? '-essai' : ''}.lampe.`
+const LAMP_PREFIX = `nextar${TRIAL ? '-essai' : ''}.lampe.`
 interface LocalLamp {
   coach: Record<string, number>
   wishes: string[]
@@ -301,7 +301,7 @@ export function seedDemoLamp(demo: DemoLamp) {
 export function clearDemoLamp() {
   try {
     const keys: string[] = []
-    const journal = `handbase${TRIAL ? '-essai' : ''}.journal.demo-`
+    const journal = `nextar${TRIAL ? '-essai' : ''}.journal.demo-`
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
       if (k?.startsWith(LAMP_PREFIX + 'demo-') || k?.startsWith(journal)) keys.push(k)

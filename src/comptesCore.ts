@@ -6,19 +6,20 @@
  * compte de test a été ajouté) et au plus MAX_TEST comptes de test. Un seul est actif ; les autres sont « garés » :
  * leur session (jetons) dans IndexedDB « hb-session » (même stockage que la session active, src/sessionStore.ts).
  *
- * CHAQUE COMPTE A SON ESPACE LOCAL : sa base Dexie (« handbase » pour la maison, « handbase-compte-<id> » pour un compte de
- * test) et ses réglages handbase.* (curseurs de synchro, rôle gardé, propriétaire des données…), rangés à part quand il est
+ * CHAQUE COMPTE A SON ESPACE LOCAL : sa base Dexie (« nextar » pour la maison, « nextar-compte-<id> » pour un compte de
+ * test) et ses réglages nextar.* (curseurs de synchro, rôle gardé, propriétaire des données…), rangés à part quand il est
  * garé, remis en place quand il redevient actif. Un compte joueur n'ouvre donc jamais la base du staff ; revenir sur
  * l'administrateur est immédiat (rien à retélécharger, seulement les nouveautés). Le thème reste un réglage de l'appareil.
  */
+import { currentDbName, renameBundle } from './nomsLocaux'
 
 /** Base Dexie du compte maison (celle d'avant cette fonction : rien ne change pour qui n'ajoute jamais de compte). */
-export const HOME_DB = 'handbase'
+export const HOME_DB = 'nextar'
 /** Base active (stockage local, lu de façon synchrone à l'ouverture de la base, src/db.ts ; copié pour le service worker). */
 export const BASE_KEY = 'hb-comptes.base'
 /** Comptes gardés sur l'appareil (IndexedDB « hb-session »). */
 export const LIST_KEY = 'hb-comptes.liste'
-/** Réglages handbase.* d'un compte garé (IndexedDB « hb-session »). */
+/** Réglages nextar.* d'un compte garé (IndexedDB « hb-session »). */
 export const bundleKey = (uid: string) => `hb-comptes.reglages.${uid}`
 /** Comptes de test au plus, en plus du compte maison. */
 export const MAX_TEST = 2
@@ -28,13 +29,17 @@ export const CHANNEL = 'hb-comptes'
 const UID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Base d'un compte de test. */
-export const testDbName = (uid: string) => `handbase-compte-${uid.toLowerCase()}`
-export const isTestDb = (name: string | null | undefined) => !!name && /^handbase-compte-/.test(name) && UID.test(name.slice('handbase-compte-'.length))
+export const testDbName = (uid: string) => `nextar-compte-${uid.toLowerCase()}`
+export const isTestDb = (name: string | null | undefined) => !!name && /^nextar-compte-/.test(name) && UID.test(name.slice('nextar-compte-'.length))
 
 /** Base à ouvrir (valeur gardée, si elle est valable ; sinon la maison). */
-export const activeDbOf = (stored: string | null | undefined) => (isTestDb(stored) ? stored! : HOME_DB)
-/** Nom réel d'une base : la maison s'appelle « handbase-essai » en version d'essai (VITE_TRIAL, serveur de test compris). */
-export const realDbName = (name: string, trial: boolean) => (name === HOME_DB && trial ? 'handbase-essai' : name)
+// Nom gardé avant le passage à « nextar » (« nextar-compte-<id> ») : lu sous son nom d'aujourd'hui (src/nomsLocaux.ts).
+export const activeDbOf = (stored: string | null | undefined) => {
+  const name = stored ? currentDbName(stored) : stored
+  return isTestDb(name) ? name! : HOME_DB
+}
+/** Nom réel d'une base : la maison s'appelle « nextar-essai » en version d'essai (VITE_TRIAL, serveur de test compris). */
+export const realDbName = (name: string, trial: boolean) => (name === HOME_DB && trial ? 'nextar-essai' : name)
 
 export interface SavedAccount {
   uid: string
@@ -133,10 +138,10 @@ export function addTest(list: SavedAccount[], acc: Identity, session: string, ac
 export const removeTest = (list: SavedAccount[], uid: string) => list.filter((a) => a.home || a.uid !== uid)
 
 /** Clés du stockage local qui appartiennent au compte (comme l'effacement de src/sync.ts, wipeDevice : thème exclu). */
-// Version d'essai : mêmes réglages sous « handbase-essai. » (curseurs de synchro, périmètre…), rangés de même.
-export const isAccountKey = (k: string) => /^handbase(-essai)?\./.test(k) && !/^handbase(-essai)?\.theme$/.test(k)
+// Version d'essai : mêmes réglages sous « nextar-essai. » (curseurs de synchro, périmètre…), rangés de même.
+export const isAccountKey = (k: string) => /^nextar(-essai)?\./.test(k) && !/^nextar(-essai)?\.theme$/.test(k)
 
-/** Réglages du compte (clés handbase.* du stockage local), à ranger quand on le quitte. */
+/** Réglages du compte (clés nextar.* du stockage local), à ranger quand on le quitte. */
 export function bundleOf(entries: Iterable<[string, string]>): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [k, v] of entries) if (isAccountKey(k)) out[k] = v
@@ -145,8 +150,10 @@ export function bundleOf(entries: Iterable<[string, string]>): Record<string, st
 
 export function parseBundle(text: string | null | undefined): Record<string, string> {
   try {
-    const o = JSON.parse(text ?? '{}') as Record<string, unknown>
-    if (!o || typeof o !== 'object' || Array.isArray(o)) return {}
+    const raw = JSON.parse(text ?? '{}') as Record<string, unknown>
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+    // Réglages garés avant le passage à « nextar » : sous leur nom d'aujourd'hui.
+    const o = renameBundle(raw)
     return Object.fromEntries(Object.entries(o).filter(([k, v]) => isAccountKey(k) && typeof v === 'string')) as Record<string, string>
   } catch {
     return {}

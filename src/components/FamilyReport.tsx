@@ -33,7 +33,7 @@ import { fmtValue, groupBy } from './ui'
  */
 
 const NOTE_MAX = 1200
-const noteKey = (id: string) => `handbase.bilan-famille.${id}`
+const noteKey = (id: string) => `nextar.bilan-famille.${id}`
 const readNote = (id: string) => {
   try {
     return sessionStorage.getItem(noteKey(id)) ?? ''

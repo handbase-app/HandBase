@@ -282,7 +282,7 @@ export async function upcomingEvents(n: number) {
 }
 
 /** Dernière visite du fil (sur cet appareil), pour la pastille des nouveautés. */
-const SEEN_KEY = 'handbase.feedSeen'
+const SEEN_KEY = 'nextar.feedSeen'
 export function feedSeen() {
   try {
     // Première visite : les 3 derniers jours comptent comme nouveaux (pas tout l'historique).

@@ -10,7 +10,7 @@
 // Isolation multi-origine (crossOriginIsolated) pour le calcul sur plusieurs cœurs : voir coi-sw.js.
 // Ajouter ?sans-isolation à l'adresse pour s'en passer.
 (function () {
-  var KEY = 'handbase.essai-dictee.coi-reload'
+  var KEY = 'nextar.essai-dictee.coi-reload'
   if (self.crossOriginIsolated) { try { sessionStorage.removeItem(KEY) } catch (e) {} return }
   if (!('serviceWorker' in navigator) || !window.isSecureContext) { window.coiNote = 'service worker indisponible'; return }
   if (/[?&]sans-isolation/.test(location.search)) { window.coiNote = 'désactivée par ?sans-isolation'; return }

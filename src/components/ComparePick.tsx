@@ -44,7 +44,7 @@ export function useComparePick(): ComparePick {
  * Sélection commune, pour les listes sans mode comparaison (joueurs, bilan, suivis, « À revoir »…) :
  * gardée pendant la session, affichée dans une barre en bas de l'écran (GlobalCompareBar).
  */
-const PICK_KEY = 'handbase.compare'
+const PICK_KEY = 'nextar.compare'
 let gPicked: string[] = (() => {
   try {
     return (JSON.parse(sessionStorage.getItem(PICK_KEY) ?? '[]') as string[]).slice(0, COMPARE_MAX)

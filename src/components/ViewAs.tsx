@@ -128,8 +128,8 @@ export function SpyBanner() {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => setBlocked(false), 3000)
     }
-    window.addEventListener('handbase:readonly', flash)
-    return () => window.removeEventListener('handbase:readonly', flash)
+    window.addEventListener('nextar:readonly', flash)
+    return () => window.removeEventListener('nextar:readonly', flash)
   }, [])
   if (!t) return null
   return (

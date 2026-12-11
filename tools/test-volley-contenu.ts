@@ -50,8 +50,8 @@ const parsed = parseRows(rowsFromJson(file))
 const criteria: Criterion[] = parsed.rows.map(({ c }) => ({ ...c, updatedAt: 0 }) as Criterion)
 const byId = new Map(criteria.map((c) => [c.id, c]))
 
-await t('fichier au format des critères (handbase-criteres), importé sans erreur avec les postes du volley', () => {
-  assert.equal(json.format, 'handbase-criteres')
+await t('fichier au format des critères (nextar-criteres), importé sans erreur avec les postes du volley', () => {
+  assert.equal(json.format, 'nextar-criteres')
   assert.equal(json.version, 1)
   assert.deepEqual(parsed.errors, [])
   assert.equal(parsed.rows.length, json.criteria.length)

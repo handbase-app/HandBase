@@ -17,7 +17,7 @@ import { supabase } from './sync'
 /*
  * Affichage des listes de joueurs : pictogrammes au bout des lignes (src/pictos.ts) et « Sous le nom » (src/sousNom.ts).
  * Un seul réglage pour toutes les listes, changé depuis n'importe laquelle et appliqué partout en direct.
- * - Appareil : localStorage (« handbase.pictos », « handbase.sousNom » ; rien tant que c'est le défaut) : marche hors ligne
+ * - Appareil : localStorage (« nextar.pictos », « nextar.sousNom » ; rien tant que c'est le défaut) : marche hors ligne
  *   et avant la connexion.
  * - Compte : hb_profiles.affichage (supabase/063_affichage.sql), lu avec le rôle à la connexion (src/roles.ts, même requête).
  *   S'il y a une valeur, elle gagne ; sinon celle de l'appareil y est envoyée une fois. Chaque changement part 1,5 s après la

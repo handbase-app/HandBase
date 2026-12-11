@@ -258,8 +258,8 @@ t('câblage (src/sync.ts) : relecture marquée ouverte au début, fermée après
   assert.ok(sync.includes('if (!d.confirm || open.has(table)) continue'))
   assert.ok(sync.includes('return rouvrir(flags, open)'))
   assert.ok(sync.includes('const flags = answer && rouvrir(answer, ouvertes())'))
-  // Gardée sous handbase.* : effacée avec l'appareil (wipeDevice).
-  assert.ok(sync.includes("const OPEN_KEY = `handbase${TRIAL ? '-essai' : ''}.lecture.inachevee`"))
+  // Gardée sous nextar.* : effacée avec l'appareil (wipeDevice).
+  assert.ok(sync.includes("const OPEN_KEY = `nextar${TRIAL ? '-essai' : ''}.lecture.inachevee`"))
 })
 
 chain.then(

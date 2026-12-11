@@ -81,7 +81,7 @@
         try {
           var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}
           var seen = false
-          try { seen = !!sessionStorage.getItem('handbase.splash'); sessionStorage.setItem('handbase.splash', '1') } catch (e) {}
+          try { seen = !!(sessionStorage.getItem('nextar.splash') || sessionStorage.getItem('handbase.splash')); sessionStorage.setItem('nextar.splash', '1') } catch (e) {}
           if (seen && nav.type === 'reload') return drop()
           h.classList.add('splash-on')
           // Début de l'animation (premier affichage) : origine du temps de l'écran d'ouverture (src/splashScreen.ts).
@@ -91,7 +91,8 @@
           var session = false
           try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i) || '')) session = true } catch (e) {}
           var server = false
-          try { server = !!localStorage.getItem('handbase.supabase') } catch (e) {}
+          // Ancien nom (« handbase.* ») : passé sous « nextar.* » juste après, par src/migrationCles.ts.
+          try { server = !!(localStorage.getItem('nextar.supabase') || localStorage.getItem('handbase.supabase')) } catch (e) {}
           if (server && !session) s.classList.add('sp-short')
           window.setTimeout(function () { if (!window.__splash) drop() }, 12000)
         } catch (e) {

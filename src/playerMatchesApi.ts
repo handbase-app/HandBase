@@ -56,7 +56,7 @@ export function pdfSheetProvider(file: Blob, source: SheetSource = 'joueur'): Sh
 
 // ---------- Rattachements et repères sur l'appareil (mode essai) ----------
 
-const LOCAL_KEY = (pid: string, what: string) => `handbase${TRIAL ? '-essai' : ''}.moi.${what}.${pid}`
+const LOCAL_KEY = (pid: string, what: string) => `nextar${TRIAL ? '-essai' : ''}.moi.${what}.${pid}`
 function readLocal<T>(pid: string, what: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(LOCAL_KEY(pid, what))

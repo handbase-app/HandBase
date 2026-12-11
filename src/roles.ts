@@ -37,10 +37,10 @@ export const ROLE_HELP: Record<Role, string> = {
   },
 }
 
-const ROLE_KEY = 'handbase.role'
-const UID_KEY = 'handbase.uid'
-const DEPTS_KEY = 'handbase.departments'
-const PLAYER_KEY = 'handbase.playerId'
+const ROLE_KEY = 'nextar.role'
+const UID_KEY = 'nextar.uid'
+const DEPTS_KEY = 'nextar.departments'
+const PLAYER_KEY = 'nextar.playerId'
 
 const read = (k: string) => {
   try {

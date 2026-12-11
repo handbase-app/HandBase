@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { guardWrite, spyTarget } from './spy'
 import { activeDbOf, BASE_KEY, HOME_DB, realDbName } from './comptesCore'
+import { installCopy } from './recopieBase'
 import { viewAsMiddleware } from './viewAsFilter'
 import type { MatchSheet } from './matchSheet'
 import type { QuestionLogFields } from './questionLogCore'
@@ -659,8 +660,8 @@ export const DEMO = !!import.meta.env.VITE_DEMO
 export const TRIAL_LABEL = DEMO ? 'DÉMONSTRATION · DONNÉES FICTIVES' : 'VERSION D’ESSAI'
 
 /**
- * Base de l'espace du compte actif (« Changer de compte », src/comptesCore.ts) : « handbase » sauf quand un compte de test
- * est actif (sa base à lui, « handbase-compte-<id> ») ; lu ici, avant toute ouverture.
+ * Base de l'espace du compte actif (« Changer de compte », src/comptesCore.ts) : « nextar » sauf quand un compte de test
+ * est actif (sa base à lui, « nextar-compte-<id> ») ; lu ici, avant toute ouverture.
  */
 const accountDb = (() => {
   try {
@@ -670,7 +671,7 @@ const accountDb = (() => {
   }
 })()
 
-// Version d'essai : « handbase-essai » pour la maison, la base à part d'un compte de test sinon (jamais la même pour deux comptes).
+// Version d'essai : « nextar-essai » pour la maison, la base à part d'un compte de test sinon (jamais la même pour deux comptes).
 export const db = new Dexie(realDbName(accountDb, TRIAL)) as Dexie & {
   players: EntityTable<Player, 'id'>
   criteria: EntityTable<Criterion, 'id'>
@@ -777,6 +778,9 @@ db.version(18).stores({ expressions: 'id, owner, updatedAt' })
 // v19 : boîte « À valider » (propositions de mesures gardées pour plus tard ou déposées par le serveur MCP,
 // supabase/067_propositions.sql). Hors de la synchronisation générale : src/propositions.ts les envoie et les relit lui-même.
 db.version(19).stores({ propositions: 'id, owner, updatedAt' })
+
+// Nouvelle base créée sur un appareil qui avait l'ancienne (« nextar… ») : tout est recopié avant la première lecture.
+installCopy(db)
 
 // « Voir comme… » : l'écran ne lit que le périmètre du membre simulé (src/viewAsFilter.ts). Hors simulation : rien.
 if (spyTarget()) db.use(viewAsMiddleware)

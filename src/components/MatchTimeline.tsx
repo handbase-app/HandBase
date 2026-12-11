@@ -17,7 +17,7 @@ import { useTypeFilter } from './TypeChips'
 import { PlaceMark } from './Videos'
 
 /** Types d'actions affichés au séquençage, gardés sur l'appareil. */
-const SEQ_TYPES_KEY = 'handbase.sequenceur.types'
+const SEQ_TYPES_KEY = 'nextar.sequenceur.types'
 
 /*
  * Frise du match sous la vidéo : un repère par action de la feuille de match, à son temps vidéo (toutes les actions du
@@ -113,7 +113,7 @@ const FILTERS: { k: Filter; label: string; kinds?: ActionKind[] }[] = [
   { k: 'cards', label: 'Cartons', kinds: ['avert', 'disq', 'bleu'] },
   { k: 'tm', label: 'Temps morts', kinds: ['tm'] },
 ]
-const FILTER_KEY = 'handbase.frise.filtre'
+const FILTER_KEY = 'nextar.frise.filtre'
 const readFilter = (): Filter => {
   try {
     const v = localStorage.getItem(FILTER_KEY)
@@ -127,7 +127,7 @@ const readFilter = (): Filter => {
  * Aide « Comment caler » : ouverte la première fois sur ordinateur, puis repliée une fois qu'on l'a refermée (gardé sur
  * l'appareil). Téléphone : repliée d'office (elle poussait la vidéo hors de l'écran, loin de « C'est ici ! »).
  */
-const HELP_KEY = 'handbase.frise.aide'
+const HELP_KEY = 'nextar.frise.aide'
 const readHelpSeen = () => {
   try {
     return localStorage.getItem(HELP_KEY) === 'vue'

@@ -36,8 +36,8 @@ import {
 
 const baseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, '')
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-const ACCESS_KEY = 'handbase.dictation.access'
-const SETTING_KEY = 'handbase.dictation'
+const ACCESS_KEY = 'nextar.dictation.access'
+const SETTING_KEY = 'nextar.dictation'
 /** Réponses gardées (10 minutes, CAPS_TTL) ; les autres (réseau, session expirée) sont redemandées un peu plus tard. */
 const LASTING: AccessStatus[] = ['ok', 'absent', 'pas_admin', 'sans_cle']
 const RETRY_MS = 60_000

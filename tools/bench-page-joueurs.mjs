@@ -1,5 +1,5 @@
 // Mesure (pas un test) : ouverture de la page Joueurs dans un vrai Chrome, sur 40 000 fiches FICTIVES écrites dans la base
-// locale de l'origine (IndexedDB « handbase-essai » du serveur d'essai, jamais Supabase), avec le processeur ralenti
+// locale de l'origine (IndexedDB « nextar-essai » du serveur d'essai, jamais Supabase), avec le processeur ralenti
 // (téléphone milieu de gamme ≈ ×4 à ×6). Chrome sans écran piloté par le protocole DevTools (aucun paquet ajouté).
 //
 //   1. serveur d'essai SANS base partagée (port libre) :

@@ -6,7 +6,7 @@ import { currentSport } from './sportConfig'
  *
  * Où vit quoi :
  *  - grille d'évaluation (critères subjectifs) ET définitions des tests / mesures (critères factuels : unité, échelle) :
- *    un fichier de critères au format « handbase-criteres » (src/criteriaFormat.ts), sous public/ (demoCriteria). Il est lu
+ *    un fichier de critères au format « nextar-criteres » (src/criteriaFormat.ts), sous public/ (demoCriteria). Il est lu
  *    par loadDemoCriteria (src/criteriaImport.ts) ; une installation réelle importe le sien (Réglages → Critères) ;
  *  - sens des tests (plus petit / plus grand = meilleur, src/compare.ts) : lowerIsBetter / higherIsBetter, en plus des
  *    tests communs déjà connus (sprints, sauts, charges…) ;

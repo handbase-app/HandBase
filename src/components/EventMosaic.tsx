@@ -22,7 +22,7 @@ import { Icon, SEG_BOX, segItem } from './ui'
  */
 
 export type EventView = 'liste' | 'mosaique'
-const VIEW_KEY = 'handbase.evenement.vue'
+const VIEW_KEY = 'nextar.evenement.vue'
 
 function readView(): EventView {
   try {

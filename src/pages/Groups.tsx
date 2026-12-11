@@ -145,7 +145,7 @@ export default function Groups() {
   // Onglet « Groupes de travail » : la même barre « Demander », en simple recherche sur l'appareil (nom, description,
   // créateur, membres : src/groupPick.ts), sans appel ni filtre. Chaque onglet garde son propre texte pendant la session
   // (celui des groupes de joueurs est celui de leur recette) : on retrouve chaque liste comme on l'a laissée.
-  const [workText, setWorkText] = useSessionState('handbase.groupes.travail.texte', '')
+  const [workText, setWorkText] = useSessionState('nextar.groupes.travail.texte', '')
   // Sélection de plusieurs groupes (« ⋯ » → « Sélectionner… ») : propre à l'onglet où elle a commencé.
   const [picking, setPicking] = useState<{ tab: GroupsTab; ids: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -414,7 +414,7 @@ export default function Groups() {
       {archived.length > 0 && (
         // Même clé de session qu'avant (« Voir les groupes archivés ») : le choix déjà fait reste.
         <FoldSection
-          storeKey="handbase.groupes.archived"
+          storeKey="nextar.groupes.archived"
           defaultOpen={startsOpen('archived')}
           icon={<Icon name="archive" className="h-3.5 w-3.5" />}
           title="Archivés"

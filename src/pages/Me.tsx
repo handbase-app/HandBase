@@ -114,7 +114,7 @@ function fromSelf(self: PlayerSelf | undefined): Form {
 /** Le formulaire → ce qu'on nettoie puis envoie. */
 const toInput = (f: Form) => ({ letter: f.letter, marks: f.marks, path: { clubs: f.clubs, positions: f.positions, selections: f.selections, honours: f.honours } })
 
-const DRAFT_KEY = (id: string) => `handbase${TRIAL ? '-essai' : ''}.moi.brouillon.${id}`
+const DRAFT_KEY = (id: string) => `nextar${TRIAL ? '-essai' : ''}.moi.brouillon.${id}`
 const readDraft = (id: string): Form | null => {
   try {
     const raw = localStorage.getItem(DRAFT_KEY(id))
@@ -136,7 +136,7 @@ const writeDraft = (id: string, f: Form | null) => {
 }
 
 /** Dernier onglet ouvert de « Ma page » sur cet appareil (sans paramètre dans l'adresse : menu, lien simple). */
-const TAB_KEY = `handbase${TRIAL ? '-essai' : ''}.moi.onglet`
+const TAB_KEY = `nextar${TRIAL ? '-essai' : ''}.moi.onglet`
 const readTab = (): string | null => {
   try {
     return localStorage.getItem(TAB_KEY)

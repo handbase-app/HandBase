@@ -154,7 +154,7 @@ export function rulesSummary(r: AlertRules, criteria: Criterion[]) {
 
 // ---------- « Déjà vus » (sur l'appareil) ----------
 
-const SEEN_KEY = 'handbase.alerts.seen'
+const SEEN_KEY = 'nextar.alerts.seen'
 type Seen = Record<string, string[]>
 // Lu une seule fois (les listes peuvent être longues) ; relu si un autre onglet les change.
 let seenCache: Seen | null = null

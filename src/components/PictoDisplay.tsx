@@ -34,7 +34,7 @@ const SHORT: Record<PictoKind, string> = {
  * et un court résumé ; ouverte ou fermée, retenue sur l'appareil (03/11 : pas d'explication, la place va aux réglages).
  */
 export function FilterFold({ id, title, summary, children }: { id: string; title: string; summary?: string; children: ReactNode }) {
-  const key = `handbase.filtres.ouvert.${id}`
+  const key = `nextar.filtres.ouvert.${id}`
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(key) === '1'

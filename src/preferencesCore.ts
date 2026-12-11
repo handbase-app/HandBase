@@ -9,7 +9,7 @@ export type SexPref = 'all' | 'M' | 'F'
 export type Preferences = { theme: string; style: string | null; sexe: SexPref }
 
 /** Clés de l'appareil (les mêmes qu'avant : rien ne se perd). */
-export const PREF_STORAGE = { theme: 'handbase.theme', style: 'handbase.style', sexe: 'handbase.sexFilter' } as const
+export const PREF_STORAGE = { theme: 'nextar.theme', style: 'nextar.style', sexe: 'nextar.sexFilter' } as const
 
 export const DEFAULT_PREFERENCES: Preferences = { theme: 'auto', style: null, sexe: 'all' }
 

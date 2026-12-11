@@ -15,7 +15,7 @@ import { alertDefOf, cleanRule, cleanRuleName, evaluateAlerts, myAlertsOf, reque
  *  - Script pas passé (fonction ou table absente) : `missing`, l'encart se tait.
  */
 
-const RULES_KEY = `handbase${TRIAL ? '-essai' : ''}.alertesWellness`
+const RULES_KEY = `nextar${TRIAL ? '-essai' : ''}.alertesWellness`
 const isLocal = () => !supabase
 /** Réponses relues pour le calcul sur l'appareil (même fenêtre que le serveur). */
 const FETCH_DAYS = 50

@@ -1,6 +1,6 @@
 // Essai de dictée : page autonome, hors de l'application Nextar.
 // Le son reste en mémoire. Seuls les réglages et les résultats de cette page sont gardés
-// sur l'appareil (clés handbase.essai-dictee.*). De l'application, seule la session Supabase est lue (pour
+// sur l'appareil (clés nextar.essai-dictee.*). De l'application, seule la session Supabase est lue (pour
 // Voxtral, en lecture seule) ; rien d'autre n'est lu ni écrit.
 
 import { nettoyer, nettoyerDetail } from './nettoyage.js'
@@ -9,9 +9,22 @@ import { aligner, analyser, cle, contexte, tauxErreur, texteSuggestions } from '
 import { paragraphes as CALIB, termes as CALIB_TERMES } from './calibration.js'
 
 const $ = (id) => document.getElementById(id)
-const KEY_PREFS = 'handbase.essai-dictee.prefs'
-const KEY_RESULTS = 'handbase.essai-dictee.results'
-const KEY_CALIB = 'handbase.essai-dictee.calib'
+// Réglages gardés sous l'ancien nom (« handbase.* », « handbase-essai.* ») : passés sous « nextar.* » (mêmes règles que
+// src/nomsLocaux.ts dans l'appli ; une clé « nextar… » déjà là n'est jamais écrasée).
+for (const s of [localStorage, sessionStorage]) {
+  try {
+    const old = []
+    for (let i = 0; i < s.length; i++) if (/^handbase(-essai)?\./.test(s.key(i) || '')) old.push(s.key(i))
+    for (const k of old) {
+      const to = k.replace(/^handbase/, 'nextar')
+      if (s.getItem(to) === null) s.setItem(to, s.getItem(k))
+      s.removeItem(k)
+    }
+  } catch { /* stockage indisponible */ }
+}
+const KEY_PREFS = 'nextar.essai-dictee.prefs'
+const KEY_RESULTS = 'nextar.essai-dictee.results'
+const KEY_CALIB = 'nextar.essai-dictee.calib'
 
 // Modèles multilingues ONNX (Hugging Face, onnx-community), révisions figées.
 // Tailles en Mo : encodeur + décodeur de la variante, sans les petits fichiers (≈ 3 Mo de plus).
@@ -397,13 +410,13 @@ async function readSession() {
 }
 // Connexion de la page (supabase-js, même clé de stockage que l'application) : elle renouvelle la session comme
 // un 2e onglet Nextar (verrou partagé entre onglets), sans déconnecter l'application. Adresse et clé publique
-// posées par l'application (handbase.supabase) ; à défaut, lecture seule de la session comme avant.
+// posées par l'application (nextar.supabase) ; à défaut, lecture seule de la session comme avant.
 let sbClient = null
 let sbUrl = ''
 async function client() {
   if (sbClient) return sbClient
   let cfg = null
-  try { cfg = JSON.parse(localStorage.getItem('handbase.supabase') || 'null') } catch { /* stockage indisponible */ }
+  try { cfg = JSON.parse(localStorage.getItem('nextar.supabase') || 'null') } catch { /* stockage indisponible */ }
   if (!cfg?.url || !cfg?.key) return null
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm')
@@ -1060,7 +1073,7 @@ async function aptitude() {
 }
 
 // ---------- texte de calibration ----------
-// Lectures gardées sur l'appareil seulement (clé handbase.essai-dictee.calib) ; rien n'est écrit ailleurs.
+// Lectures gardées sur l'appareil seulement (clé nextar.essai-dictee.calib) ; rien n'est écrit ailleurs.
 const calib = Object.assign({ para: 0, lectures: [], choix: {} }, readStore(KEY_CALIB, {}))
 if (!Array.isArray(calib.lectures)) calib.lectures = []
 if (!calib.choix || typeof calib.choix !== 'object') calib.choix = {}

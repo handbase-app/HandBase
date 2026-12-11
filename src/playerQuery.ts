@@ -54,10 +54,10 @@ export const EMPTY_QUERY: JoueursQuery = { recipe: EMPTY_RECIPE, q: '' }
 
 /** Clés de la session (sessionStorage) : la liste, ses pastilles, la ligne de résultat et le mode avancé, retrouvés au retour d'une fiche. */
 export const JOUEURS_KEYS = {
-  query: 'handbase.joueurs.recette',
-  text: 'handbase.joueurs.texte',
-  result: 'handbase.joueurs.resultat',
-  sql: 'handbase.joueurs.sql',
+  query: 'nextar.joueurs.recette',
+  text: 'nextar.joueurs.texte',
+  result: 'nextar.joueurs.resultat',
+  sql: 'nextar.joueurs.sql',
 } as const
 
 /** Recette de la liste : les filtres, sortie « liste » avec son tri (jamais de calcul). */

@@ -83,8 +83,8 @@ const GROUP_DEFAULTS: GroupOpts = {
   visa2: 'Visa du Président de la Ligue',
 }
 
-const DEVICE_KEY = 'handbase.exportGroupe.reglages'
-const groupKey = (id: string) => `handbase.exportGroupe.${id}`
+const DEVICE_KEY = 'nextar.exportGroupe.reglages'
+const groupKey = (id: string) => `nextar.exportGroupe.${id}`
 
 function readStored<T extends object>(key: string, defaults: T, merge: (stored: Partial<T>) => Partial<T> = (s) => s): T {
   try {

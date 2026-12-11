@@ -123,7 +123,7 @@ t('tri des réponses : passagère, refus définitif de GoTrue, succès', () => {
 t('stockage : jeton de la session gardée (sb-…-auth-token), repère illisible = ouvert', () => {
   const s = new Mem()
   assert.equal(storedRefreshToken(s), null)
-  s.setItem('handbase.role', 'observateur')
+  s.setItem('nextar.role', 'observateur')
   s.setItem('sb-exemple-auth-token', JSON.stringify(session('r7', 0)))
   assert.equal(storedRefreshToken(s), 'r7')
   assert.deepEqual(readGate(null), OPEN_GATE)

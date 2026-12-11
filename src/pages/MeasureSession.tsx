@@ -10,7 +10,7 @@ import { latestByPlayer } from './Players'
 import { MeasureMedal, useReperes } from '../components/Medal'
 import { FamIcon } from '../components/FamIcon'
 
-const OPEN_KEY = 'handbase.mesures.open'
+const OPEN_KEY = 'nextar.mesures.open'
 const readOpen = (): string[] => {
   try {
     return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]') as string[]

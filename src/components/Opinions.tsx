@@ -25,7 +25,7 @@ const obsColor = (i: number) => {
   return list[i % list.length]
 }
 // « Détail des avis » : cartes repliées par défaut ; « Tout déplier » retenu sur l'appareil.
-const ALL_OPEN_KEY = 'handbase.avis.toutDeplie'
+const ALL_OPEN_KEY = 'nextar.avis.toutDeplie'
 function readAllOpen() {
   try {
     return localStorage.getItem(ALL_OPEN_KEY) === '1'

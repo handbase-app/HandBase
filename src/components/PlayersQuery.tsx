@@ -248,9 +248,9 @@ export function usePlayersQuery(
 ) {
   const hosted = opts.hosted
   const keys = opts.scope
-    ? { query: `handbase.${opts.scope}.recette`, text: `handbase.${opts.scope}.texte`, result: `handbase.${opts.scope}.resultat`, sql: `handbase.${opts.scope}.sql` }
+    ? { query: `nextar.${opts.scope}.recette`, text: `nextar.${opts.scope}.texte`, result: `nextar.${opts.scope}.resultat`, sql: `nextar.${opts.scope}.sql` }
     : JOUEURS_KEYS
-  const pre = opts.scope ? `handbase.${opts.scope}` : 'handbase.joueurs'
+  const pre = opts.scope ? `nextar.${opts.scope}` : 'nextar.joueurs'
   const regionLabel = useRegionLabel()
   const { questionReady, sqlReady } = useDictation()
 

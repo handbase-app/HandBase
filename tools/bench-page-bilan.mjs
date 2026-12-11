@@ -1,5 +1,5 @@
 // Mesure (pas un test) : ouverture du Bilan de détection (/bilan, carte de France) dans un vrai Chrome, sur 40 000 fiches
-// FICTIVES écrites dans la base locale de l'origine (IndexedDB « handbase-essai » du serveur d'essai, jamais Supabase), avec
+// FICTIVES écrites dans la base locale de l'origine (IndexedDB « nextar-essai » du serveur d'essai, jamais Supabase), avec
 // le processeur ralenti (téléphone milieu de gamme ≈ ×4 à ×6). Chrome sans écran piloté par le protocole DevTools.
 //
 //   1. serveur d'essai SANS base partagée (port libre) :
@@ -502,10 +502,10 @@ if (FINGERPRINT) {
   let snapDiff = 0
   for (const [k, q] of Object.entries(states)) await visit(k, q)
   // « Voir comme… » : un observateur fictif du comité fictif (83) ; l'appli repart avec son périmètre.
-  await evaluate(`sessionStorage.setItem('handbase.spy', JSON.stringify({ uid: 'obs-fictif', role: 'observateur', departments: ['83'], name: 'Observateur Fictif' }))`)
+  await evaluate(`sessionStorage.setItem('nextar.spy', JSON.stringify({ uid: 'obs-fictif', role: 'observateur', departments: ['83'], name: 'Observateur Fictif' }))`)
   await visit('voirComme', base)
   await visit('voirCommeFilles', 's=F&p=tout&v=carte')
-  await evaluate(`sessionStorage.removeItem('handbase.spy')`)
+  await evaluate(`sessionStorage.removeItem('nextar.spy')`)
   writeFileSync(FINGERPRINT, JSON.stringify(out, null, 1))
   console.log(`Carte de la dernière visite montrée pour ${snapSeen} vue(s), ${snapDiff ? `${snapDiff} différente(s) de la carte finale` : 'chaque fois identique à la carte finale'}`)
   console.log(`Relevé : ${FINGERPRINT}${retourDiff ? ` — ${retourDiff} vue(s) différente(s) au retour` : ' (chaque vue identique au retour)'}`)
@@ -519,7 +519,7 @@ for (const cpu of CPUS) {
     // Premier démarrage : appli rechargée directement sur le bilan, sans carte gardée sur l'appareil (src/bilanSnapshot.ts).
     await goto('/')
     await waitQuiet()
-    await evaluate(`localStorage.removeItem('handbase.bilan.carte'); sessionStorage.setItem('bench.cold', '1')`)
+    await evaluate(`localStorage.removeItem('nextar.bilan.carte'); sessionStorage.setItem('bench.cold', '1')`)
     await goto('/bilan')
     const first = await waitBench()
     await waitQuiet()

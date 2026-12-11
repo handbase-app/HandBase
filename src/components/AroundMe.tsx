@@ -81,7 +81,7 @@ import { Empty, Icon, playerName } from './ui'
  * Seuls partent vers le serveur de l'appli le lieu (arrondi), la période, le sexe et les n° de club : jamais un nom.
  */
 
-const PREFS_KEY = 'handbase.autour.choix'
+const PREFS_KEY = 'nextar.autour.choix'
 
 /**
  * Où / rayon / Quand : gardés sur l'appareil (stockage indisponible : pour cette visite). `clear` : retour au départ, rien
@@ -152,7 +152,7 @@ export default function AroundMe({ tabs }: { tabs: ReactNode }) {
   const place = prefs.place ?? mine.club ?? mine.dept
   const [now] = useState(() => new Date())
   const range = useMemo(() => aroundRange(prefs, now), [prefs, now])
-  const [showAll, setShowAll] = useSessionState('handbase.autour.toutes', false)
+  const [showAll, setShowAll] = useSessionState('nextar.autour.toutes', false)
   const sex = q.query.recipe.pop.sex === 'M' || q.query.recipe.pop.sex === 'F' ? q.query.recipe.pop.sex : undefined
   const ready = !!players && !q.loading
   const req = useMemo(() => (place && ready ? aroundRequest(place, prefs.km, range, q.filtered, { all: showAll, sex }) : null), [place, ready, prefs.km, range, q.filtered, showAll, sex])

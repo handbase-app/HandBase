@@ -5,11 +5,11 @@ import { appImagesOf, appNameOf, appSlugOf, type AppBrand } from './appBrandCore
  * public/brand/. Plus réglable dans l'appli (le 18/10/2026 : on recompile pour changer de nom ou de logo) ; la clé
  * « appli » de la configuration partagée et l'ancienne copie locale sont ignorées, la copie locale effacée au démarrage.
  *
- * Partout où l'on voit le nom de l'appli : appName() (texte, hors React), useAppBrand() (composants). Ne changent PAS : clés de stockage « handbase.* », base Dexie, formats de fichiers, chemins.
+ * Partout où l'on voit le nom de l'appli : appName() (texte, hors React), useAppBrand() (composants). Ne changent PAS : clés de stockage « nextar.* », base Dexie, formats de fichiers, chemins.
  */
 
 /** Copie locale (clé technique, inchangée au renommage). */
-const BRAND_KEY = 'handbase.appli'
+const BRAND_KEY = 'nextar.appli'
 const BASE = import.meta.env.BASE_URL
 
 // Ancienne copie locale d'un nom / logo réglé : effacée (sinon l'écran d'ouverture la reprendrait, index.html).

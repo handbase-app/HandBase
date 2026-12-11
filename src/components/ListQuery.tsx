@@ -96,10 +96,10 @@ export function useListQuery<F extends object, T, C>(o: ListQueryOptions<F, T, C
   const micReady = questionReady && searchModes.includes(`question_${id}`)
 
   // ---------- État (session) ----------
-  const [raw, setRaw] = useSessionState<unknown>(`handbase.${id}.recette`, emptyListQuery<F>())
+  const [raw, setRaw] = useSessionState<unknown>(`nextar.${id}.recette`, emptyListQuery<F>())
   const qy = useMemo(() => cleanListQuery(spec, raw), [spec, raw])
-  const [text, setText] = useSessionState(`handbase.${id}.texte`, qy.q)
-  const [result, setResult] = useSessionState<ResultLine<F> | null>(`handbase.${id}.resultat`, null)
+  const [text, setText] = useSessionState(`nextar.${id}.texte`, qy.q)
+  const [result, setResult] = useSessionState<ResultLine<F> | null>(`nextar.${id}.resultat`, null)
   // Fenêtre « Filtres » (src/components/FilterWindow.tsx) : posée au-dessus de la liste, ouverte de n'importe où.
   const fw = useFilterWindow()
   const [chipOpen, setChipOpen] = useState<string | null>(null)

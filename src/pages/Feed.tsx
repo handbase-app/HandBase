@@ -17,7 +17,7 @@ import { olderDays } from '../listWindow'
 /** Période la plus longue lue en descendant (le fil s'arrête là : trois ans). */
 const OLDEST_DAYS = 3 * 365
 
-const PREFS_KEY = 'handbase.feedPrefs'
+const PREFS_KEY = 'nextar.feedPrefs'
 type Prefs = { kinds: FeedKind[]; hideMine: boolean; sector: boolean; follows: boolean }
 const DEFAULT_PREFS: Prefs = { kinds: [], hideMine: false, sector: false, follows: false }
 const readPrefs = (): Prefs => {
@@ -150,7 +150,7 @@ export default function Feed() {
   const [seen] = useEntryState('actualite.vu', feedSeen)
   useEffect(() => markFeedSeen(), [])
   // Période affichée : retrouvée au retour d'une fiche (pendant la session).
-  const [days, setDays] = useSessionState('handbase.actualite.days', 30)
+  const [days, setDays] = useSessionState('nextar.actualite.days', 30)
   const [prefs, setPrefs] = useState(readPrefs)
   useEffect(() => {
     try {

@@ -113,9 +113,9 @@ import { prefsChanged } from '../prefsBus'
 
 // ---------- Choix gardés sur l'appareil ----------
 
-const PERIOD_KEY = 'handbase.bilan.period'
+const PERIOD_KEY = 'nextar.bilan.period'
 /** Même choix Garçons / Filles que les filtres de joueurs (PlayerFilter) : gardé sur l'appareil. */
-const SEX_KEY = 'handbase.sexFilter'
+const SEX_KEY = 'nextar.sexFilter'
 
 function readKey<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -569,12 +569,12 @@ function PlaceRow({ lens, label, t, color, max, onClick }: { lens: Lens; label: 
 // ---------- État de la page, dans l'adresse ----------
 
 type View = 'map' | 'years'
-const VIEW_KEY = 'handbase.bilan.view'
+const VIEW_KEY = 'nextar.bilan.view'
 /** Vue France : couleur par région (celle qu'on touche) ou par département. */
-const MAP_BY_KEY = 'handbase.bilan.mapBy'
-const CLUBS_AS_KEY = 'handbase.bilan.clubsAs'
+const MAP_BY_KEY = 'nextar.bilan.mapBy'
+const CLUBS_AS_KEY = 'nextar.bilan.clubsAs'
 /** Derniers choix de la session (adresse du bilan sans paramètre : menu, accueil). */
-const QUERY_KEY = 'handbase.bilan.q'
+const QUERY_KEY = 'nextar.bilan.q'
 const UNKNOWN_YEAR = 'inconnue'
 
 /**
@@ -1317,7 +1317,7 @@ export default function Coverage() {
   // (adresse), passée par src/bilanFilters.ts (sexe, années et lieu : les commandes du bilan).
   const barState: BarState = { sex, years: picked, region, dept, club: st.club, f: st.q ? null : st.f, t: st.t, q: st.q }
   const barKey = JSON.stringify([sex, picked, region, dept, st.club, st.q ? null : st.f, st.t, st.q])
-  const [barCalc, setBarCalc] = useSessionState<Output | null>('handbase.bilan-barre.calcul', null)
+  const [barCalc, setBarCalc] = useSessionState<Output | null>('nextar.bilan-barre.calcul', null)
   const barValue = useMemo(() => barQuery(barState, barCalc ?? undefined), [barKey, barCalc]) // eslint-disable-line react-hooks/exhaustive-deps
   const barHide = useMemo(() => barHidden(barState), [barKey]) // eslint-disable-line react-hooks/exhaustive-deps
   // Même liste d'un passage à l'autre : l'index de la barre (src/components/PlayersQuery.tsx) n'est pas refait au retour.

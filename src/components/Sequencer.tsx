@@ -43,9 +43,9 @@ const write = (k: string, v: string) => {
     /* stockage indisponible : réglage pour cette fois */
   }
 }
-const SOUND_KEY = 'handbase.sequenceur.son'
-const FOLD_KEY = 'handbase.sequenceur.replie'
-const AHEAD_KEY = 'handbase.sequenceur.fenetre'
+const SOUND_KEY = 'nextar.sequenceur.son'
+const FOLD_KEY = 'nextar.sequenceur.replie'
+const AHEAD_KEY = 'nextar.sequenceur.fenetre'
 /** Secondes visibles à droite de la cible. */
 const AHEADS = [30, 60, 120]
 const AIM = 1 / 3

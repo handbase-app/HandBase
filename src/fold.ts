@@ -13,8 +13,8 @@ export type FoldKind = 'current' | 'past' | 'archived'
 /** Dépliée au départ (avant tout choix de l'utilisateur pendant la session) ? */
 export const startsOpen = (kind: FoldKind): boolean => kind === 'current'
 
-/** Clé de session (sessionStorage) de l'état ouvert / fermé d'une section : « handbase.<page>.replier.<section> ». */
-export const foldKey = (page: string, section: string): string => `handbase.${page}.replier.${section}`
+/** Clé de session (sessionStorage) de l'état ouvert / fermé d'une section : « nextar.<page>.replier.<section> ». */
+export const foldKey = (page: string, section: string): string => `nextar.${page}.replier.${section}`
 
 /**
  * Nombre affiché dans le titre (« · 12 ») : rien quand il n'y a rien à compter (section vide ou nombre inconnu).

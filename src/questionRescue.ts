@@ -80,7 +80,7 @@ export function incompletePhrase(phrase: string): string | null {
 
 // ---------- Dernière question de la session ----------
 
-const LAST_KEY = 'handbase.question.derniere'
+const LAST_KEY = 'nextar.question.derniere'
 
 /** Garde la recette de la dernière question (pour « la même chose, mais… »). Jamais d'erreur. */
 export function rememberRecipe(r: Recipe) {

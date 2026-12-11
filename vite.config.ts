@@ -68,7 +68,7 @@ function veilleSw(env: Record<string, string>, mode: string): Plugin {
     url,
     anonKey: (env.VITE_SUPABASE_ANON_KEY || '').trim(),
     // Même nom que src/db.ts (version d'essai : sa propre base).
-    dbName: env.VITE_TRIAL ? 'handbase-essai' : 'handbase',
+    dbName: env.VITE_TRIAL ? 'nextar-essai' : 'nextar',
     storageKey,
   }
   return {

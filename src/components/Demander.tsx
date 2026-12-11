@@ -66,7 +66,7 @@ import { Icon, playerName } from './ui'
  *    (`routes` = routeAsk, menu toujours ouvert) : « Je comprends », la demande part sur sa page (postAsk →
  *    useIncomingAsk) ou ouvre la fiche, et la palette se ferme. Téléphone, appui long (≥ 450 ms, dictée disponible) : on
  *    parle tout de suite, le bouton rouge pulse, relâcher envoie la phrase (première proposition de routeAsk).
- *  - CONFIDENTIALITÉ : l'historique reste sur l'appareil (localStorage « handbase.demander ») ; les noms de joueurs,
+ *  - CONFIDENTIALITÉ : l'historique reste sur l'appareil (localStorage « nextar.demander ») ; les noms de joueurs,
  *    d'événements et de groupes servent seulement à proposer « Ouvrir … », sur l'appareil. Rien de plus ne part à la
  *    fonction « transcrire » qu'avant (la phrase, le schéma, les filtres actifs).
  *    TODO : une ligne dans la page Confidentialité (src/pages/Privacy.tsx, prise par un autre chantier) : « L'historique
