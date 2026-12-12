@@ -48,7 +48,7 @@ import {
   type WellnessKey,
   type WellnessSession,
 } from '../wellness'
-import { noteTone, TONE_BG, TONE_DOT, toneLabel, type NoteTone } from '../wellnessTone'
+import { noteTone, TONE_DOT, toneLabel, toneStyle, type NoteTone } from '../wellnessTone'
 import { fetchMyWellness, isLocalWellness, removeMySession, saveMySession, saveMyWellness, type MyWellness } from '../wellnessApi'
 import { ask } from './Confirm'
 import { Icon, SectionTitle, SEG_BOX, segItem } from './ui'
@@ -123,7 +123,7 @@ export function ScoreChip({ item, value, tone, avg }: { item: (typeof WELLNESS_I
   return (
     <div
       className={`flex min-w-0 flex-col items-center rounded-lg border px-1 py-1.5 ${has ? 'border-line text-fg' : 'border-line text-muted'}`}
-      style={color ? { background: TONE_BG[color] } : undefined}
+      style={color ? toneStyle(color) : undefined}
       title={title}
       data-testid="note-wellness"
     >
@@ -182,7 +182,7 @@ export function PainSummary({ entry, className = '' }: { entry: WellnessEntry; c
   const color = noteTone('douleur', max)
   return (
     <div className={`flex min-w-0 flex-col gap-0.5 text-[11px] ${className}`} data-testid="douleurs">
-      <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[10px] font-bold text-fg" style={color ? { background: TONE_BG[color] } : undefined}>
+      <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[10px] font-bold text-fg" style={color ? toneStyle(color, 1.5) : undefined}>
         <ToneDot tone={color} />
         Gêne signalée · jusqu’à {max}/10
       </span>

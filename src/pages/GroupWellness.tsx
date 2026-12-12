@@ -8,7 +8,7 @@ import { FilterField, pillClass } from '../components/FilterWindow'
 import { RosterQueryBar, type OwnFilters } from '../components/PlayersQuery'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
 import { canReadWellness, canToggleWellness, ChargeLine, PainLines, shortDay, ToneDot, TONE_MARK, useWellnessEnabled } from '../components/Wellness'
-import { noteTone, TONE_BG, toneLabel } from '../wellnessTone'
+import { noteTone, toneLabel, toneStyle } from '../wellnessTone'
 import { Empty, Icon, playerName } from '../components/ui'
 import { PlayerAvatar } from '../components/LevelRing'
 import type { AxisAnchor } from '../components/ZoneRadar'
@@ -648,7 +648,7 @@ function NoteChip({ item, value, tone }: { item: (typeof WELLNESS_ITEMS)[number]
   return (
     <span
       className={`flex min-w-0 items-center gap-1 rounded-[9px] px-1.5 py-1 text-[13px] font-bold [font-variant-numeric:tabular-nums] ${color ? '' : 'bg-puce'} ${mark ? 'ring-1 ring-trait ring-inset' : ''}`}
-      style={color ? { background: TONE_BG[color] } : undefined}
+      style={color ? toneStyle(color) : undefined}
       title={`${item.label} : ${value ?? '—'}/10${color ? ` (${toneLabel(color)})` : ''} · ${TONE_WORDS[tone]}`}
     >
       <WellnessPicto icon={CRIT_PICTO[item.key]} size={16} className="text-doux" />
@@ -1203,7 +1203,7 @@ function PlayerBubble({
                       const c = noteTone(it.key, e.scores[it.key])
                       return (
                         <td key={it.key}>
-                          <span className="inline-flex items-center justify-center gap-[3px] rounded px-1" style={c ? { background: TONE_BG[c] } : undefined}>
+                          <span className="inline-flex items-center justify-center gap-[3px] rounded px-1" style={c ? toneStyle(c, 1.5) : undefined}>
                             <ToneDot tone={c} size={6} />
                             {e.scores[it.key] ?? '—'}
                           </span>
@@ -1212,7 +1212,7 @@ function PlayerBubble({
                     })}
                     <td className="whitespace-nowrap" title={e.pains?.map(painLine).join(' ; ')}>
                       {max !== null && (
-                        <span className="inline-flex items-center justify-center gap-[2px] rounded px-0.5 font-bold" style={{ background: TONE_BG[noteTone('douleur', max) ?? 'moyen'] }}>
+                        <span className="inline-flex items-center justify-center gap-[2px] rounded px-0.5 font-bold" style={toneStyle(noteTone('douleur', max) ?? 'moyen', 1.5)}>
                           <ToneDot tone={noteTone('douleur', max)} size={6} />
                           {max}/10
                         </span>

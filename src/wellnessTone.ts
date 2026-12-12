@@ -44,6 +44,13 @@ export function noteTone(key: ToneKey, v: number | null | undefined): NoteTone |
 export const TONE_DOT: Record<NoteTone, string> = { bien: 'var(--note-bien)', moyen: 'var(--note-moyen)', pasbien: 'var(--note-pasbien)' }
 const fond = (c: string) => `color-mix(in srgb, var(${c}) var(--note-fond), var(--color-panel))`
 export const TONE_BG: Record<NoteTone, string> = { bien: fond('--note-bien'), moyen: fond('--note-moyen'), pasbien: fond('--note-pasbien') }
+/**
+ * Choix C de la maquette 17 (Geoffroy, 12/12 : « pas assez péchu », « se rapprocher de l'encadrement des initiales ») :
+ * couleurs des cadres de niveaux (Pôle / Comité / Ligue, src/levels.ts ; plus claires en sombre, plus foncées en clair),
+ * CADRE vif de la couleur + fond légèrement teinté (--note-fond 22 %). `w` : épaisseur du cadre en px (cases 2,5 ; puces 1,5).
+ * Ombre intérieure (pas de bordure) : la taille de la case ne bouge pas.
+ */
+export const toneStyle = (t: NoteTone, w = 2.5) => ({ background: TONE_BG[t], borderColor: 'transparent', boxShadow: `inset 0 0 0 ${w}px ${TONE_DOT[t]}` })
 /** Nom neutre de la couleur (title, lecteurs d'écran) : jamais un jugement. */
 export const TONE_NAME: Record<NoteTone, string> = { bien: 'vert', moyen: 'orange', pasbien: 'rouge' }
 /** « repère couleur : vert » (vide sans couleur). */

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { painTone, WELLNESS_KEYS } from '../src/wellness'
-import { noteTone, TONE_BG, TONE_DOT, TONE_NAME, toneLabel } from '../src/wellnessTone'
+import { noteTone, TONE_BG, TONE_DOT, TONE_NAME, toneLabel, toneStyle } from '../src/wellnessTone'
 
 let n = 0
 const ok = (name: string, fn: () => void) => {
@@ -88,6 +88,13 @@ ok('écrans du staff : le code couleur est branché, jamais de mot négatif, pas
   for (const src of [group, fiche, shared, tone]) assert.doesNotMatch(src, /\bmauvais\b|insuffisant|médiocre/i)
   // Intensité d'une séance : jamais colorée par noteTone.
   for (const src of [group, fiche]) assert.doesNotMatch(src, /noteTone\([^)]*rpe/)
+})
+
+ok('cadre vif + fond teinté (maquette 17, choix C) : couleurs des cadres de niveaux, en clair et en sombre', () => {
+  assert.deepEqual(toneStyle('moyen'), { background: TONE_BG.moyen, borderColor: 'transparent', boxShadow: 'inset 0 0 0 2.5px var(--note-moyen)' })
+  assert.equal(toneStyle('bien', 1.5).boxShadow, 'inset 0 0 0 1.5px var(--note-bien)')
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  for (const c of ['#22d3a0', '#ffb020', '#ff5a5f', '#119670', '#c06c00', '#d8434b']) assert.ok(css.includes(c), c)
 })
 
 console.log(`\n${n} tests OK`)
