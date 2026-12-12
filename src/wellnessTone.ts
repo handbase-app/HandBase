@@ -37,15 +37,13 @@ export function noteTone(key: ToneKey, v: number | null | undefined): NoteTone |
 }
 
 /**
- * Couleurs de la charte (src/index.css : changent seules en clair / sombre) : rond plein et fond léger de la pastille. Pas de
- * « rouge doux » dans la charte : 26 % de rouge sur la carte (à 14 %, en sombre, le fond se lisait gris et non rouge).
+ * Couleurs (src/index.css, changent seules en clair / sombre) : rond plein et fond de la pastille. Le 12/12, Geoffroy trouve
+ * les couleurs de la charte (vert-doux, ambre-doux) trop pastel : vert / orange / rouge francs (--note-*), fond = la
+ * couleur mêlée à la carte (--note-fond : 40 % en clair, 38 % en sombre), le chiffre restant écrit en couleur du texte.
  */
-export const TONE_DOT: Record<NoteTone, string> = { bien: 'var(--vert)', moyen: 'var(--ambre)', pasbien: 'var(--rouge)' }
-export const TONE_BG: Record<NoteTone, string> = {
-  bien: 'var(--vert-doux)',
-  moyen: 'var(--ambre-doux)',
-  pasbien: 'color-mix(in srgb, var(--rouge) 26%, var(--color-panel))',
-}
+export const TONE_DOT: Record<NoteTone, string> = { bien: 'var(--note-bien)', moyen: 'var(--note-moyen)', pasbien: 'var(--note-pasbien)' }
+const fond = (c: string) => `color-mix(in srgb, var(${c}) var(--note-fond), var(--color-panel))`
+export const TONE_BG: Record<NoteTone, string> = { bien: fond('--note-bien'), moyen: fond('--note-moyen'), pasbien: fond('--note-pasbien') }
 /** Nom neutre de la couleur (title, lecteurs d'écran) : jamais un jugement. */
 export const TONE_NAME: Record<NoteTone, string> = { bien: 'vert', moyen: 'orange', pasbien: 'rouge' }
 /** « repère couleur : vert » (vide sans couleur). */

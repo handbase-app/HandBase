@@ -106,6 +106,12 @@
   --vert-doux: #113322;
   --ambre: #f5b84a;
   --ambre-doux: #33270f;
+  /* Code couleur des notes du wellness côté staff (12/12, « plus vives, pas pastel ») : vert / orange / rouge francs,
+     fond de la pastille = la couleur mêlée à la carte (src/wellnessTone.ts). Le texte de la note reste en couleur du texte. */
+  --note-bien: #2fd36f;
+  --note-moyen: #ff9f1a;
+  --note-pasbien: #ff4d4f;
+  --note-fond: 38%;
   /* Tuiles d'un groupe (maquette 09b, variante A2 du 11/12) : cœur du Wellness en corail adouci (à part du rouge LIVE),
      étoile des Vœux en or (celle de « Mes vœux »). */
   --coeur: #ff7e7b;
@@ -155,6 +161,10 @@
   --vert-doux: #e2f5ea;
   --ambre: #a8620a;
   --ambre-doux: #fdf1dc;
+  --note-bien: #16a34a;
+  --note-moyen: #f08c00;
+  --note-pasbien: #e5383b;
+  --note-fond: 40%;
   --coeur: #e2585a;
   --coeur-doux: #fdecec;
   --or: #e9a000;

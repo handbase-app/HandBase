@@ -66,10 +66,12 @@ ok('valeur absente, pas un nombre ou hors échelle : pas de couleur', () => {
 })
 
 ok('couleurs de la charte (variables qui changent en clair / sombre), noms neutres', () => {
-  assert.deepEqual(TONE_DOT, { bien: 'var(--vert)', moyen: 'var(--ambre)', pasbien: 'var(--rouge)' })
-  assert.equal(TONE_BG.bien, 'var(--vert-doux)')
-  assert.equal(TONE_BG.moyen, 'var(--ambre-doux)')
-  assert.match(TONE_BG.pasbien, /color-mix\(in srgb, var\(--rouge\) \d+%, var\(--color-panel\)\)/)
+  assert.deepEqual(TONE_DOT, { bien: 'var(--note-bien)', moyen: 'var(--note-moyen)', pasbien: 'var(--note-pasbien)' })
+  for (const [t, c] of [['bien', 'bien'], ['moyen', 'moyen'], ['pasbien', 'pasbien']] as const)
+    assert.equal(TONE_BG[t], `color-mix(in srgb, var(--note-${c}) var(--note-fond), var(--color-panel))`)
+  // Couleurs vives (12/12) définies en sombre (:root) et en clair (:root[data-light]).
+  const css = readFileSync('src/index.css', 'utf8')
+  for (const v of ['--note-bien', '--note-moyen', '--note-pasbien', '--note-fond']) assert.equal(css.split(`  ${v}:`).length - 1, 2, v)
   for (const v of [...Object.values(TONE_DOT), ...Object.values(TONE_BG)]) assert.doesNotMatch(v, /--coeur|--jauge/)
   assert.deepEqual(Object.values(TONE_NAME), ['vert', 'orange', 'rouge'])
   assert.equal(toneLabel('pasbien'), 'repère couleur : rouge')
