@@ -390,10 +390,10 @@ export default function Follows() {
   const [seen] = useEntryState('suivis.vu', followsSeen)
   useEffect(() => markFollowsSeen(), [])
   // Période affichée : retrouvée au retour d'une fiche (pendant la session).
-  const [days, setDays] = useSessionState('handbase.suivis.days', 30)
+  const [days, setDays] = useSessionState('nextar.suivis.days', 30)
   const [params, setParams] = useSearchParams()
   // Cartes de nouveautés dépliées (repliées par défaut), retrouvées au retour d'une fiche pendant la session.
-  const [opened, setOpened] = useSessionState<string[]>('handbase.suivis.ouverts', [])
+  const [opened, setOpened] = useSessionState<string[]>('nextar.suivis.ouverts', [])
   const toggle = (k: string) => setOpened((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]))
   const more: OpenState = { has: (k) => opened.includes(k), toggle }
   const loc = useLocation()

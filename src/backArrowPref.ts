@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
  * geste ne part que du bord gauche). OUI par défaut ; chacun peut la masquer sur son appareil (« 0 » dans le stockage).
  * Stockage indisponible (navigation privée) : gardé jusqu'au rechargement.
  */
-const KEY = 'handbase.backArrow'
+const KEY = 'nextar.backArrow'
 let mem: boolean | null = null
 const subs = new Set<() => void>()
 

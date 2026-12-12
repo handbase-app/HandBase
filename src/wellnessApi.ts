@@ -35,7 +35,7 @@ import { supabase } from './sync'
 
 export type Res<T> = { ok: true; value: T } | { ok: false; error: string; missing?: boolean }
 
-const KEY_PREFIX = `handbase${TRIAL ? '-essai' : ''}.wellness.`
+const KEY_PREFIX = `nextar${TRIAL ? '-essai' : ''}.wellness.`
 const LOCAL_KEY = (playerId: string) => KEY_PREFIX + playerId
 /** Sur l'appareil : pas de serveur, ou fiche de démonstration (elle n'existe pas sur le serveur). */
 export const isLocalWellness = (playerId: string) => !supabase || playerId.startsWith('demo-')

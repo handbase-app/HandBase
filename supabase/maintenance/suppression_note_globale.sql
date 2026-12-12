@@ -1,4 +1,4 @@
--- HandBase : suppression de la « note globale de la prestation » (champ overall des avis).
+-- Nextar : suppression de la « note globale de la prestation » (champ overall des avis).
 -- Le classement et les moyennes se fient désormais à la seule moyenne des critères notés.
 -- Relançable. Les déclencheurs (journal, notifications, signature) sont coupés le temps de la mise à jour :
 -- on retire un champ, ce n'est pas une modification d'avis par quelqu'un. La date serveur est avancée à la main

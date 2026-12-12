@@ -1,4 +1,4 @@
--- HandBase : ESPACE JOUEUR, AUTO-ÉVALUATION APRÈS UN ÉVÉNEMENT (« Comment ça s'est passé ? » ; idée reprise de « Génération
+-- Nextar : ESPACE JOUEUR, AUTO-ÉVALUATION APRÈS UN ÉVÉNEMENT (« Comment ça s'est passé ? » ; idée reprise de « Génération
 -- Bleue », vague 2, 04/11). Le jeune dit lui-même comment s'est passé un match, un tournoi ou un stage où il était sur la
 -- liste ; le staff lit « Son regard » sur la fiche, à part des avis des observateurs.
 -- À exécuter dans Supabase > SQL Editor, APRÈS 063_affichage.sql (il s'appuie sur 051 et 052 : hb_my_player_id,

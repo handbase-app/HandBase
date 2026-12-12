@@ -18,7 +18,7 @@ export * from './positionOrder'
  * La notation (flèches, glisser, « joueur suivant à noter ») suit le même ordre que la page de l'événement.
  */
 
-const key = (eventId: string) => `handbase.rosterSort.${eventId}`
+const key = (eventId: string) => `nextar.rosterSort.${eventId}`
 
 export function readRosterSort(eventId?: string): RosterSort {
   if (!eventId) return 'nom'
@@ -61,7 +61,7 @@ export function isMine(e: Pick<Evaluation, 'observerId' | 'observer'>) {
  * pour cet événement : la notation ne passe que par les joueurs affichés sur la page de l'événement.
  */
 export function useRosterFilter(eventId?: string) {
-  const k = (name: string) => `handbase.rosterFilter.${eventId ?? '-'}.${name}`
+  const k = (name: string) => `nextar.rosterFilter.${eventId ?? '-'}.${name}`
   const [pos, setPos] = useSessionState<Position | ''>(k('pos'), '')
   const [hideNoted, setHideNoted] = useSessionState(k('hide'), false)
   return { pos, setPos, hideNoted, setHideNoted, active: !!pos || hideNoted }
@@ -80,7 +80,7 @@ export const ROSTER_GROUPS: { value: RosterGroup; label: string }[] = [
 ]
 
 export function useRosterGroup(eventId?: string) {
-  const [v, set] = useSessionState<RosterGroup>(`handbase.tournoi.${eventId ?? '-'}.par`, 'equipe-poste')
+  const [v, set] = useSessionState<RosterGroup>(`nextar.tournoi.${eventId ?? '-'}.par`, 'equipe-poste')
   return [ROSTER_GROUPS.some((g) => g.value === v) ? v : 'equipe-poste', set] as const
 }
 

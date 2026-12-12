@@ -1,4 +1,4 @@
--- HandBase : département des joueurs des clubs ultramarins.
+-- Nextar : département des joueurs des clubs ultramarins.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 044_structure.sql. Sans risque, relançable.
 --
 -- Le n° de club FFHB commence par la ligue (2 chiffres) puis le département (2 chiffres) : 6383015 → 83.

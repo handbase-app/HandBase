@@ -1,4 +1,4 @@
--- HandBase / Nextar : LECTURE EXACTE de nextar_lire dans la base, et JOURNAL DES APPELS du serveur MCP.
+-- Nextar / Nextar : LECTURE EXACTE de nextar_lire dans la base, et JOURNAL DES APPELS du serveur MCP.
 -- À exécuter dans Supabase > SQL Editor, APRÈS 071_provenance.sql (dépend de 029 hb_has_role, 043 hb_is_admin, 046 colonnes
 -- scope_dept) : base de TEST d'abord (vérifier avec la requête de contrôle en fin de fichier), puis les autres. Peut être
 -- relancé sans risque (create or replace, create … if not exists, drop policy if exists).

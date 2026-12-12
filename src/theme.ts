@@ -44,9 +44,9 @@ export const AUTO = 'auto'
 /** Choix « Clair » / « Sombre » d'un style autre qu'Actuel : gardés comme les thèmes Clair et Nuit (rien ne se perd). */
 export const LIGHT_CHOICE = 'clair'
 export const DARK_CHOICE = 'nuit'
-const KEY = 'handbase.theme'
+const KEY = 'nextar.theme'
 /** Apparence de l'installation, recopiée sur l'appareil (posée avant le premier affichage, sans attendre la base). */
-const STYLE_KEY = 'handbase.apparence'
+const STYLE_KEY = 'nextar.apparence'
 const dark = () => THEMES[0]
 const light = () => THEMES.find((t) => t.id === 'clair')!
 
@@ -79,7 +79,7 @@ let org: Appearance = readCachedAppearance()
 let preview: Appearance | null = null
 
 /** Style choisi par la personne sur cet appareil (null : celui de l'installation). */
-const PERSONAL_KEY = 'handbase.style'
+const PERSONAL_KEY = 'nextar.style'
 export function readPersonalStyle(): StyleId | null {
   try {
     const v = localStorage.getItem(PERSONAL_KEY)

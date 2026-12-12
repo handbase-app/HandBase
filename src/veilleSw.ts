@@ -15,8 +15,9 @@
  * n'est écrit. Ouverte sans numéro de version (celle de l'appli), refermée aussitôt si l'appli doit la mettre à niveau.
  */
 import { workerSession, webLock, type WorkerSession } from './authRefresh'
-import { GATE_MIRROR_KEY, idbKv } from './sessionStore'
+import { GATE_MIRROR_KEY, gateMirror, idbKv } from './sessionStore'
 import { activeDbOf, BASE_KEY, HOME_DB } from './comptesCore'
+import { legacyDbName } from './nomsLocaux'
 import { addDays } from './priorite'
 import type { ServerRow } from './syncLive'
 import {
@@ -129,8 +130,8 @@ async function lirePages(table: string, filter: string, token: string, deadline:
  * nom recopié dans « hb-session ») : jamais la base d'un autre compte que celui de la session.
  */
 async function nomBase(): Promise<string> {
-  // Base « maison » de cette appli (« handbase », ou « handbase-essai » en version d'essai) : celle du compte actif à la place.
-  if (CFG.dbName !== HOME_DB && CFG.dbName !== 'handbase-essai') return CFG.dbName
+  // Base « maison » de cette appli (« nextar », ou « nextar-essai » en version d'essai) : celle du compte actif à la place.
+  if (CFG.dbName !== HOME_DB && CFG.dbName !== 'nextar-essai') return CFG.dbName
   try {
     const active = activeDbOf(await idbKv()?.get(BASE_KEY))
     return active === HOME_DB ? CFG.dbName : active
@@ -141,6 +142,13 @@ async function nomBase(): Promise<string> {
 
 async function ouvrirBase(): Promise<IDBDatabase | null> {
   const name = await nomBase()
+  // Appli pas encore rouverte depuis le passage à « nextar » : sa base porte encore l'ancien nom (recopiée à l'ouverture,
+  // src/recopieBase.ts, avec ce que la veille y aura rangé).
+  const old = legacyDbName(name)
+  return (await ouvrirNom(name)) ?? (old ? await ouvrirNom(old) : null)
+}
+
+function ouvrirNom(name: string): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     let req: IDBOpenDBRequest
     try {
@@ -225,7 +233,7 @@ async function preparer(ids: string[], session: Extract<WorkerSession, { ok: tru
 function session(): Promise<WorkerSession> {
   const kv = idbKv()
   if (!kv || !CFG.url || !CFG.storageKey) return Promise.resolve({ ok: false, why: 'aucune' })
-  return workerSession({ fetch: (i, init) => fetch(i, init), url: CFG.url, anonKey: CFG.anonKey, key: CFG.storageKey, gateKey: GATE_MIRROR_KEY, kv, lock: webLock() })
+  return workerSession({ fetch: (i, init) => fetch(i, init), url: CFG.url, anonKey: CFG.anonKey, key: CFG.storageKey, gateKey: GATE_MIRROR_KEY, kv: gateMirror(kv), lock: webLock() })
 }
 
 async function onVeille(m: VeilleMessage) {

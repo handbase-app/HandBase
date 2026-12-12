@@ -22,7 +22,28 @@
 export const SESSION_DB = 'hb-session'
 export const SESSION_STORE = 'kv'
 /** Copie du repère de renouvellement (src/authRefresh.ts, RefreshGate) lisible par le service worker. */
-export const GATE_MIRROR_KEY = 'handbase.renouvellement'
+export const GATE_MIRROR_KEY = 'nextar.renouvellement'
+/**
+ * Ancien nom du repère (avant le passage à « nextar », 11/12/2026). Pendant la mise à jour, un ancien onglet ou l'ancien
+ * service worker peut encore tourner : le repère est écrit et effacé sous LES DEUX noms, lu sous le nouveau puis l'ancien
+ * (gateMirror). À retirer avec LEGACY_REFRESH_LOCK (src/authRefresh.ts) dans une version suivante.
+ */
+export const LEGACY_GATE_MIRROR_KEY = 'handbase.renouvellement'
+
+/** Magasin où le repère de renouvellement (GATE_MIRROR_KEY) vit sous ses deux noms ; les autres clés passent telles quelles. */
+export function gateMirror(kv: Kv): Kv {
+  return {
+    get: async (k) => (k === GATE_MIRROR_KEY ? ((await kv.get(k)) ?? (await kv.get(LEGACY_GATE_MIRROR_KEY))) : kv.get(k)),
+    set: async (k, v) => {
+      await kv.set(k, v)
+      if (k === GATE_MIRROR_KEY) await kv.set(LEGACY_GATE_MIRROR_KEY, v)
+    },
+    del: async (k) => {
+      await kv.del(k)
+      if (k === GATE_MIRROR_KEY) await kv.del(LEGACY_GATE_MIRROR_KEY)
+    },
+  }
+}
 
 /** Clé de la session dans le stockage : la même que celle choisie par défaut par supabase-js (sb-<projet>-auth-token). */
 export function sessionStorageKey(supabaseUrl: string): string {

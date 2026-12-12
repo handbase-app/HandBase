@@ -5,7 +5,7 @@
  *
  * Ce que fait le fichier, en une transaction :
  *  - sport de la base (ligne « sport » de hb_config ; sans elle : handball ; --sport pour l'imposer) et ses catégories de
- *    jeunes (src/sportContent.ts : U13, U15, U18 au handball ; M13, M15, M18, M21 au volley) ;
+ *    jeunes (src/sportContent.ts : U13, U15, U18, CF au handball ; M13, M15, M18, M21 au volley) ;
  *  - un week-end par semaine, de celui de la semaine en cours à +N semaines (--semaines, 10 par défaut : 11 week-ends),
  *    dates prises au moment où le fichier est passé (current_date) ; catégorie de chaque joueur selon la saison du week-end ;
  *  - équipes : chaque club qui a des joueurs dans une catégorie et un sexe y a une équipe ; les clubs les plus fournis en
@@ -14,9 +14,16 @@
  *    régionale pour les plus forts ; équipe 3 départementale ;
  *  - poules : départementales (département ; moins de 4 équipes : la région), régionales (région), nationales (4 zones de
  *    la métropole) ; chaque week-end, ~15 % des équipes ne jouent pas (--repos), les autres sont appariées : voisines sur un
- *    serpentin qui change chaque semaine (départemental, régional : adversaires proches, ~33 km en moyenne sur la base de
+ *    serpentin qui tourne selon la date du week-end (départemental, régional : adversaires proches, ~33 km en moyenne sur la base de
  *    test), ou d'un bout à l'autre de la zone (national : ~120 km) ; deux équipes d'un même club ne se rencontrent pas ;
  *    qui reçoit : tiré au hasard ;
+ *  - CENTRE DE FORMATION (handball, CF : talents de 19-21 ans dans l'équipe réserve d'un club pro ; CLUB_CATEGORIES) :
+ *    équipes tirées des CLUBS, pas des joueurs (très peu de 19-21 ans dans les bases) : ceux qui ont le plus de jeunes
+ *    dans la catégorie d'en dessous (U18), métropole seulement, répartis entre les régions au prorata de leurs U18
+ *    (Sainte-Laguë), ~30 en masculin et ~15 en féminin ; la moitié la plus forte en Nationale 1, l'autre en Nationale 2 ;
+ *    poules de ~8 du nord au sud ; niveau national ; même repos, une rencontre par équipe et par week-end (adversaire tiré
+ *    dans la poule), surtout le samedi soir ; compétition « Nationale 1 masculine », « Nationale 2 féminine »… Tout est
+ *    calculé dans la base : aucune liste de clubs dans le dépôt. Tirages selon le seul week-end (pas son rang) ;
  *  - samedi ou dimanche, horaires selon la catégorie ; salle = ville et coordonnées du club qui reçoit (léger décalage), nom
  *    de salle FICTIF et générique (« Gymnase des Tilleuls »…) ; club sans coordonnées dans la structure : placé au centre
  *    de son département (calculé ici depuis les contours de l'appli, src/assets) avec un décalage ;
@@ -82,7 +89,11 @@ export const insideRepo = (path: string, root = ROOT) => {
 
 // ---------- Tables écrites dans le SQL (règles et géographie, aucune donnée de la base) ----------
 
-/** Horaires et règles par rang de catégorie (0 : la plus jeune). */
+/**
+ * Horaires et règles par rang de catégorie (0 : la plus jeune), pour les catégories dont les équipes viennent des joueurs.
+ * Le rang ne compte que celles-là : les catégories de CLUB_CATEGORIES (CF) ont leurs propres réglages et ne décalent rien
+ * (U13, U15, U18 et M13 → M21 gardent exactement leurs horaires).
+ */
 const BY_RANK = [
   { nat: false, regCut: 0.8, sat: ['13:30', '14:00', '14:30', '15:00', '16:00'], sun: ['10:00', '10:30', '11:00', '14:00'], sunShare: 0.25 },
   { nat: false, regCut: 0.55, sat: ['14:00', '15:00', '15:30', '16:00', '17:00'], sun: ['10:30', '11:00', '14:00', '15:00'], sunShare: 0.3 },
@@ -90,6 +101,16 @@ const BY_RANK = [
   // 4e catégorie (volley M21) : plus tard le samedi soir.
   { nat: true, regCut: 0.5, sat: ['17:00', '18:00', '19:00', '20:00', '20:30'], sun: ['11:00', '14:00', '15:00', '16:00'], sunShare: 0.35 },
 ]
+
+/**
+ * Catégories dont les équipes viennent des CLUBS et pas des joueurs (code de src/sportContent.ts → réglages). CF (handball,
+ * Centre de formation) : équipes réserves de clubs pro en Nationale 1 ou 2 ; `feeder` : catégorie d'où viennent ses jeunes
+ * (les clubs qui en ont le plus ont un centre) ; `teams` : nombre d'équipes pour toute la métropole, par sexe ; `poolSize` :
+ * taille visée d'une poule ; horaires surtout le samedi soir, un peu le dimanche.
+ */
+export const CLUB_CATEGORIES: Record<string, { feeder: string; teams: { M: number; F: number }; poolSize: number; sat: string[]; sun: string[]; sunShare: number }> = {
+  CF: { feeder: 'U18', teams: { M: 30, F: 15 }, poolSize: 8, sat: ['18:00', '18:30', '19:00', '20:00', '20:30', '20:45'], sun: ['16:00'], sunShare: 0.2 },
+}
 
 /** Noms de salles FICTIFS et génériques. */
 export const VENUES = [
@@ -117,12 +138,26 @@ const arr = (xs: readonly (string | number)[]) => `array[${xs.map((x) => (typeof
 function catsValues(): string {
   const rows: string[] = []
   for (const [sport, c] of Object.entries(SPORT_CONTENT)) {
-    c.youthCategories.forEach((cat, i) => {
+    // Catégories de clubs (CF) : à part (clubCatsValues) ; le rang des autres ne bouge pas.
+    c.youthCategories.filter((cat) => !CLUB_CATEGORIES[cat.code]).forEach((cat, i) => {
       const r = BY_RANK[Math.min(i, BY_RANK.length - 1)]
       rows.push(`(${q(sport)}, ${q(cat.code)}, ${i}, ${arr(cat.ages)}::int[], ${r.nat}, ${r.regCut}, ${arr(r.sat)}, ${arr(r.sun)}, ${r.sunShare})`)
     })
   }
   return rows.join(',\n    ')
+}
+
+/** Catégories de clubs de chaque sport (CLUB_CATEGORIES), une ligne par sexe ; aucune : une ligne qui ne sert jamais. */
+function clubCatsValues(): string {
+  const rows: string[] = []
+  for (const [sport, c] of Object.entries(SPORT_CONTENT))
+    for (const cat of c.youthCategories) {
+      const r = CLUB_CATEGORIES[cat.code]
+      if (!r) continue
+      for (const sex of ['M', 'F'] as const)
+        rows.push(`(${q(sport)}, ${q(cat.code)}, ${q(r.feeder)}, ${q(sex)}, ${r.teams[sex]}, ${r.poolSize}, ${arr(r.sat)}, ${arr(r.sun)}, ${r.sunShare})`)
+    }
+  return rows.length ? rows.join(',\n    ') : '(null::text, null::text, null::text, null::text, 0, 1, array[]::text[], array[]::text[], 0.0)'
 }
 
 type Geo = { features: { properties: { code: string }; geometry: unknown }[] }
@@ -176,7 +211,9 @@ export function fixturesQuery(o: SeedOptions): string {
     ${deptValues()}
   ),
   weekends as (
-    select k, p.sat0 + 7 * k as sat,
+    -- wn : n° de la semaine compté depuis un samedi fixe (29/08/2026) : le serpentin tourne selon la DATE du week-end, pas
+    -- selon son rang dans le fichier, donc un fichier repassé une autre semaine refait les mêmes rencontres (mêmes ids).
+    select k, p.sat0 + 7 * k as sat, ((p.sat0 + 7 * k) - date '2026-08-29') / 7 as wn,
            extract(year from p.sat0 + 7 * k)::int + case when extract(month from p.sat0 + 7 * k) >= 9 then 1 else 0 end as season_end
       from params p, generate_series(0, ${o.weeks}) k
   ),
@@ -258,8 +295,8 @@ export function fixturesQuery(o: SeedOptions): string {
   -- perpendiculaires à une direction qui tourne chaque semaine) : deux voisines du rang sont proches sur la carte.
   turned as (
     select w.k, w.sat, p.*,
-           p.lat * cos(w.k * 0.97) + p.lng * 0.7 * sin(w.k * 0.97) as u,
-           -p.lat * sin(w.k * 0.97) + p.lng * 0.7 * cos(w.k * 0.97) as v
+           p.lat * cos(w.wn * 0.97) + p.lng * 0.7 * sin(w.wn * 0.97) as u,
+           -p.lat * sin(w.wn * 0.97) + p.lng * 0.7 * cos(w.wn * 0.97) as v
       from weekends w
       join pooled p on p.season_end = w.season_end
      where ${rnd(`p.club || ':' || p.cat || p.sex || p.team || ':' || w.sat`)} >= ${o.rest}
@@ -308,6 +345,79 @@ export function fixturesQuery(o: SeedOptions): string {
            case when s.swap then s.a_team else s.b_team end as v_team, case when s.swap then s.a_name else s.b_name end as v_name
       from sided s
   ),
+  -- Centres de formation (CLUB_CATEGORIES : CF au handball) : équipes des clubs qui ont le plus de jeunes dans la
+  -- catégorie d'en dessous (feeder), métropole seulement, réparties entre les régions au prorata de leurs jeunes
+  -- (Sainte-Laguë : quotient = jeunes de la région / (2 × rang du club dans sa région − 1), les plus grands d'abord).
+  club_cats (sport, code, feeder, sex, teams, pool_size, sat_times, sun_times, sun_share) as (values
+    ${clubCatsValues()}
+  ),
+  cf_feed as (
+    select k.season_end, f.code as cat, f.sex, f.teams, f.pool_size, f.sat_times, f.sun_times, f.sun_share, k.club, k.n,
+           c.unit_id, c.name, c.city, c.lat, c.lng,
+           sum(k.n) over (partition by k.season_end, f.code, f.sex, c.region) as region_n,
+           row_number() over (partition by k.season_end, f.code, f.sex, c.region order by k.n desc, k.club) as region_rank
+      from counts k
+      join params p on true
+      join club_cats f on f.sport = p.sport and f.feeder = k.cat and f.sex = k.sex
+      join clubs c on c.club = k.club
+     where length(c.dept) = 2 and c.region is not null
+  ),
+  cf_chosen as (
+    select x.*, row_number() over (partition by x.season_end, x.cat, x.sex order by x.region_n / (2 * x.region_rank - 1) desc, x.n desc, x.club) as pick
+      from cf_feed x
+  ),
+  -- La moitié la plus forte (jeunes de la catégorie d'en dessous, un peu de hasard) en Nationale 1, l'autre en Nationale 2.
+  cf_teams as (
+    select x.*,
+           case when percent_rank() over (partition by x.season_end, x.cat, x.sex
+                                          order by x.n + 2.5 * ${rnd(`x.club || ':cf:' || x.cat || x.sex`)}, x.club) >= 0.5 then 1 else 2 end as division
+      from cf_chosen x
+     where x.pick <= x.teams
+  ),
+  -- Poules nationales de ~pool_size équipes, du nord au sud (zones de la métropole).
+  cf_pooled as (
+    select t.*,
+           'cf:N' || t.division || ':' || (1 + floor((row_number() over (partition by t.season_end, t.cat, t.sex, t.division order by t.lat desc, t.club) - 1)
+                                                     * greatest(1, round(count(*) over (partition by t.season_end, t.cat, t.sex, t.division) / t.pool_size::numeric))
+                                                     / count(*) over (partition by t.season_end, t.cat, t.sex, t.division)))::int as pool
+      from cf_teams t
+  ),
+  -- Chaque week-end : même repos que les autres équipes, puis adversaires tirés dans la poule (1-2, 3-4…) ; une équipe par
+  -- club et par sexe : jamais deux équipes du même club. Tirages selon le seul week-end (pas son rang dans le fichier).
+  cf_playing as (
+    select w.sat, t.*,
+           row_number() over (partition by w.sat, t.cat, t.sex, t.pool order by ${rnd(`t.club || ':cfo:' || w.sat`)}, t.club) as rn
+      from weekends w
+      join cf_pooled t on t.season_end = w.season_end
+     where ${rnd(`t.club || ':' || t.cat || t.sex || ':' || w.sat`)} >= ${o.rest}
+  ),
+  cf_leaded as (
+    select x.*,
+           lead(x.club) over w as b_club, lead(x.unit_id) over w as b_unit, lead(x.name) over w as b_name, lead(x.city) over w as b_city,
+           lead(x.lat) over w as b_lat, lead(x.lng) over w as b_lng
+      from cf_playing x
+    window w as (partition by x.sat, x.cat, x.sex, x.pool order by x.rn)
+  ),
+  cf_games as (
+    select l.sat, l.cat, l.sex, l.division, l.sat_times, l.sun_times, l.sun_share,
+           l.sat || l.pool || l.cat || l.sex || l.club || l.b_club as k,
+           l.club as a_club, l.unit_id as a_unit, l.name as a_name, l.city as a_city, l.lat as a_lat, l.lng as a_lng,
+           l.b_club, l.b_unit, l.b_name, l.b_city, l.b_lat, l.b_lng
+      from cf_leaded l
+     where l.rn % 2 = 1 and l.b_club is not null and l.b_club <> l.club
+  ),
+  -- Qui reçoit (tiré au hasard), samedi ou dimanche ; salle principale du club qui reçoit.
+  cf_placed as (
+    select g.sat, g.cat, g.sex, g.division, g.k, g.sat_times, g.sun_times,
+           ${rnd(`g.k || ':j'`)} < g.sun_share as sunday,
+           case when s.swap then g.b_club else g.a_club end as h_club, case when s.swap then g.b_unit else g.a_unit end as h_unit,
+           case when s.swap then g.b_name else g.a_name end as h_name, case when s.swap then g.b_city else g.a_city end as h_city,
+           case when s.swap then g.b_lat else g.a_lat end as h_lat, case when s.swap then g.b_lng else g.a_lng end as h_lng,
+           case when s.swap then g.a_club else g.b_club end as v_club, case when s.swap then g.a_unit else g.b_unit end as v_unit,
+           case when s.swap then g.a_name else g.b_name end as v_name
+      from cf_games g
+      cross join lateral (select ${rnd(`g.k || ':dom'`)} < 0.5 as swap) s
+  ),
   -- Salle du club qui reçoit : la principale, ou une deuxième pour ses équipes 2 et 3 (une fois sur deux).
   placed as (
     select h.*, case when h.h_team >= 2 and ${rnd(`h.h_club || ':v2'`)} < 0.5 then 2 else 1 end as v,
@@ -328,7 +438,23 @@ select 'demo:' || md5(p.k) as id,
        p.v_unit as away_unit_id, p.v_club as away_club, p.v_team::smallint as away_team, p.v_name as away_name,
        (${arr(VENUES)})[1 + floor(${rnd(`p.h_club || ':salle' || p.v`)} * ${VENUES.length})::int] as venue,
        p.h_city as city
-  from placed p`
+  from placed p
+union all
+-- Centres de formation : niveau national, « Nationale 1 masculine »…, numéro d'équipe inconnu (le niveau relie les jeunes).
+select 'demo:' || md5(c.k) as id,
+       ((c.sat + case when c.sunday then 1 else 0 end)
+         + (case when c.sunday then c.sun_times[1 + floor(${rnd(`c.k || ':h'`)} * array_length(c.sun_times, 1))::int]
+                 else c.sat_times[1 + floor(${rnd(`c.k || ':h'`)} * array_length(c.sat_times, 1))::int] end)::time)
+         at time zone 'Europe/Paris' as starts_at,
+       round((c.h_lat + (${rnd(`c.h_club || ':vla1'`)} - 0.5) * 0.006)::numeric, 5)::double precision as lat,
+       round((c.h_lng + (${rnd(`c.h_club || ':vlo1'`)} - 0.5) * 0.009)::numeric, 5)::double precision as lng,
+       c.cat as category, c.sex, 'national' as level,
+       'Nationale ' || c.division || ' ' || case c.sex when 'F' then 'féminine' else 'masculine' end as competition,
+       c.h_unit as home_unit_id, c.h_club as home_club, null::smallint as home_team, c.h_name as home_name,
+       c.v_unit as away_unit_id, c.v_club as away_club, null::smallint as away_team, c.v_name as away_name,
+       (${arr(VENUES)})[1 + floor(${rnd(`c.h_club || ':salle1'`)} * ${VENUES.length})::int] as venue,
+       c.h_city as city
+  from cf_placed c`
 }
 
 /** Lot des rencontres fictives (supabase/071_provenance.sql : hb_lot_de reconnaît aussi les identifiants « demo:… »). */

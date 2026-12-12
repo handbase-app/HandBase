@@ -8,7 +8,7 @@ import type { Level } from './levels'
 /*
  * « Demander » : une seule porte pour tout demander (src/components/Demander.tsx), comme la barre d'adresse d'un
  * navigateur. Partie PURE (ni React, ni base, ni réseau), testée par tools/test-demander.ts :
- *  - l'historique local des demandes (localStorage « handbase.demander », 30 entrées, dédoublonné, la plus récente en
+ *  - l'historique local des demandes (localStorage « nextar.demander », 30 entrées, dédoublonné, la plus récente en
  *    tête ; chaque entrée : le texte, la page d'origine, la date) : rien de ce qui est lu n'est cru (parseHistory) ;
  *  - trois suggestions par page (« Essaie »), qui changent un peu avec la saison ; toutes sont des phrases que les
  *    moteurs actuels comprennent (recette des joueurs, des événements, des groupes, question du bilan) ;
@@ -31,7 +31,7 @@ export const ASK_PATH: Record<AskPage, string> = { joueurs: '/joueurs', evenemen
 export const PAGE_LABEL: Record<AskPage, string> = { joueurs: 'Joueurs', evenements: 'Événements', groupes: 'Groupes', bilan: 'Bilan' }
 
 export type AskEntry = { text: string; page: AskPage; at: number }
-export const HISTORY_KEY = 'handbase.demander'
+export const HISTORY_KEY = 'nextar.demander'
 export const HISTORY_MAX = 30
 const TEXT_MAX = 300
 

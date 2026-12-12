@@ -11,7 +11,7 @@ import { MAX_MOMENTS } from './videos'
  * chaque ligne « MM:SS  score  action joueur » est retrouvée par alignement horizontal.
  *
  * Données personnelles : seule la partie utile est enregistrée avec l'événement (MatchSheet) : numéros, équipe et fiche
- * HandBase reliée ; ni nom ni licence des joueurs sans fiche, et jamais le PDF.
+ * Nextar reliée ; ni nom ni licence des joueurs sans fiche, et jamais le PDF.
  */
 
 // ---------- Éléments de texte ----------

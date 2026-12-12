@@ -1,4 +1,4 @@
--- HandBase / Nextar : sélections comité, ligue, équipe de France (src/selections.ts) — DÉMO (base hand de la maison, joueurs
+-- Nextar / Nextar : sélections comité, ligue, équipe de France (src/selections.ts) — DÉMO (base hand de la maison, joueurs
 -- FICTIFS). Plan décidé avec Geoffroy et Stef le 23/11/2026 (~/Documents/HandBase_a_faire.md, « Groupes permanents de sélection
 -- + stages »).
 --

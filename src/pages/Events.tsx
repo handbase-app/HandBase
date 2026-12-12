@@ -94,7 +94,7 @@ export default function Events() {
   const levels = useLevels()
   const per = usePerimeter()
   const territoryOn = !!per && !per.all && per.units.length > 0
-  const [territory, setTerritory] = useSessionState<TerritoryFilter>('handbase.evenements.territoires', DEFAULT_TERRITORY_FILTER)
+  const [territory, setTerritory] = useSessionState<TerritoryFilter>('nextar.evenements.territoires', DEFAULT_TERRITORY_FILTER)
   const territoryActive = !!per && territoryOn && territory === 'mes'
   // « Mes territoires » compte aussi les événements où est inscrit un de mes joueurs (048, règle (d)) : fiches des joueurs
   // inscrits, lues seulement quand le filtre est actif.
@@ -181,7 +181,7 @@ export default function Events() {
     />
   )
   // Passés : les 10 plus récents, puis la suite en descendant (par 20) ; nombre montré retrouvé au retour (pendant la session).
-  const [pastShown, setPastShown] = useSessionState('handbase.evenements.passes', 10)
+  const [pastShown, setPastShown] = useSessionState('nextar.evenements.passes', 10)
   // Filtres = recette « événements » (même expérience que la liste Joueurs) : champ « Filtrer ou poser une question… »,
   // micro ✨, pastilles, panneau Filtres, calcul sur la sélection ; gardés pendant la session (src/components/EventsQuery.tsx).
   const { filtered: results, active: searching, ui: filterUi, top: filterTop, loading: filterLoading } = useEventsQuery(events, stats)
@@ -335,7 +335,7 @@ export default function Events() {
           )}
           {archived.length > 0 && (
             // Même clé de session qu'avant (« Archivés » ouvert ou fermé) : le choix déjà fait reste.
-            <FoldSection storeKey="handbase.evenements.archived" defaultOpen={startsOpen('archived')} title="Archivés" count={archived.length} muted className="mt-2">
+            <FoldSection storeKey="nextar.evenements.archived" defaultOpen={startsOpen('archived')} title="Archivés" count={archived.length} muted className="mt-2">
               <div className="cols flex flex-col gap-3">
                 {archived.map((ev) => (
                   <EventRow key={ev.id} ev={ev} g={genderOfEvent(ev)} organizer={orgOf(ev)} level={eventLevelOrStage(ev, units, levels)} stats={stats.get(ev.id)} />
@@ -549,7 +549,7 @@ export function EventDetail() {
     setParams(next, { replace: true, state: loc.state })
   }
   // Infos secondaires (organisateur, avis donnés par, participants, création) : repliées, dépliées pendant la session.
-  const [infos, setInfos] = useSessionState('handbase.evenement.infos', false)
+  const [infos, setInfos] = useSessionState('nextar.evenement.infos', false)
   const [adding, setAdding] = useState(params.has('ajout'))
   // « Modifier » : fenêtre par-dessus la page (ouverte aussi par ?modifier=1, une fois le paramètre retiré de l'adresse).
   const [editing, setEditing] = useState(false)
@@ -586,7 +586,7 @@ export function EventDetail() {
   const { pos: posFilter, setPos: setPosFilter, hideNoted, setHideNoted } = useRosterFilter(id)
   // Couverture de l'équipe d'observateurs (supabase/041) : filtre de la liste (gardé pendant la session) ;
   // événement réparti en équipes : liste par équipe et poste (par défaut), par équipe et numéro, ou par poste.
-  const [cover, setCover] = useSessionState<CoverageFilter>(`handbase.couverture.${id}`, 'tous')
+  const [cover, setCover] = useSessionState<CoverageFilter>(`nextar.couverture.${id}`, 'tous')
   const [groupBy, setGroupBy] = useRosterGroup(id)
   // « Répartir par équipe » (⋮, ou la ligne de résumé sous la liste) : fenêtre de la répartition d'un tournoi.
   const [splitOpen, setSplitOpen] = useState(false)
@@ -598,7 +598,7 @@ export function EventDetail() {
   const duo = bar && (!!panel || boxW >= 680)
   // Joueur dont les avis sont ouverts (un seul à la fois). Téléphone : dépliés sous sa ligne, retenus pendant la session.
   // Ordinateur : dans l'adresse (?avis=<id>) : le retour du navigateur les ferme, et revenir d'une fiche les retrouve.
-  const [avis, setAvis] = useSessionState<{ ev?: string; pid: string } | null>('handbase.evenement.avis', null)
+  const [avis, setAvis] = useSessionState<{ ev?: string; pid: string } | null>('nextar.evenement.avis', null)
   const urlAvis = params.get('avis')
   const openAvis = duo ? urlAvis : avis && avis.ev === id ? avis.pid : null
   function showAvis(pid: string | null) {
@@ -715,7 +715,7 @@ export function EventDetail() {
   useEffect(() => {
     if (!autoEv || !autoEdit || !autoEv.matchSheet || autoEv.tournament || autoEv.deleted) return
     if (!sheetPlayersWithoutTeam(undefined, autoEv.matchSheet, autoEv.playerIds ?? [])) return
-    const k = `handbase.equipesFeuille.${autoEv.id}`
+    const k = `nextar.equipesFeuille.${autoEv.id}`
     try {
       if (localStorage.getItem(k)) return
       localStorage.setItem(k, '1')

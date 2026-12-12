@@ -1,4 +1,4 @@
--- HandBase : un administrateur peut voir tous les groupes (interrupteur « Voir tous les groupes »), de façon transparente.
+-- Nextar : un administrateur peut voir tous les groupes (interrupteur « Voir tous les groupes »), de façon transparente.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 038_reattribuer_groupe.sql.
 -- Peut être relancé sans risque.
 --

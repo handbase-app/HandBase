@@ -1,4 +1,4 @@
--- HandBase : ESPACE JOUEUR, « le journal intime du handball » : « Mes repères », l'historique de « Ma lettre » (dans la clé
+-- Nextar : ESPACE JOUEUR, « le journal intime du handball » : « Mes repères », l'historique de « Ma lettre » (dans la clé
 -- `self` de la fiche, comme la lettre et le parcours de 051) et « Mon journal du hand » (table à part, PRIVÉE par défaut).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 051_espace_joueur.sql : base de TEST d'abord (vérifier avec la requête de
 -- contrôle en fin de fichier), puis la réelle. Peut être relancé sans risque (create table if not exists, create or replace,

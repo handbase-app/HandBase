@@ -43,8 +43,8 @@ import PlayerDetail from './PlayerDetail'
  * Uniquement des formulations positives ou neutres sur les jeunes.
  */
 
-const GROUP_KEY = 'handbase.arevoir.ranger'
-const IDS_KEY = 'handbase.arevoir.ids'
+const GROUP_KEY = 'nextar.arevoir.ranger'
+const IDS_KEY = 'nextar.arevoir.ids'
 const SCROLL = 'arevoir'
 const BASE = '/a-revoir/joueurs'
 /** Au départ : les « à revoir » de mon staff pas encore revus. */
@@ -123,7 +123,7 @@ export default function RewatchPage() {
   const q = usePlayersQuery(players, { scope: 'arevoir', initial: INITIAL, rewatchTop: true, count: true })
   const [grouping, setGrouping] = useGrouping()
   // Cartes et joueurs dépliés (repliés par défaut) : retrouvés au retour d'une fiche pendant la session.
-  const [opened, setOpened] = useSessionState<string[]>('handbase.arevoir.ouverts', [])
+  const [opened, setOpened] = useSessionState<string[]>('nextar.arevoir.ouverts', [])
   const toggle = (k: string) => setOpened((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]))
   useRestoreScroll(SCROLL, !!data && !q.loading)
 

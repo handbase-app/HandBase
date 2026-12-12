@@ -25,7 +25,7 @@ export interface MapSnapshot {
 
 type Entry = { key: string; snap: MapSnapshot }
 
-export const SNAP_KEY = 'handbase.bilan.carte'
+export const SNAP_KEY = 'nextar.bilan.carte'
 export const SNAP_MAX = 6
 
 /** Clé d'une vue (parties jointes) ; une partie vide reste à sa place (pas de confusion entre deux vues). */

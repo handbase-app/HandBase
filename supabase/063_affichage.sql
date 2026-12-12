@@ -1,4 +1,4 @@
--- HandBase : « Affichage » des listes de joueurs gardé sur le COMPTE (tous ses appareils) : les pictogrammes au bout des
+-- Nextar : « Affichage » des listes de joueurs gardé sur le COMPTE (tous ses appareils) : les pictogrammes au bout des
 -- lignes (suivi, vu, à revoir…) et ce que chaque ligne montre sous le nom (année, âge, trimestre, club, taille…), choisis
 -- dans « Filtres » → « Affichage » de n'importe quelle liste (src/affichage.ts, src/sousNom.ts).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 062_mes_expressions.sql : base de TEST d'abord (vérifier avec la requête de

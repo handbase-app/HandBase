@@ -1,4 +1,4 @@
--- HandBase : ESPACE JOUEUR (socle) : un compte « joueur », relié à SA fiche, qui ne voit que sa page et y écrit lui-même
+-- Nextar : ESPACE JOUEUR (socle) : un compte « joueur », relié à SA fiche, qui ne voit que sa page et y écrit lui-même
 -- « Ma lettre » et « Mon parcours » (clé `self` de la fiche). Le staff lit ce qu'il a écrit sur la fiche, dans une section à part.
 -- À exécuter dans Supabase > SQL Editor, APRÈS 050_avis_vocal.sql : base de TEST d'abord (vérifier avec la requête de contrôle
 -- en fin de fichier), puis la réelle. Peut être relancé sans risque (add column if not exists, create or replace, drop … if exists).

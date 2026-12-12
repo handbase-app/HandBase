@@ -1,4 +1,4 @@
--- HandBase : qui est connecté, et journal des connexions de chaque membre (administrateurs seulement).
+-- Nextar : qui est connecté, et journal des connexions de chaque membre (administrateurs seulement).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 029_securite.sql.
 -- Peut être relancé sans risque.
 --
@@ -50,8 +50,8 @@ grant execute on function public.hb_last_seen() to authenticated;
 -- Effacement chaque nuit des connexions de plus de 6 mois (sans pg_cron : rien de grave).
 do $$
 begin
-  perform cron.unschedule('handbase-connexions') where exists (select 1 from cron.job where jobname = 'handbase-connexions');
-  perform cron.schedule('handbase-connexions', '37 3 * * *',
+  perform cron.unschedule('nextar-connexions') where exists (select 1 from cron.job where jobname = 'nextar-connexions');
+  perform cron.schedule('nextar-connexions', '37 3 * * *',
     $q$delete from public.hb_connections where last_seen_at < now() - interval '6 months'$q$);
 exception when others then
   raise notice 'pg_cron indisponible (%) : effacement des vieilles connexions à faire à la main.', sqlerrm;

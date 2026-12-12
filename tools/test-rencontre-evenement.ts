@@ -57,6 +57,8 @@ const R: Rencontre = row()
 assert.equal(categoryLabel(R), 'U15 masculin')
 assert.equal(categoryLabel({ category: 'M15', sex: 'F' }), 'M15 féminin', 'volley : catégories du sport')
 assert.equal(categoryLabel({ category: 'U13', sex: 'X' }), 'U13 mixte')
+assert.equal(categoryLabel({ category: 'CF', sex: 'M' }), 'Centre de formation masculin', 'nom complet de la catégorie')
+assert.equal(rencontreEventName({ ...R, category: 'CF', home: { name: 'A' }, away: { name: 'B' } }), 'Centre de formation masculin – A / B')
 // Comme les matchs créés depuis une feuille (« Compétition – Équipe A / Équipe B »).
 assert.equal(rencontreEventName(R), 'U15 masculin – HBC Fictif (2) / AS Exemple (1)')
 assert.equal(rencontreEventName({ ...R, home: { name: 'A' }, away: { name: 'B' } }), 'U15 masculin – A / B', 'sans numéro d’équipe')

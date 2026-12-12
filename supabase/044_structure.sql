@@ -1,4 +1,4 @@
--- HandBase : configuration de l'installation (sport, postes) et structure (niveaux, unités, affectations).
+-- Nextar : configuration de l'installation (sport, postes) et structure (niveaux, unités, affectations).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 043_journal_questions.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (idempotent : create if not exists, create or replace, drop … if exists, on conflict do nothing).
 --

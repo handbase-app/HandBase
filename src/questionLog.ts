@@ -113,7 +113,7 @@ export function logQuestion(trace: QuestionTrace, input: MirrorInput | null): st
 
 // ---------- Avis sur une réponse ----------
 
-const AVIS_KEY = 'handbase.avis-questions'
+const AVIS_KEY = 'nextar.avis-questions'
 const AVIS_KEEP = 300
 
 /** Questions déjà jugées sur cet appareil (une fois par question). */

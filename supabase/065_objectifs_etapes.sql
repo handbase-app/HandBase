@@ -1,4 +1,4 @@
--- HandBase : ESPACE JOUEUR, « MES OBJECTIFS » EN LISTE À COCHER AVEC DES ÉTAPES (04/11). Le jeune ajoute ses propres
+-- Nextar : ESPACE JOUEUR, « MES OBJECTIFS » EN LISTE À COCHER AVEC DES ÉTAPES (04/11). Le jeune ajoute ses propres
 -- objectifs (« à moi ») avec leurs étapes et leurs liens vidéo, et coche les étapes, y compris celles des objectifs du staff ;
 -- le staff voit tout sur la fiche.
 -- À exécuter dans Supabase > SQL Editor, APRÈS 064_auto_evaluation.sql (il s'appuie sur 051 et 052 : hb_my_player_id,

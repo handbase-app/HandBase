@@ -1,4 +1,4 @@
--- HandBase / Nextar : notification de LA VEILLE qui PRÉPARE l'événement sur le téléphone (« push de la veille »).
+-- Nextar / Nextar : notification de LA VEILLE qui PRÉPARE l'événement sur le téléphone (« push de la veille »).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 059_filet_econome.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (add column if not exists, create … if not exists, create or replace). Ne touche à aucune
 -- règle de lecture, à aucune donnée de joueur, ni à hb_upsert. N'ACTIVE RIEN : la tâche quotidienne est préparée en
@@ -47,9 +47,9 @@
 -- que { type: "veille", jour, événements: [{ id, nom court, heure }] } ; les données viennent ensuite de notre serveur, par
 -- l'appareil, avec les droits de la personne (règles de lecture habituelles).
 --
--- REMPLACE LE RAPPEL DE 026 : « Rappel la veille » (hb_enqueue_reminders, tâche handbase-rappels, file hb_notifications,
+-- REMPLACE LE RAPPEL DE 026 : « Rappel la veille » (hb_enqueue_reminders, tâche nextar-rappels, file hb_notifications,
 -- une notification PAR événement) reste en place tant que la veille n'est pas activée ; l'ACTIVATION ci-dessous retire la
--- tâche handbase-rappels (sinon deux notifications le même soir) et programme handbase-veille. Même préférence (rappel).
+-- tâche nextar-rappels (sinon deux notifications le même soir) et programme nextar-veille. Même préférence (rappel).
 --
 -- Annulation : section « RETOUR ARRIÈRE » à la fin (commentée).
 
@@ -236,7 +236,7 @@ select (select count(*) = 3 from information_schema.columns
        has_function_privilege('service_role', 'public.hb_veille_prendre(date, integer)', 'execute') as service_peut_prendre,
        to_regclass('public.hb_events_date') is not null as index_date;
 -- Tâches programmées (pg_cron) :
--- select jobname, schedule, active from cron.job where jobname in ('handbase-veille', 'handbase-rappels', 'handbase-notify');
+-- select jobname, schedule, active from cron.job where jobname in ('nextar-veille', 'nextar-rappels', 'nextar-notify');
 -- Ce que la veille enverrait ce soir (comptes et événements de demain ; à lire, pas à diffuser) :
 -- select d.user_id, pr.email, d.nom, d.heure, exists (select 1 from public.hb_push_subs s where s.user_id = d.user_id) as abonne
 --   from public.hb_veille_destinataires((now() at time zone 'Europe/Paris')::date) d
@@ -251,9 +251,9 @@ select (select count(*) = 3 from information_schema.columns
 --    fonction n'envoie qu'entre 18 h et 22 h, heure de Paris (VEILLE_DEBUT, VEILLE_FIN : l'heure d'été et d'hiver sont
 --    couvertes, les créneaux hors fenêtre ne font rien), un lot par appel (VEILLE_LOT, 300) et une seule fois par personne et
 --    par jour (réservation) :
---      select cron.unschedule('handbase-rappels') where exists (select 1 from cron.job where jobname = 'handbase-rappels');
---      select cron.unschedule('handbase-veille') where exists (select 1 from cron.job where jobname = 'handbase-veille');
---      select cron.schedule('handbase-veille', '*/5 16-20 * * *', $job$
+--      select cron.unschedule('nextar-rappels') where exists (select 1 from cron.job where jobname = 'nextar-rappels');
+--      select cron.unschedule('nextar-veille') where exists (select 1 from cron.job where jobname = 'nextar-veille');
+--      select cron.schedule('nextar-veille', '*/5 16-20 * * *', $job$
 --        select net.http_post(
 --          url := (select decrypted_secret from vault.decrypted_secrets where name = 'hb_veille_url'),
 --          headers := jsonb_build_object('Content-Type', 'application/json',
@@ -268,11 +268,11 @@ select (select count(*) = 3 from information_schema.columns
 --        body := jsonb_build_object('jour', (now() at time zone 'Europe/Paris')::date, 'force', true));
 --    Réponse : select status_code, content from net._http_response order by id desc limit 1;
 -- Désactiver (et remettre le rappel de 026) :
---      select cron.unschedule('handbase-veille');
---      select cron.schedule('handbase-rappels', '0 16 * * *', 'select public.hb_enqueue_reminders()');
+--      select cron.unschedule('nextar-veille');
+--      select cron.schedule('nextar-rappels', '0 16 * * *', 'select public.hb_enqueue_reminders()');
 
 -- ---------- RETOUR ARRIÈRE (à lancer seulement pour annuler ce script) ----------
--- select cron.unschedule('handbase-veille') where exists (select 1 from cron.job where jobname = 'handbase-veille');
+-- select cron.unschedule('nextar-veille') where exists (select 1 from cron.job where jobname = 'nextar-veille');
 -- drop function if exists public.hb_veille_bilan(date, jsonb);
 -- drop function if exists public.hb_veille_prendre(date, integer);
 -- drop function if exists public.hb_veille_destinataires(date);
@@ -290,4 +290,4 @@ select (select count(*) = 3 from information_schema.columns
 -- end $$;
 -- alter table public.hb_push_subs drop column if exists appareil, drop column if exists updated_at, drop column if exists last_ok_at;
 -- drop function if exists public.hb_push_device(text);
--- Rappel de 026 : select cron.schedule('handbase-rappels', '0 16 * * *', 'select public.hb_enqueue_reminders()');
+-- Rappel de 026 : select cron.schedule('nextar-rappels', '0 16 * * *', 'select public.hb_enqueue_reminders()');

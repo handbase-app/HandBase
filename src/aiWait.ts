@@ -1,13 +1,13 @@
 // Demandes à l'assistant en cours (fonction « transcrire ») et leur durée habituelle sur cet appareil.
 //  - timeAi(mode, appel) : note la demande pendant l'appel (la bulle ✦ de l'en-tête tourne, la pilule montre « Je cherche… »),
 //    puis sa durée réelle (aller-retour vu de l'appareil, réseau compris) dans une moyenne glissante par sorte de demande ;
-//  - les durées restent sur l'appareil (localStorage « handbase.attente ») : rien ne part, rien de personnel (des nombres).
+//  - les durées restent sur l'appareil (localStorage « nextar.attente ») : rien ne part, rien de personnel (des nombres).
 // Partie pure (moyenne, avancée de la barre, textes) : src/attente.ts.
 
 import { useSyncExternalStore } from 'react'
 import { addSample, parseStats, type WaitStat, type WaitStats } from './attente'
 
-const KEY = 'handbase.attente'
+const KEY = 'nextar.attente'
 
 /** Une demande en cours : sa sorte (« dictee », « question »…) et son début (performance.now). */
 export type Flight = { id: number; mode: string; start: number }

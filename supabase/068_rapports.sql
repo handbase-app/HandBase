@@ -1,4 +1,4 @@
--- HandBase / Nextar : RAPPORTS EN CODES du serveur MCP (projet « Serveur MCP Nextar », étape 3). Claude, branché avec le compte
+-- Nextar / Nextar : RAPPORTS EN CODES du serveur MCP (projet « Serveur MCP Nextar », étape 3). Claude, branché avec le compte
 -- du coach (fonction supabase/functions/mcp, outil nextar_rapport), rédige un rapport en Markdown AVEC LES CODES des joueurs
 -- (« J-7K3Q2MX », src/codesJoueurs.ts), jamais avec leurs noms ; ce script le garde 30 jours pour SON AUTEUR SEUL. L'appli ouvre
 -- /rapport/<id> : l'appareil du coach remplace chaque code par le nom à partir de ses propres données ; les noms ne passent
@@ -105,12 +105,12 @@ select (select count(*) from public.hb_rapports) as rapports,
 
 -- ---------- ACTIVATION (à lancer À LA MAIN, plus tard) ----------
 -- Purge quotidienne (3 h 27, heure du serveur ; pg_cron) :
---   select cron.unschedule('handbase-rapports') where exists (select 1 from cron.job where jobname = 'handbase-rapports');
---   select cron.schedule('handbase-rapports', '27 3 * * *', $job$select public.hb_rapports_purger()$job$);
--- Désactiver : select cron.unschedule('handbase-rapports');
+--   select cron.unschedule('nextar-rapports') where exists (select 1 from cron.job where jobname = 'nextar-rapports');
+--   select cron.schedule('nextar-rapports', '27 3 * * *', $job$select public.hb_rapports_purger()$job$);
+-- Désactiver : select cron.unschedule('nextar-rapports');
 
 -- ---------- RETOUR ARRIÈRE (à lancer seulement pour annuler ce script) ----------
--- select cron.unschedule('handbase-rapports') where exists (select 1 from cron.job where jobname = 'handbase-rapports');
+-- select cron.unschedule('nextar-rapports') where exists (select 1 from cron.job where jobname = 'nextar-rapports');
 -- drop table if exists public.hb_rapports;
 -- drop function if exists public.hb_rapports_garde();
 -- drop function if exists public.hb_rapports_purger();

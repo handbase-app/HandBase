@@ -43,6 +43,7 @@ import { useThemeVersion } from '../theme'
 import { AppearanceSettings, appearanceSummary, InstallationStyle } from '../components/StyleSettings'
 import { appName } from '../appBrand'
 import { ConnectedApps } from '../components/ConnectedApps'
+import { FaconsConnexion } from '../components/ConnexionNextar'
 
 const SCALES: { value: CriterionScale; label: string }[] = [
   { value: 'score5', label: 'Note 1 à 5' },
@@ -94,6 +95,8 @@ export default function Settings() {
         </section>
         <Account />
         <PerimeterInfo />
+        {/* Compte Nextar : Google, Apple, code par e-mail, reliés au même compte (partage/compte-nextar). */}
+        {supabase && <FaconsConnexion />}
         {supabase && <PasswordChange />}
       </Fold>
       {supabase && (
@@ -399,6 +402,7 @@ function PlayerSettings() {
             </button>
           )}
         </section>
+        {supabase && <FaconsConnexion />}
         {supabase && <PasswordChange />}
       </Fold>
       <Fold id="confidentialite" icon="lock" title="Confidentialité" summary="Ta page, comment ça marche">
@@ -647,7 +651,7 @@ function BackArrowToggle() {
  * Les cartes des réglages s'y fondent (séparées par un trait) ; l'état ouvert est gardé pendant la session.
  */
 function Fold({ id, icon, title, summary, children }: { id: string; icon: IconName; title: string; summary?: string; children: ReactNode }) {
-  const [open, setOpen] = useSessionState(`handbase.settings.${id}`, false)
+  const [open, setOpen] = useSessionState(`nextar.settings.${id}`, false)
   return (
     <div className={`card overflow-hidden ${open ? 'border-accent/50' : ''}`}>
       <button className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => setOpen(!open)}>

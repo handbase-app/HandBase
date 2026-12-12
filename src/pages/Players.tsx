@@ -35,7 +35,7 @@ export default function Players() {
   const all = usePlayersByName()
   const measures = useListMeasures()
   // Fiches : la base (fiches proposées comprises) ; les proposées seules ; les fiches hors cadre, gardées pour mémoire.
-  const [view, setView] = useSessionState<'base' | 'pending' | 'refused'>('handbase.joueurs.view', 'base')
+  const [view, setView] = useSessionState<'base' | 'pending' | 'refused'>('nextar.joueurs.view', 'base')
   // Comptés une fois par lecture de la base (pas à chaque lettre tapée : 40 000 fiches).
   const counted = useMemo(() => {
     let nPending = 0
@@ -267,7 +267,7 @@ const PAGE = 60
 /** Pictogrammes lus par paquets de fiches autour des lignes dessinées (un paquet de chaque côté en plus). */
 const BLOCK = 100
 const idOf = (p: Player) => p.id
-const SCROLL_KEY = 'handbase.joueurs.scroll'
+const SCROLL_KEY = 'nextar.joueurs.scroll'
 const NO_MEASURES = new Map<string, Map<string, Measurement>>()
 let lastView: { all: Player[]; view: string; players: Player[] } | null = null
 

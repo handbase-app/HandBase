@@ -117,7 +117,7 @@ export function AskActionHost() {
 // ---------- Filtre posé sur un événement ou un groupe ouvert (« les gauchers de l'événement X ») ----------
 
 export type AskListFilter = { label: string; ids: string[]; at: number }
-const FILTER_KEY = 'handbase.demander.filtres'
+const FILTER_KEY = 'nextar.demander.filtres'
 let filters: Record<string, AskListFilter> | null = null
 const filterListeners = new Set<() => void>()
 function readFilters(): Record<string, AskListFilter> {

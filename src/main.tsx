@@ -1,3 +1,5 @@
+// En premier : réglages gardés sous l'ancien nom (« nextar.* ») passés sous « nextar.* » avant toute lecture.
+import './migrationCles.ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

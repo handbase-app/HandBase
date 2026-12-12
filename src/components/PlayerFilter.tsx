@@ -39,7 +39,7 @@ export const department = (p: Pick<Player, 'clubCode' | 'license' | 'department'
 
 export type SexFilter = 'all' | 'M' | 'F'
 
-const SEX_KEY = 'handbase.sexFilter'
+const SEX_KEY = 'nextar.sexFilter'
 /** Choix Garçons / Filles mémorisé sur l'appareil (commun aux listes de joueurs). */
 export const readSex = (): SexFilter => {
   try {

@@ -1,4 +1,4 @@
--- HandBase / Nextar : boîte « À valider » (projet « Serveur MCP Nextar », étape 2). Des PROPOSITIONS de mesures attendent la
+-- Nextar / Nextar : boîte « À valider » (projet « Serveur MCP Nextar », étape 2). Des PROPOSITIONS de mesures attendent la
 -- validation du coach : un tableau collé gardé pour plus tard (« Garder pour plus tard », src/components/ImportMesures.tsx),
 -- et demain les lignes déposées par le serveur MCP (Claude, avec le compte du coach) ou lues sur une photo. Rien n'est écrit
 -- dans les mesures avant que le coach valide dans l'appli (écran « À valider », mêmes règles que « Coller un tableau »).
@@ -227,8 +227,8 @@ select (select count(*) from public.hb_propositions) as propositions,
 
 -- ---------- ACTIVATION (à lancer À LA MAIN, plus tard) ----------
 -- 1) Purge quotidienne (3 h 17, heure du serveur ; pg_cron) :
---      select cron.unschedule('handbase-propositions') where exists (select 1 from cron.job where jobname = 'handbase-propositions');
---      select cron.schedule('handbase-propositions', '17 3 * * *', $job$select public.hb_propositions_purger()$job$);
+--      select cron.unschedule('nextar-propositions') where exists (select 1 from cron.job where jobname = 'nextar-propositions');
+--      select cron.schedule('nextar-propositions', '17 3 * * *', $job$select public.hb_propositions_purger()$job$);
 -- 2) Notification des propositions déposées par le serveur MCP (ou une photo) : APRÈS le déploiement de la fonction « veille »
 --    avec sa branche « proposition » (supabase/functions/veille), et le coffre posé pour la veille (060, ACTIVATION 1 :
 --    hb_veille_url, hb_notify_secret) ; extension pg_net. Le déclencheur, entre les deux repères :
@@ -243,10 +243,10 @@ select (select count(*) from public.hb_propositions) as propositions,
 --        values ('<uuid du compte>', 'mcp', 'Essai de notification', '{"portee":"tous"}', '[["Joueur","Taille"],["Essai","170"]]');
 --      select status_code, content from net._http_response order by id desc limit 1;
 -- Désactiver : drop trigger if exists hb_propositions_signal on public.hb_propositions;
---              select cron.unschedule('handbase-propositions');
+--              select cron.unschedule('nextar-propositions');
 
 -- ---------- RETOUR ARRIÈRE (à lancer seulement pour annuler ce script ; les appareils gardent leur copie) ----------
--- select cron.unschedule('handbase-propositions') where exists (select 1 from cron.job where jobname = 'handbase-propositions');
+-- select cron.unschedule('nextar-propositions') where exists (select 1 from cron.job where jobname = 'nextar-propositions');
 -- drop table if exists public.hb_propositions;
 -- drop function if exists public.hb_propositions_garde();
 -- drop function if exists public.hb_propositions_signal();

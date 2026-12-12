@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import { REFRESH_GATE_KEY, readGate, tokenMark, webLock } from './authRefresh'
 import { db, TRIAL } from './db'
 import { realRole, realUserId, useRole } from './roles'
-import { GATE_MIRROR_KEY, parseSession } from './sessionStore'
+import { GATE_MIRROR_KEY, gateMirror, parseSession } from './sessionStore'
 import { spyTarget } from './spy'
+import { legacyDbName } from './nomsLocaux'
 import { accountHooks, authStorage, authStorageKey, freezeSync, serverConfig, sessionKv, supabase } from './sync'
 import {
   accountsView,
@@ -53,7 +54,7 @@ import {
  *  2. la synchronisation et le renouvellement automatique s'arrêtent (la synchro en cours se termine d'abord) ;
  *  3. DANS LE VERROU DE RENOUVELLEMENT (src/authRefresh.ts, commun aux onglets et au service worker) : on relit la session
  *     active (les derniers jetons ; un renouvellement qui vient d'aboutir est attendu), on la gare avec les réglages
- *     handbase.* du compte, on écrit la session du compte choisi à la place (UNE SEULE copie de chaque session : jamais garée
+ *     nextar.* du compte, on écrit la session du compte choisi à la place (UNE SEULE copie de chaque session : jamais garée
  *     ET active, voir src/sessionStore.ts), on remet ses réglages et sa base ;
  *  4. les autres onglets se rechargent, celui-ci aussi : tout repart comme après une connexion (rôle, canaux en direct,
  *     « Voir comme… » fini, écrans), dans l'espace du compte choisi (sa base, ses réglages).
@@ -243,7 +244,9 @@ async function revoke(text: string | null) {
 }
 
 async function deleteDb(name: string) {
-  await Promise.race([Dexie.delete(name).catch(() => {}), new Promise((r) => setTimeout(r, 2000))])
+  // Avec son ancien nom (« handbase… », gardé comme filet après la recopie, src/recopieBase.ts).
+  const legacy = legacyDbName(name)
+  await Promise.race([Promise.all([Dexie.delete(name), legacy ? Dexie.delete(legacy) : null]).catch(() => {}), new Promise((r) => setTimeout(r, 2000))])
 }
 
 const identity = (s: Pick<Session, 'user'>, role: string): Identity => ({
@@ -417,8 +420,8 @@ export async function switchTo(uid: string, opts: { incoming?: { acc: Identity; 
       await authStorage.setItem(authStorageKey, target!)
       await writeList(next)
       await kv!.del(bundleKey(uid))
-      if (bundle[REFRESH_GATE_KEY]) await kv!.set(GATE_MIRROR_KEY, bundle[REFRESH_GATE_KEY])
-      else await kv!.del(GATE_MIRROR_KEY)
+      if (bundle[REFRESH_GATE_KEY]) await gateMirror(kv!).set(GATE_MIRROR_KEY, bundle[REFRESH_GATE_KEY])
+      else await gateMirror(kv!).del(GATE_MIRROR_KEY)
       if (dest.db === HOME_DB) await kv!.del(BASE_KEY)
       else await kv!.set(BASE_KEY, dest.db)
       // Réglages : ceux du compte choisi seulement ; sa base à l'ouverture suivante.
@@ -429,7 +432,7 @@ export async function switchTo(uid: string, opts: { incoming?: { acc: Identity; 
         else ls.setItem(BASE_KEY, dest.db)
       }
       try {
-        for (const k of Object.keys(sessionStorage)) if (/^handbase(-essai)?\./.test(k)) sessionStorage.removeItem(k)
+        for (const k of Object.keys(sessionStorage)) if (/^nextar(-essai)?\./.test(k)) sessionStorage.removeItem(k)
       } catch {
         /* stockage indisponible */
       }

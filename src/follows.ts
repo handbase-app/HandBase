@@ -284,7 +284,7 @@ const newsStore = sharedQuery(NEWS_TABLES, () => buildFollowNews(NEWS_DAYS))
 
 // ---------- Dernière visite de « Mes suivis » (par compte, sur l'appareil) ----------
 
-const seenKey = () => `handbase.follows.seen.${owner() ?? ''}`
+const seenKey = () => `nextar.follows.seen.${owner() ?? ''}`
 const seenListeners = new Set<() => void>()
 
 /** Dernière visite de « Mes suivis » ; la première fois, les 3 derniers jours comptent comme nouveaux. */

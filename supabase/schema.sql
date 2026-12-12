@@ -1,4 +1,4 @@
--- HandBase : schéma serveur Supabase
+-- Nextar : schéma serveur Supabase
 -- À exécuter une fois dans Supabase > SQL Editor.
 --
 -- Chaque table stocke la ligne complète de l'application dans `data` (jsonb).

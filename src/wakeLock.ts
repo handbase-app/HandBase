@@ -79,12 +79,16 @@ function browserEnv(): WakeEnv {
 }
 
 let keeper: ReturnType<typeof createWakeKeeper> | null = null
+/** Motifs en cours (synchro, recopie de la base locale…) : l'écran reste allumé tant qu'il en reste un. */
+const reasons = new Set<string>()
 
-/** Écran gardé allumé (true) ou rendu à la veille normale (false). */
-export function keepScreenOn(on: boolean) {
+/** Écran gardé allumé (true) ou rendu à la veille normale (false), pour ce motif ; défaut : la synchro (src/sync.ts). */
+export function keepScreenOn(on: boolean, reason = 'synchro') {
+  if (on) reasons.add(reason)
+  else reasons.delete(reason)
   if (!keeper) {
-    if (!on) return
+    if (!reasons.size) return
     keeper = createWakeKeeper(browserEnv())
   }
-  keeper.want(on)
+  keeper.want(reasons.size > 0)
 }

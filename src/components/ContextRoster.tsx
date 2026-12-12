@@ -47,7 +47,7 @@ export function useShowInContext(base: string, search = '') {
 
 // ---------- Position dans la liste d'origine ----------
 
-const scrollKey = (key: string) => `handbase.retour.${key}`
+const scrollKey = (key: string) => `nextar.retour.${key}`
 
 /** À l'ouverture d'une fiche depuis la liste : on note où l'on en était (page, et panneau sur ordinateur). */
 export function rememberScroll(key: string) {

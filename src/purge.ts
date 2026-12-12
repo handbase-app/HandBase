@@ -20,7 +20,7 @@ export function expiryDate(iso?: string) {
   return d.toISOString().slice(0, 10)
 }
 
-const LAST_KEY = 'handbase.lastPurge'
+const LAST_KEY = 'nextar.lastPurge'
 const DAY = 24 * 3600 * 1000
 /** Une seule demande à la fois (les effets React peuvent être rejoués). */
 let running = false

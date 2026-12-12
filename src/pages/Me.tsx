@@ -115,7 +115,7 @@ function fromSelf(self: PlayerSelf | undefined): Form {
 /** Le formulaire → ce qu'on nettoie puis envoie. */
 const toInput = (f: Form) => ({ letter: f.letter, marks: f.marks, path: { clubs: f.clubs, positions: f.positions, selections: f.selections, honours: f.honours } })
 
-const DRAFT_KEY = (id: string) => `handbase${TRIAL ? '-essai' : ''}.moi.brouillon.${id}`
+const DRAFT_KEY = (id: string) => `nextar${TRIAL ? '-essai' : ''}.moi.brouillon.${id}`
 const readDraft = (id: string): Form | null => {
   try {
     const raw = localStorage.getItem(DRAFT_KEY(id))

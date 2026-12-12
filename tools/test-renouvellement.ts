@@ -123,7 +123,7 @@ t('tri des réponses : passagère, refus définitif de GoTrue, succès', () => {
 t('stockage : jeton de la session gardée (sb-…-auth-token), repère illisible = ouvert', () => {
   const s = new Mem()
   assert.equal(storedRefreshToken(s), null)
-  s.setItem('handbase.role', 'observateur')
+  s.setItem('nextar.role', 'observateur')
   s.setItem('sb-exemple-auth-token', JSON.stringify(session('r7', 0)))
   assert.equal(storedRefreshToken(s), 'r7')
   assert.deepEqual(readGate(null), OPEN_GATE)
@@ -437,7 +437,7 @@ t('avec protection, deux onglets au réveil (même stockage, même verrou) : un 
 t('src/sync.ts branche la protection dans le fetch de supabase-js (connexion comprise)', () => {
   const src = readFileSync(new URL('../src/sync.ts', import.meta.url), 'utf8')
   assert.match(src, /guardRefresh\(\{\s*fetch: restFetch/)
-  assert.match(src, /createClient\(url, key, \{ global: \{ fetch: authFetch \}, auth: \{ storage: authStorage, storageKey: authStorageKey \} \}\)/)
+  assert.match(src, /createClient\(url, key, \{\s*global: \{ fetch: authFetch \},\s*auth: \{ storage: authStorage, storageKey: authStorageKey[,\s}]/)
   // Session partagée avec le service worker (src/sessionStore.ts) : jeton gardé relu dans ce stockage, repère recopié.
   assert.match(src, /storedToken: async \(\) => refreshTokenOf\(await authStorage\.getItem\(authStorageKey\)\)/)
   assert.match(src, /mirror: async/)

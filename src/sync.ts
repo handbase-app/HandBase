@@ -9,7 +9,7 @@ import { retryingFetch } from './retry'
 import { CHARGE_REGLES, delaiEnvoi, delaiFilet, heureSignal, LoadMeter, lireAnnonce, premiereVerifVisibles, prochaineVerifVisibles, regroupement, type Niveau } from './charge'
 import { eventDayPlayers, planPriorite, PRIORITE_TABLES } from './priorite'
 import { guardRefresh, storedGate, webLock } from './authRefresh'
-import { GATE_MIRROR_KEY, idbKv, refreshTokenOf, sessionStorageKey, sharedSessionStorage } from './sessionStore'
+import { GATE_MIRROR_KEY, gateMirror, idbKv, refreshTokenOf, sessionStorageKey, sharedSessionStorage } from './sessionStore'
 import {
   ASK_AGAIN_MS,
   askWhatsNew,
@@ -48,6 +48,8 @@ import { questionLogRights } from './questionLogCore'
 import { orphanIds, planScopeChange, SCOPED_TABLES, scopeSignature, type ServerScope } from './perimeter'
 import { spyTarget } from './spy'
 import { isTestDb } from './comptesCore'
+import { legacyDbName } from './nomsLocaux'
+import Dexie from 'dexie'
 import { playerReadsTable } from './playerSpace'
 import { unitTerritory } from './eventOrganizer'
 import {
@@ -252,13 +254,21 @@ const authFetch = guardRefresh({
   gate: storedGate({ get: (k) => store.get(k), set: (k, v) => store.set(k, v) }),
   // Copie du repère pour le service worker (attendue dans le verrou de renouvellement).
   mirror: async (g) => {
-    if (sessionKv && !authStorage.degraded) await sessionKv.set(GATE_MIRROR_KEY, JSON.stringify(g))
+    if (sessionKv && !authStorage.degraded) await gateMirror(sessionKv).set(GATE_MIRROR_KEY, JSON.stringify(g))
   },
   onWait: (until) => setBusy(until),
   onDone: () => setBusy(0),
 })
+// detectSessionInUrl : les retours du compte Nextar (Google, Apple, ?nextar_retour=… ; partage/compte-nextar) sont traités par
+// AuthGate, pas par supabase-js (qui effacerait la session en cours sur une erreur de liaison). Le lien « mot de passe
+// oublié » (#access_token=…&type=recovery) reste lu par supabase-js, comme avant.
 export const supabase: SupabaseClient | null =
-  url && key ? createClient(url, key, { global: { fetch: authFetch }, auth: { storage: authStorage, storageKey: authStorageKey } }) : null
+  url && key
+    ? createClient(url, key, {
+        global: { fetch: authFetch },
+        auth: { storage: authStorage, storageKey: authStorageKey, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') },
+      })
+    : null
 
 /** Session gardée sur l'appareil (même si son jeton d'accès a expiré) ; null : aucune. */
 export async function keptSessionText(): Promise<string | null> {
@@ -273,7 +283,7 @@ export async function keptSessionText(): Promise<string | null> {
 // elle ouvre sa propre connexion (même session, renouvelée comme dans un 2e onglet). Rien de secret.
 if (url && key) {
   try {
-    localStorage.setItem('handbase.supabase', JSON.stringify({ url, key }))
+    localStorage.setItem('nextar.supabase', JSON.stringify({ url, key }))
   } catch {
     /* stockage indisponible */
   }
@@ -319,13 +329,13 @@ const setState = (s: SyncState, err = '') => {
   listeners.forEach((l) => l())
 }
 
-const PULL_KEY = (t: SyncTable) => `handbase${TRIAL ? '-essai' : ''}.lastPull.${t}`
+const PULL_KEY = (t: SyncTable) => `nextar${TRIAL ? '-essai' : ''}.lastPull.${t}`
 /**
  * Tables dont la relecture par curseur a commencé sans finir (appli fermée ou mise en arrière-plan, réseau coupé au milieu
  * d'un premier chargement) : relues par curseur à la synchronisation suivante quoi que disent le registre ou le filet, et leur
  * curseur n'avance que par leurs pages (src/registre.ts, rouvrir ; incident du 04/11 : 65 000 mesures sautées).
  */
-const OPEN_KEY = `handbase${TRIAL ? '-essai' : ''}.lecture.inachevee`
+const OPEN_KEY = `nextar${TRIAL ? '-essai' : ''}.lecture.inachevee`
 
 const store = {
   get: (k: string) => {
@@ -355,10 +365,10 @@ const setOuverte = (table: SyncTable, ouverte: boolean) => {
 /*
  * Propriétaire des données locales : le compte qui les a synchronisées. Un autre compte qui se connecte
  * sur l'appareil (lien d'accès #acces=, ancienne version qui gardait les données à la déconnexion)
- * repart d'un appareil vide. Avant cette version, le compte n'était noté que dans handbase.uid (roles.ts).
+ * repart d'un appareil vide. Avant cette version, le compte n'était noté que dans nextar.uid (roles.ts).
  */
-const OWNER_KEY = `handbase${TRIAL ? '-essai' : ''}.owner`
-const legacyOwner = store.get('handbase.uid')
+const OWNER_KEY = `nextar${TRIAL ? '-essai' : ''}.owner`
+const legacyOwner = store.get('nextar.uid')
 
 /** Note le compte propriétaire des données locales ; false si elles sont à un autre compte (effacement lancé). */
 export function claimDevice(uid: string): boolean {
@@ -387,8 +397,8 @@ export async function freezeSync() {
 }
 
 /**
- * Efface HandBase de cet appareil (déconnexion, ou données d'un autre compte) : notifications désabonnées,
- * session fermée si demandé, base locale, réglages handbase.*, pastille de l'icône ; puis on recharge.
+ * Efface Nextar de cet appareil (déconnexion, ou données d'un autre compte) : notifications désabonnées,
+ * session fermée si demandé, base locale, réglages nextar.*, pastille de l'icône ; puis on recharge.
  */
 export async function wipeDevice({ signOut = false } = {}) {
   if (wiping) return
@@ -406,7 +416,7 @@ export async function wipeDevice({ signOut = false } = {}) {
       /* stockage indisponible */
     }
     await authStorage.removeItem(authStorageKey).catch(() => {})
-    await sessionKv?.del(GATE_MIRROR_KEY).catch(() => {})
+    if (sessionKv) await gateMirror(sessionKv).del(GATE_MIRROR_KEY).catch(() => {})
   }
   // Comptes de test gardés sur l'appareil (« Changer de compte ») : sessions fermées, espaces effacés (au plus quelques secondes).
   await Promise.race([accountHooks.forgetAll().catch(() => {}), new Promise((r) => setTimeout(r, 6000))])
@@ -415,11 +425,14 @@ export async function wipeDevice({ signOut = false } = {}) {
   } catch {
     /* base déjà absente ou bloquée : rien de plus à faire */
   }
+  // Ancienne base (« handbase… », gardée comme filet après la recopie, src/recopieBase.ts) : effacée aussi.
+  const legacy = legacyDbName(db.name)
+  if (legacy) await Promise.race([Dexie.delete(legacy).catch(() => {}), new Promise((r) => setTimeout(r, 2000))])
   for (const get of [() => localStorage, () => sessionStorage]) {
     try {
       const s = get()
       // Le thème est un réglage de l'appareil, pas une donnée du compte.
-      for (const k of Object.keys(s)) if (/^handbase(-essai)?\./.test(k) && k !== 'handbase.theme') s.removeItem(k)
+      for (const k of Object.keys(s)) if (/^nextar(-essai)?\./.test(k) && k !== 'nextar.theme') s.removeItem(k)
     } catch {
       /* stockage indisponible */
     }
@@ -571,7 +584,7 @@ let rejectedCount = 0
  * src/roles.ts (roles.ts importe ce fichier : pas d'import en retour). Sans serveur (mode local) : lu comme les autres.
  */
 const ADMIN_READ: SyncTable[] = ['question_log']
-const ROLE_KEY = 'handbase.role'
+const ROLE_KEY = 'nextar.role'
 /**
  * Compte joueur (espace joueur, supabase/051_espace_joueur.sql) : il ne reçoit que sa fiche, la configuration, les listes, les
  * tests et ses mesures (066 ; src/playerSpace.ts, PLAYER_TABLES) ; le serveur ne lui enverrait rien d'autre de toute façon (règles de lecture), mais on
@@ -593,7 +606,7 @@ const storedRole = () => {
   }
 }
 /** Signature des affectations reçues (« all » ou « mine:<compte> ») : changée, elles sont relues depuis le début. */
-const ASSIGN_SCOPE_KEY = `handbase${TRIAL ? '-essai' : ''}.affectations`
+const ASSIGN_SCOPE_KEY = `nextar${TRIAL ? '-essai' : ''}.affectations`
 /**
  * L'appareil a-t-il TOUTES les affectations ? Administrateur (écran Structure modifiable, « Voir comme… », sauvegarde
  * complète), une fois reçues, ou mode local : oui ; les autres comptes ne reçoivent que les leurs (src/syncLive.ts,
@@ -822,7 +835,7 @@ const ask: AskState = { filetMissingAt: 0, oldMissingAt: 0, filetOn: false }
  * par identifiant, vérifications, lignes reçues en direct (applyLiveRows). Rien de ce registre ne remplace une donnée : il ne
  * sert qu'à savoir si une relecture rapporterait quelque chose.
  */
-const LEDGER_KEY = `handbase${TRIAL ? '-essai' : ''}.filet`
+const LEDGER_KEY = `nextar${TRIAL ? '-essai' : ''}.filet`
 let ledger: Ledger | null = null
 const led = () => (ledger ??= readLedger(store.get(LEDGER_KEY)))
 // Gardé sur l'appareil au plus une fois par seconde (lignes reçues en direct en rafale) : un registre perdu en partie (appli
@@ -932,7 +945,7 @@ async function askFilet(tables: SyncTable[]): Promise<WhatsNew | null> {
  * REGISTRE DES CHANGEMENTS (supabase/061, règles pures : src/registre.ts). État gardé sur l'appareil (effacé avec lui) :
  * curseur du registre, heure du dernier filet complet, canaux vus au dernier passage.
  */
-const REGISTRE_KEY = `handbase${TRIAL ? '-essai' : ''}.registre`
+const REGISTRE_KEY = `nextar${TRIAL ? '-essai' : ''}.registre`
 /** hb_registre_depuis absente (061 pas passé) : heure du constat (redemandée une heure plus tard). */
 let registreMissingAt = 0
 /** hb_registre_depuis a répondu pendant ce lancement. */
@@ -1211,7 +1224,7 @@ async function localRowsCount() {
  * compte ne voit plus : les garder quelques minutes de plus ne montre rien de nouveau.
  */
 const FORGET_EVERY_MS = 10 * 60_000
-const FORGET_KEY = `handbase${TRIAL ? '-essai' : ''}.visibles.verifie`
+const FORGET_KEY = `nextar${TRIAL ? '-essai' : ''}.visibles.verifie`
 /** Prochaine vérification (null : pas encore décidée pour ce lancement ; 0 : tout de suite). */
 let nextForgetAt: number | null = null
 
@@ -1293,8 +1306,8 @@ async function forgetHidden() {
  * Un joueur qui ENTRE dans le périmètre (mutation) change, lui : il arrive par le curseur, ses lignes rattachées aussi
  * (le serveur les fait suivre, hb_scope_cascade).
  */
-const SCOPE_KEY = `handbase${TRIAL ? '-essai' : ''}.perimetre`
-const SCOPE_FORGET_KEY = `handbase${TRIAL ? '-essai' : ''}.perimetre.verifie`
+const SCOPE_KEY = `nextar${TRIAL ? '-essai' : ''}.perimetre`
+const SCOPE_FORGET_KEY = `nextar${TRIAL ? '-essai' : ''}.perimetre.verifie`
 let lastScopeCheck = 0
 let structureChanged = false
 
@@ -1383,7 +1396,7 @@ async function pendingIds(table: SyncTable, ids: string[]) {
  * soit leur heure (une ligne erronée ou forgée, même datée dans le futur, ne survit pas). Liste gardée sur l'appareil
  * (effacée avec lui), au plus PROVISIONAL_MAX lignes (au-delà, les lignes reçues sont relues par identifiant).
  */
-const PROVISIONAL_KEY = `handbase${TRIAL ? '-essai' : ''}.provisoire`
+const PROVISIONAL_KEY = `nextar${TRIAL ? '-essai' : ''}.provisoire`
 let provisional: Provisional | null = null
 const prov = () => (provisional ??= readProvisional(store.get(PROVISIONAL_KEY)))
 const setProv = (p: Provisional) => {
@@ -1977,7 +1990,7 @@ export const registreActif = () => registreOn
 /** Ancien mode (serveur sans 057) : postgres_changes sur toutes les tables, chaque changement relance une synchronisation complète. */
 function startPostgresChanges() {
   if (!supabase || channel) return
-  channel = supabase.channel('handbase-sync')
+  channel = supabase.channel('nextar-sync')
   // Suivis, staffs et vidéos : pas de diffusion en direct (rarement changés ; relus à chaque synchronisation,
   // au plus toutes les minutes ; une table absente du serveur ne doit pas faire échouer l'abonnement).
   // Compte joueur : seulement sa fiche (le rôle peut n'être connu qu'après : alors toutes les tables, le serveur filtre).

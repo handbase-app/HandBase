@@ -1,4 +1,4 @@
--- HandBase : « Mes questions » et « Mes filtres » enregistrés, gardés sur le COMPTE (tous ses appareils), plus seulement
+-- Nextar : « Mes questions » et « Mes filtres » enregistrés, gardés sur le COMPTE (tous ses appareils), plus seulement
 -- sur l'appareil où ils ont été enregistrés.
 -- À exécuter dans Supabase > SQL Editor, APRÈS 053_matchs_joueur.sql : base de TEST d'abord (vérifier avec les requêtes de
 -- contrôle en fin de fichier), puis les autres. Peut être relancé sans risque (create if not exists, create or replace,

@@ -1,6 +1,7 @@
 import type { HBEvent } from './db'
 import { SEX_LABELS } from './gender'
 import { sideLabel, type FixtureSide, type FixtureSex, type Level, type Rencontre } from './rencontres'
+import { categoryName } from './sportContent'
 
 /*
  * « Ajouter à mes événements » depuis une rencontre (« Autour de moi », src/components/AroundMe.tsx) : partie pure (ni
@@ -53,8 +54,11 @@ export function rencontreSnapshot(r: Rencontre): RencontreSnapshot {
 /** Sexe d'une rencontre → sexe d'un événement (accords, src/gender.ts). */
 export const eventSex = (s: FixtureSex): HBEvent['sex'] => (s === 'X' ? 'mixte' : s)
 
-/** « U15 masculin », « M15 féminin », « U13 mixte » : catégorie du sport et libellé du sexe (src/gender.ts). */
-export const categoryLabel = (r: Pick<Rencontre, 'category' | 'sex'>) => `${r.category} ${SEX_LABELS[eventSex(r.sex)!].toLowerCase()}`
+/**
+ * « U15 masculin », « M15 féminin », « U13 mixte », « Centre de formation masculin » : catégorie du sport (nom complet s'il
+ * y en a un, src/sportContent.ts) et libellé du sexe (src/gender.ts).
+ */
+export const categoryLabel = (r: Pick<Rencontre, 'category' | 'sex'>) => `${categoryName(r.category)} ${SEX_LABELS[eventSex(r.sex)!].toLowerCase()}`
 
 /**
  * Nom de l'événement, comme les matchs créés depuis une feuille (« Compétition – Équipe A / Équipe B ») :

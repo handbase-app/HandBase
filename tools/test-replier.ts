@@ -14,8 +14,8 @@ import { foldCount, foldKey, startsOpen } from '../src/fold'
 
 // ---------- 2. Clés de session ----------
 {
-  assert.equal(foldKey('evenements', 'passes'), 'handbase.evenements.replier.passes')
-  assert.equal(foldKey('groupes', 'private'), 'handbase.groupes.replier.private')
+  assert.equal(foldKey('evenements', 'passes'), 'nextar.evenements.replier.passes')
+  assert.equal(foldKey('groupes', 'private'), 'nextar.groupes.replier.private')
   const keys = [
     foldKey('evenements', 'avenir'),
     foldKey('evenements', 'passes'),
@@ -25,12 +25,12 @@ import { foldCount, foldKey, startsOpen } from '../src/fold'
     foldKey('groupes', 'staff'),
     foldKey('groupes', 'autres'),
     // Clés déjà utilisées avant (Archivés) : gardées telles quelles.
-    'handbase.evenements.archived',
-    'handbase.groupes.archived',
+    'nextar.evenements.archived',
+    'nextar.groupes.archived',
   ]
   assert.equal(new Set(keys).size, keys.length, 'une clé par section')
   // Pas de collision avec les autres clés de session des pages (filtres, « tout afficher »…).
-  for (const k of ['handbase.evenements.all', 'handbase.evenements.territoires', 'handbase.groupes.tous']) assert.ok(!keys.includes(k), k)
+  for (const k of ['nextar.evenements.all', 'nextar.evenements.territoires', 'nextar.groupes.tous']) assert.ok(!keys.includes(k), k)
 }
 
 // ---------- 3. Nombre du titre (« Passés · 12 ») ----------

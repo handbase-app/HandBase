@@ -73,9 +73,9 @@ const NEW = '2026-11-23T22:05:00.000Z'
 <script>window.x = 1</script>`
   assert.deepEqual(entryAssets(html), ['/assets/index-D0QAjUJY.js', '/assets/ui-BMjOh24r.js', '/assets/index-D2CyNXti.css'])
   // Appli servie sous un sous-dossier, adresses relatives.
-  assert.deepEqual(entryAssets('<script type="module" src="./assets/index-A.js"></script><link rel=stylesheet href="assets/i.css">', '/HandBase/'), [
-    '/HandBase/assets/index-A.js',
-    '/HandBase/assets/i.css',
+  assert.deepEqual(entryAssets('<script type="module" src="./assets/index-A.js"></script><link rel=stylesheet href="assets/i.css">', '/nextar/'), [
+    '/nextar/assets/index-A.js',
+    '/nextar/assets/i.css',
   ])
   assert.deepEqual(entryAssets('<html>rien</html>'), [], 'page sans fichier de démarrage (repli du serveur) : rien')
 }

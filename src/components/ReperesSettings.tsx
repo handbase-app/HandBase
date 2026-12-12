@@ -15,7 +15,7 @@ import {
   type RepereLine,
   type ReperesConfig,
 } from '../reperes'
-import { sportContent } from '../sportContent'
+import { categoryName, sportContent } from '../sportContent'
 import { Medal, useReperes } from './Medal'
 import { Icon, Segmented, SectionTitle } from './ui'
 
@@ -231,7 +231,7 @@ export function ReperesSettings({ editable }: { editable: boolean }) {
                       <optgroup label="Catégorie">
                         {cats.map((ct) => (
                           <option key={ct.code} value={`cat:${ct.code}`}>
-                            {ct.code} ({ct.ages[0]}-{ct.ages[ct.ages.length - 1]} ans)
+                            {categoryName(ct.code)} ({ct.ages[0]}-{ct.ages[ct.ages.length - 1]} ans)
                           </option>
                         ))}
                         {/* Catégorie enregistrée qui n'est plus dans le sport : gardée. */}

@@ -8,7 +8,7 @@ import { STYLES, type StyleId } from './uiStyle'
 /*
  * Préférences liées au compte (src/preferencesCore.ts) : thème de couleurs, style personnel, filtre Garçons / Filles.
  * Même mécanisme que l'affichage des listes (src/affichage.ts) :
- * - Appareil : localStorage, comme avant (« handbase.theme », « handbase.style », « handbase.sexFilter ») : marche hors ligne
+ * - Appareil : localStorage, comme avant (« nextar.theme », « nextar.style », « nextar.sexFilter ») : marche hors ligne
  *   et avant la connexion, posé avant le premier affichage.
  * - Compte : hb_profiles.preferences (supabase/075_preferences.sql), lu avec le rôle à la connexion (src/roles.ts). S'il y a
  *   une valeur, elle gagne ; sinon celle de l'appareil y est envoyée une fois. Chaque changement part 1,5 s après le dernier

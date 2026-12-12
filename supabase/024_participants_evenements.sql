@@ -1,4 +1,4 @@
--- HandBase : participants d'un événement.
+-- Nextar : participants d'un événement.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 023_participants_groupes.sql.
 --
 -- Comme pour les groupes (023) : l'organisateur d'un événement (ou un administrateur) désigne des

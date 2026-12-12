@@ -413,6 +413,10 @@ body {
 @utility surtitre { @apply flex items-center gap-2 text-[11.5px] leading-none font-bold tracking-[0.06em] text-muted uppercase; }
 @utility font-cond { font-family: var(--font-cond); }
 
+/* Compte Nextar (partage/compte-nextar, src/components/ConnexionNextar.tsx) : couleurs d'état comme le reste de l'appli. */
+.cn-appli { --cn-erreur: #fca5a5; --cn-ok: #6ee7b7; }
+:root[data-light] .cn-appli { --cn-erreur: #b91c1c; --cn-ok: #047857; }
+
 /* Thèmes clairs : les couleurs d'état pensées pour un fond sombre (texte orange, vert, rouge clair…)
    passent en version foncée pour rester lisibles (src/theme.ts pose data-light sur <html>). */
 :root[data-light] {

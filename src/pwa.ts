@@ -99,7 +99,7 @@ export const applyUpdate = () => applyNow()
 // ---------- Filet de sécurité : réparer une mise à jour bloquée ----------
 
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')
-const REPAIR_KEY = 'handbase.pwaRepair'
+const REPAIR_KEY = 'nextar.pwaRepair'
 /** Version vers laquelle réparer (bandeau affiché, réparation au prochain moment sûr) ; null : rien à réparer. */
 let repairTarget: string | null = null
 let verifying: Promise<boolean> | null = null
@@ -267,7 +267,7 @@ export function startPwaUpdates() {
 
   // Morceau de l'appli introuvable (version remplacée sur le serveur) : on recharge si rien n'est en cours.
   window.addEventListener('vite:preloadError', (e) => {
-    const KEY = 'handbase.preloadReload'
+    const KEY = 'nextar.preloadReload'
     let last = 0
     try {
       last = Number(sessionStorage.getItem(KEY) ?? 0)

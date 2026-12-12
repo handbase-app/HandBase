@@ -326,9 +326,9 @@ function unlockOrientation(locked: { current: boolean }) {
 }
 
 /** « 12:05 » / « 1:02:05 ». */
-const MUTE_KEY = 'handbase.video.muet'
+const MUTE_KEY = 'nextar.video.muet'
 /** Types d'actions montrés parmi les moments (lecture), gardés sur l'appareil. */
-const MOMENT_TYPES_KEY = 'handbase.moments.types'
+const MOMENT_TYPES_KEY = 'nextar.moments.types'
 const clock = (t?: number) => (t === undefined || !Number.isFinite(t) ? '--:--' : fmtMoment(Math.floor(t)))
 
 /**

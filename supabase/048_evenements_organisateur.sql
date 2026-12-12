@@ -1,4 +1,4 @@
--- HandBase : unité organisatrice d'un événement et visibilité des événements par territoire (CÔTÉ SERVEUR).
+-- Nextar : unité organisatrice d'un événement et visibilité des événements par territoire (CÔTÉ SERVEUR).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 047_perimetre_poles.sql : base de TEST d'abord (vérifier avec la requête
 -- de contrôle et l'essai en fin de fichier), puis la réelle. Peut être relancé sans risque (add column if not exists,
 -- create or replace, drop … if exists ; le remplissage ne réécrit que ce qui diffère).

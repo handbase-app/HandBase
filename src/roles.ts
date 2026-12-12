@@ -37,10 +37,10 @@ export const ROLE_HELP: Record<Role, string> = {
   },
 }
 
-const ROLE_KEY = 'handbase.role'
-const UID_KEY = 'handbase.uid'
-const DEPTS_KEY = 'handbase.departments'
-const PLAYER_KEY = 'handbase.playerId'
+const ROLE_KEY = 'nextar.role'
+const UID_KEY = 'nextar.uid'
+const DEPTS_KEY = 'nextar.departments'
+const PLAYER_KEY = 'nextar.playerId'
 
 const read = (k: string) => {
   try {
@@ -121,6 +121,7 @@ export async function refreshRole() {
   // Avant ces scripts, la requête échoue (colonne inconnue) : on relit sans la colonne en cause.
   let cols = ['role', 'departments', 'player_id', 'affichage', 'preferences']
   let row: Record<string, unknown> | null = null
+  let lu = false
   for (;;) {
     const { data, error } = await supabase.from('hb_profiles').select(cols.join(', ')).eq('user_id', uid).maybeSingle()
     const missing = error ? cols.find((c) => c !== 'role' && c !== 'departments' && error.message.includes(c)) : undefined
@@ -129,15 +130,24 @@ export async function refreshRole() {
       continue
     }
     row = error ? null : (data as Record<string, unknown> | null)
+    lu = !error
     break
   }
+  // Compte sans rôle (supabase/029 : aucun accès tant qu'un administrateur n'en donne pas un), lu sur le serveur : AuthGate
+  // le dit au lieu d'ouvrir une appli vide. Hors ligne ou erreur de lecture : on ne conclut rien.
+  noRole = lu && !row?.role
   if (!row?.role) return
   set(row.role as Role, uid, (row.departments as string[] | null) ?? [], (row.player_id as string | null | undefined) ?? null)
   applyAccountAffichage(uid, row.affichage, cols.includes('affichage'))
   applyAccountPreferences(uid, row.preferences, cols.includes('preferences'))
 }
 
+/** Le serveur a répondu que ce compte n'a aucun rôle (compte Nextar créé, pas encore d'accès donné par un club). */
+let noRole = false
+export const hasNoRole = () => noRole
+
 export function clearRole() {
+  noRole = false
   clearSpy()
   forgetAccountAffichage()
   forgetAccountPreferences()

@@ -259,7 +259,8 @@ t('reprise au curseur : une page refusée (503) est redemandée au même curseur
   const sync = readFileSync(new URL('../src/sync.ts', import.meta.url), 'utf8')
   // (Le fetch du client encadre aussi le renouvellement du jeton, src/authRefresh.ts : restFetch en dessous.)
   // (Session gardée dans IndexedDB depuis le push de la veille, src/sessionStore.ts : option auth.storage.)
-  assert.ok(sync.includes('createClient(url, key, { global: { fetch: authFetch }, auth: { storage: authStorage, storageKey: authStorageKey } })'))
+  // (detectSessionInUrl : retours du compte Nextar laissés à AuthGate, tools/test-compte-nextar.ts.)
+  assert.match(sync, /createClient\(url, key, \{\s*global: \{ fetch: authFetch \},\s*auth: \{ storage: authStorage, storageKey: authStorageKey[,\s}]/)
   assert.match(sync, /guardRefresh\(\{\s*fetch: restFetch/)
   assert.ok(sync.includes('localStorage.setItem(PULL_KEY(table), last.server_updated_at)'))
 })
@@ -300,7 +301,7 @@ t('premier chargement : on entre dès la première page de joueurs (à la fin de
   assert.equal(showProgress({ table: 'measurements', done: 1, share: 0.4, first: true }), true)
   // L'écran d'ouverture lit bien l'état « joueurs reçus » de la synchro.
   const screen = readFileSync(new URL('../src/splashScreen.ts', import.meta.url), 'utf8')
-  assert.ok(screen.includes('playersReady })'))
+  assert.ok(/splashDecision\(\{[^}]*\bplayersReady\b[^}]*\}\)/.test(screen))
 })
 
 chain.then(

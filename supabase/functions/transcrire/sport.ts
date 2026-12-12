@@ -1,4 +1,4 @@
-// HandBase : consignes de la fonction « transcrire » selon le sport de l'installation (champ « sport » des requêtes JSON :
+// Nextar : consignes de la fonction « transcrire » selon le sport de l'installation (champ « sport » des requêtes JSON :
 // filtres, avis, question, sql, action ; l'appli l'envoie seulement hors handball, src/dictation/transcribe.ts sportField).
 //
 // - Handball (champ absent, « handball » ou sport inconnu) : les consignes d'index.ts TELLES QUELLES (rien n'est touché).

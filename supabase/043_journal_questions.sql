@@ -1,4 +1,4 @@
--- HandBase : journal des questions (« Poser une question » au bilan de détection).
+-- Nextar : journal des questions (« Poser une question » au bilan de détection).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 042_quota_transcription.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (idempotent : create if not exists, create or replace, drop … if exists).
 --

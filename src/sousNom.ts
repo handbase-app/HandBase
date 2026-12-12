@@ -2,12 +2,12 @@ import type { Laterality } from './db'
 import { PICTO_KINDS, type PictoKind } from './pictos'
 import { playerDepartment } from './perimeter'
 import { playerCategory, type UsualTeam } from './rencontres'
-import type { YouthCategory } from './sportContent'
+import { categoryName, type YouthCategory } from './sportContent'
 
 /*
  * « Sous le nom » : ce que chaque ligne de joueur montre sous le nom (src/components/PlayerRow.tsx, ligne secondaire par
  * défaut), choisi dans « Filtres » → « Affichage » de n'importe quelle liste (src/components/PictoDisplay.tsx). Un seul
- * réglage pour toutes les listes, comme les pictogrammes ; gardé sur l'appareil (localStorage « handbase.sousNom ») et sur
+ * réglage pour toutes les listes, comme les pictogrammes ; gardé sur l'appareil (localStorage « nextar.sousNom ») et sur
  * le compte avec eux (hb_profiles.affichage, supabase/063_affichage.sql ; src/affichage.ts). Partie pure : testée par
  * tools/test-sous-nom.ts.
  */
@@ -31,7 +31,7 @@ export const SOUS_NOM_LABELS: Record<SousNomKind, string> = {
 
 /** Par défaut : la ligne d'avant ce réglage (année · trimestre · club · taille). */
 export const DEFAULT_SOUS_NOM: readonly SousNomKind[] = ['annee', 'trimestre', 'club', 'taille']
-export const SOUS_NOM_KEY = 'handbase.sousNom'
+export const SOUS_NOM_KEY = 'nextar.sousNom'
 
 /** Mesures lues pour la ligne (dernière valeur de chaque critère). */
 export const SOUS_NOM_MEASURES = ['taille', 'poids', 'envergure'] as const
@@ -184,7 +184,7 @@ export function sousNomPieces(p: SubPlayer, on: readonly SousNomKind[], o: SubOp
         break
       case 'categorie': {
         const c = has(k) ? playerCategory(p, o.today, o.cats) : undefined
-        if (c) out.push({ key: k, text: c, title: `Catégorie ${c} cette saison` })
+        if (c) out.push({ key: k, text: c, title: `Catégorie ${c}${categoryName(c) !== c ? ` (${categoryName(c)})` : ''} cette saison` })
         break
       }
     }

@@ -20,9 +20,9 @@ import { accountId, cleanName, newLocalId, overflowIds, ownSaved, planMigration,
  * Chaque lecture est revérifiée (parseSaved) ; stockage indisponible (navigation privée) : gardées jusqu'au rechargement.
  */
 
-const KEY = 'handbase.questions'
+const KEY = 'nextar.questions'
 /** Compte pour lequel les questions de l'appareil ont été versées : elles vivent depuis dans la table synchronisée. */
-const DONE_KEY = 'handbase.questions.compte'
+const DONE_KEY = 'nextar.questions.compte'
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
@@ -192,7 +192,7 @@ export async function renameQuestion(id: string, name: string) {
 
 // ---------- Bilan : « Mes questions » ouvertes depuis la barre de question ----------
 
-const OPEN_EVENT = 'handbase:mes-questions'
+const OPEN_EVENT = 'nextar:mes-questions'
 
 /**
  * Menu de la barre de question du bilan : ouvre la liste « Mes questions » à l'écran (src/pages/Question.tsx,

@@ -64,10 +64,16 @@ export const REFRESH_JITTER = 0.25
 export const REFRESH_AFTER_MAX_MS = 5 * 60_000
 /** Un renouvellement sans réponse au bout de ce délai est abandonné (erreur passagère). */
 export const REFRESH_TIMEOUT_MS = 15_000
-/** Repère partagé par les onglets (stockage local ; effacé avec les autres réglages handbase.* à la déconnexion). */
-export const REFRESH_GATE_KEY = 'handbase.renouvellement'
+/** Repère partagé par les onglets (stockage local ; effacé avec les autres réglages nextar.* à la déconnexion). */
+export const REFRESH_GATE_KEY = 'nextar.renouvellement'
 /** Nom du verrou Web Locks. */
-export const REFRESH_LOCK = 'handbase-renouvellement'
+export const REFRESH_LOCK = 'nextar-renouvellement'
+/**
+ * Ancien nom du verrou (avant le passage à « nextar », 11/12/2026) : pris AUSSI, toujours après REFRESH_LOCK (jamais
+ * d'interblocage), pour qu'un ancien onglet ou l'ancien service worker encore actif pendant la mise à jour ne renouvelle
+ * jamais en même temps. À retirer, avec LEGACY_GATE_MIRROR_KEY (src/sessionStore.ts), dans une version suivante.
+ */
+export const LEGACY_REFRESH_LOCK = 'handbase-renouvellement'
 /** Code de la réponse fabriquée sur l'appareil (jamais envoyée par le serveur). */
 export const DEFERRED_CODE = 'hb_renouvellement_differe'
 
@@ -207,6 +213,8 @@ export function queueLock(): Lock {
 export function webLock(name = REFRESH_LOCK): Lock {
   const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined
   if (!locks?.request) return queueLock()
+  if (name === REFRESH_LOCK)
+    return <T>(fn: () => Promise<T>) => locks.request(REFRESH_LOCK, () => locks.request(LEGACY_REFRESH_LOCK, fn)) as Promise<T>
   return <T>(fn: () => Promise<T>) => locks.request(name, fn) as Promise<T>
 }
 

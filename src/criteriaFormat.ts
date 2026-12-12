@@ -253,7 +253,7 @@ export const toCsv = (criteria: CriterionFields[]) => '﻿' + toRows(criteria).m
 
 // ---------- JSON ----------
 
-export const JSON_FORMAT = 'handbase-criteres'
+export const JSON_FORMAT = 'nextar-criteres'
 
 /** JSON : { format, version, criteria: [{ id, category, label, kind, scale, … }] } (champs du type Criterion). */
 export function toJson(criteria: CriterionFields[], extra: Record<string, unknown> = {}) {

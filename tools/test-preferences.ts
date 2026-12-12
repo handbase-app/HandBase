@@ -8,7 +8,7 @@ import { DEFAULT_PREFERENCES, parsePreferences, parseSex, PREF_STORAGE, preferen
 const known = { themes: ['auto', 'nuit', 'ocean', 'clair'], styles: ['actuel', 'stade'] }
 
 // Clés de l'appareil inchangées (rien ne se perd à la mise à jour).
-assert.deepEqual(PREF_STORAGE, { theme: 'handbase.theme', style: 'handbase.style', sexe: 'handbase.sexFilter' })
+assert.deepEqual(PREF_STORAGE, { theme: 'nextar.theme', style: 'nextar.style', sexe: 'nextar.sexFilter' })
 
 // Rien d'utilisable : null (l'appareil envoie alors ses choix).
 for (const v of [null, undefined, 0, 'nuit', [], {}, { autre: 1 }]) assert.equal(parsePreferences(v, known), null, JSON.stringify(v))

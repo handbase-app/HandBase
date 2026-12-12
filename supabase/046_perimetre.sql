@@ -1,4 +1,4 @@
--- HandBase : périmètre de chaque compte (filtrage des joueurs par la structure, CÔTÉ SERVEUR).
+-- Nextar : périmètre de chaque compte (filtrage des joueurs par la structure, CÔTÉ SERVEUR).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 045_departement_outre_mer.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (idempotent : add column if not exists, create or replace, drop … if exists).
 --
@@ -53,7 +53,7 @@
 -- 5) NOTIFICATIONS : une notification qui cite un joueur (fiche proposée, suivi : lien /joueurs/…) ne part qu'à un compte
 --    qui voit ce joueur ; les encadrants « du secteur » prévenus (hb_sector_staff) sont aussi limités à leur périmètre.
 -- 6) DIFFUSION EN DIRECT (Realtime, postgres_changes) : elle applique les règles de lecture pour chaque compte abonné ;
---    aucun déclencheur HandBase ne diffuse de ligne lui-même. Rien d'autre à faire. Au passage du script, le remplissage
+--    aucun déclencheur Nextar ne diffuse de ligne lui-même. Rien d'autre à faire. Au passage du script, le remplissage
 --    des colonnes produit une rafale de changements (sans effet : l'appli relit, ne trouve rien de nouveau).
 -- 7) L'appli (même version) : lit son périmètre (hb_my_perimeter) ; quand il change, efface de l'appareil les lignes
 --    qu'elle ne voit plus et relit depuis le début les tables concernées (les lignes devenues visibles ont une ancienne

@@ -1,4 +1,4 @@
--- HandBase : REGISTRE DES CHANGEMENTS (« quoi de neuf ? » en une lecture d'index), droits du direct calculés une fois,
+-- Nextar : REGISTRE DES CHANGEMENTS (« quoi de neuf ? » en une lecture d'index), droits du direct calculés une fois,
 -- signe de vie porté par la synchronisation, annonce de charge par la base.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 060_push_veille.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque (create … if not exists, create or replace, create or replace trigger). Additif : aucune
@@ -624,10 +624,10 @@ select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronames
 
 -- ---------- ACTIVATION (NON FAITE : à décider ; pg_cron 1.5+ pour les intervalles en secondes) ----------
 -- Purge du registre toutes les 10 minutes (garde 2 jours) :
---   select cron.schedule('handbase-registre', '*/10 * * * *', $q$select public.hb_registre_purger(interval '2 days', 200000)$q$);
+--   select cron.schedule('nextar-registre', '*/10 * * * *', $q$select public.hb_registre_purger(interval '2 days', 200000)$q$);
 -- Surveillance de la charge toutes les 20 secondes (seuils : 30 % / 60 % des connexions actives) :
---   select cron.schedule('handbase-charge', '20 seconds', $q$select public.hb_surveiller_charge(0.30, 0.60, 120, 120)$q$);
--- Arrêt : select cron.unschedule('handbase-registre'); select cron.unschedule('handbase-charge');
+--   select cron.schedule('nextar-charge', '20 seconds', $q$select public.hb_surveiller_charge(0.30, 0.60, 120, 120)$q$);
+-- Arrêt : select cron.unschedule('nextar-registre'); select cron.unschedule('nextar-charge');
 --         select public.hb_annoncer_charge('calme', 1);
 
 -- ---------- RETOUR ARRIÈRE (à lancer seulement pour annuler ce script ; l'appli repasse d'elle-même au filet de 059) ----------
@@ -658,7 +658,7 @@ select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronames
 -- end $$;
 -- drop trigger if exists hb_droits_profil on public.hb_profiles; drop trigger if exists hb_droits_profil_ajout on public.hb_profiles;
 -- drop trigger if exists hb_droits_vider on public.hb_profiles;
--- select cron.unschedule('handbase-registre'); select cron.unschedule('handbase-charge');   -- si activées
+-- select cron.unschedule('nextar-registre'); select cron.unschedule('nextar-charge');   -- si activées
 -- drop function if exists public.hb_registre_depuis(text, uuid, text), public.hb_registre_purger(interval, integer),
 --   public.hb_registre_noter(), public.hb_mes_canaux_memo(), public.hb_canaux_memo(), public.hb_canaux_rapides(),
 --   public.hb_emetteur_rapide(), public.hb_canaux_garde(), public.hb_droits_changes(), public.hb_droits_comptes(text[]),

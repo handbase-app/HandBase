@@ -9,7 +9,7 @@ import { foldSteps, monthYear, periodLabel, type Palier, type ParcoursStep } fro
 import { hasReperes, medalFor, MEDALS, type ReperesConfig } from '../reperes'
 import { seasonCategory } from '../rencontres'
 import { positionFull } from '../sportConfig'
-import { sportContent } from '../sportContent'
+import { categoryName, sportContent } from '../sportContent'
 import { installationAppearance } from '../theme'
 import { latestByPlayer } from '../pages/Players'
 import { FormActions, FormWindow } from './FormWindow'
@@ -33,7 +33,7 @@ import { fmtValue, groupBy } from './ui'
  */
 
 const NOTE_MAX = 1200
-const noteKey = (id: string) => `handbase.bilan-famille.${id}`
+const noteKey = (id: string) => `nextar.bilan-famille.${id}`
 const readNote = (id: string) => {
   try {
     return sessionStorage.getItem(noteKey(id)) ?? ''
@@ -93,7 +93,9 @@ export function FamilyReport({
   const org = installationAppearance().name
   const brand = [appName(), org && org.toLowerCase() !== appName().toLowerCase() ? org : ''].filter(Boolean).join(' · ')
   const year = p.birthDate?.slice(0, 4)
-  const cat = seasonCategory(p.birthDate, today(), sportContent().youthCategories)
+  const code = seasonCategory(p.birthDate, today(), sportContent().youthCategories)
+  // Nom complet quand la catégorie en a un (« Centre de formation ») : la feuille a la place.
+  const cat = code && categoryName(code)
   const facts = [year && `${accord('Né', p.sex)} en ${year}`, cat, p.club, positionFull(p.position)].filter(Boolean)
 
   return (

@@ -2,7 +2,7 @@
 // comptes gardés aussi sur le compte administrateur (09/11 : supabase/077_comptes_test.sql, fonction comptes-test : fusion des
 // listes, place sur l'appareil, liaison sans mot de passe des comptes déjà gardés, règles de la fonction) :
 // liste des comptes gardés (ajout, remplacement, retrait, au plus 2 comptes de test, une seule maison), session jamais gardée
-// en double (le compte actif n'est jamais garé), réglages handbase.* rangés par compte (thème exclu), base par compte, qui
+// en double (le compte actif n'est jamais garé), réglages nextar.* rangés par compte (thème exclu), base par compte, qui
 // voit quoi (un vrai jeune sur son téléphone : rien ; l'administrateur : ajouter ; compte de test : revenir), aucun jeton dans
 // les textes affichés ; client de connexion à part qui n'écrit rien dans le stockage de la session active ; branchements
 // (base Dexie, service worker, effacement de l'appareil). Comptes et jetons fictifs (aucun serveur contacté).
@@ -76,12 +76,12 @@ const firstSwitch = () => {
   return l
 }
 
-t('base : la maison garde « handbase », chaque compte de test a la sienne ; valeur gardée invalide → maison', () => {
-  assert.equal(testDbName(LEO), `handbase-compte-${LEO}`)
+t('base : la maison garde « nextar », chaque compte de test a la sienne ; valeur gardée invalide → maison', () => {
+  assert.equal(testDbName(LEO), `nextar-compte-${LEO}`)
   assert.ok(isTestDb(testDbName(LEO)))
   assert.equal(activeDbOf(null), HOME_DB)
   assert.equal(activeDbOf(testDbName(LEO)), testDbName(LEO))
-  for (const bad of ['handbase', 'handbase-essai', 'handbase-compte-', 'handbase-compte-../x', 'autre', `handbase-compte-${LEO}x`]) assert.equal(activeDbOf(bad), HOME_DB, bad)
+  for (const bad of ['nextar', 'nextar-essai', 'nextar-compte-', 'nextar-compte-../x', 'autre', `nextar-compte-${LEO}x`]) assert.equal(activeDbOf(bad), HOME_DB, bad)
 })
 
 t('premier ajout : maison = administrateur (session garée), Léo actif (aucune session garée : une seule copie)', () => {
@@ -165,25 +165,25 @@ t('liste relue : entrées invalides écartées, une seule maison, au plus 1 + 2,
   assert.deepEqual(parseList(JSON.stringify([{ uid: LEO, home: false, session: sess('l', LEO) }])), [])
 })
 
-t('réglages par compte : clés handbase.* seulement, thème et clés des comptes exclus', () => {
+t('réglages par compte : clés nextar.* seulement, thème et clés des comptes exclus', () => {
   const b = bundleOf([
-    ['handbase.owner', ADMIN],
-    ['handbase.lastPull.players', '123'],
-    ['handbase.role', 'admin'],
-    ['handbase.theme', 'sombre'],
+    ['nextar.owner', ADMIN],
+    ['nextar.lastPull.players', '123'],
+    ['nextar.role', 'admin'],
+    ['nextar.theme', 'sombre'],
     ['hb-comptes.base', testDbName(LEO)],
     ['sb-abc-auth-token', sess('a', ADMIN)],
     ['autre', '1'],
   ])
-  assert.deepEqual(Object.keys(b).sort(), ['handbase.lastPull.players', 'handbase.owner', 'handbase.role'])
-  assert.ok(!isAccountKey('handbase.theme'))
-  // Version d'essai (serveur de test) : ses réglages « handbase-essai. » suivent le compte aussi ; base maison renommée.
-  assert.ok(isAccountKey('handbase-essai.lastPull.players'))
-  assert.ok(!isAccountKey('handbase-essai.theme'))
-  assert.equal(realDbName(HOME_DB, true), 'handbase-essai')
-  assert.equal(realDbName(HOME_DB, false), 'handbase')
-  assert.equal(realDbName(testDbName('11111111-2222-3333-4444-555555555555'), true), 'handbase-compte-11111111-2222-3333-4444-555555555555')
-  assert.deepEqual(parseBundle(JSON.stringify({ ...b, 'sb-x-auth-token': 'jeton', 'handbase.n': 3 })), b)
+  assert.deepEqual(Object.keys(b).sort(), ['nextar.lastPull.players', 'nextar.owner', 'nextar.role'])
+  assert.ok(!isAccountKey('nextar.theme'))
+  // Version d'essai (serveur de test) : ses réglages « nextar-essai. » suivent le compte aussi ; base maison renommée.
+  assert.ok(isAccountKey('nextar-essai.lastPull.players'))
+  assert.ok(!isAccountKey('nextar-essai.theme'))
+  assert.equal(realDbName(HOME_DB, true), 'nextar-essai')
+  assert.equal(realDbName(HOME_DB, false), 'nextar')
+  assert.equal(realDbName(testDbName('11111111-2222-3333-4444-555555555555'), true), 'nextar-compte-11111111-2222-3333-4444-555555555555')
+  assert.deepEqual(parseBundle(JSON.stringify({ ...b, 'sb-x-auth-token': 'jeton', 'nextar.n': 3 })), b)
   assert.deepEqual(parseBundle('cassé'), {})
 })
 

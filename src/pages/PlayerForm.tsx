@@ -30,7 +30,7 @@ import {
 import { latestByPlayer } from './Players'
 import { can, useRole } from '../roles'
 import { usePoleLeader } from '../components/PoleGroup'
-import { sportContent } from '../sportContent'
+import { categoryName, sportContent } from '../sportContent'
 import { cleanUsualTeam, LEVELS, seasonCategory, TEAM_NUMBERS, teamSummary, upperCategories, type UsualTeam } from '../rencontres'
 
 type Values = Record<string, number | string | undefined>
@@ -326,10 +326,10 @@ export default function PlayerForm() {
           <div>
             <span className="label">Joue en</span>
             <select className="field" value={p.usualTeam?.playsIn ?? ''} onChange={(e) => setTeam({ playsIn: e.target.value || undefined })}>
-              <option value="">{ownCat ? `Sa catégorie (${ownCat})` : 'Sa catégorie'}</option>
+              <option value="">{ownCat ? `Sa catégorie (${categoryName(ownCat)})` : 'Sa catégorie'}</option>
               {upper.map((c) => (
                 <option key={c.code} value={c.code}>
-                  {c.code} (surclassement)
+                  {categoryName(c.code)} (surclassement)
                 </option>
               ))}
             </select>

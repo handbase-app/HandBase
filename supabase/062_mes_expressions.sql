@@ -1,4 +1,4 @@
--- HandBase : « Mes expressions » : le vocabulaire PERSONNEL d'un entraîneur pour l'avis vocal (« teigneux », « valeureux »,
+-- Nextar : « Mes expressions » : le vocabulaire PERSONNEL d'un entraîneur pour l'avis vocal (« teigneux », « valeureux »,
 -- « joue très personnel »), relié à 1 à 3 critères avec un sens (plutôt haut, moyen, plutôt bas), gardé sur le COMPTE (tous
 -- ses appareils).
 -- À exécuter dans Supabase > SQL Editor, APRÈS 061_registre_changements.sql : base de TEST d'abord (vérifier avec la requête

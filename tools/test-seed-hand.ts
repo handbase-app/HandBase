@@ -25,6 +25,7 @@ import {
   RANGE_CRITERION,
   RANGES,
   seasonAge,
+  SEED_CATEGORIES,
   seedUuid,
   SITE_DEPT,
   SPORT_ROW,
@@ -194,17 +195,20 @@ t('postes du handball : les 7 codes de l\'appli, gardiens ~13 %, gauchers surtou
 
 t('catégories du handball (U13, U15, U18 de src/sportContent.ts) : âges de saison, tests seulement de 12 à 18 ans', () => {
   assert.deepEqual(CATS, ['U13', 'U15', 'U18'])
+  // Centre de formation (CF, 19-21 ans) : dans l'appli, pas dans le jeu (ni joueurs CF ni tests après 18 ans).
+  assert.ok(SPORT_CONTENT.handball.youthCategories.some((c) => c.code === 'CF'))
+  assert.deepEqual(SEED_CATEGORIES.map((c) => c.code), ['U13', 'U15', 'U18'])
   for (const y of YEARS)
     for (const d of ['2024-11-09', '2025-03-15', '2025-10-11', '2026-06-13', TODAY]) {
       const a = seasonAge(y, d)
-      const cat = SPORT_CONTENT.handball.youthCategories.find((c) => c.ages.includes(a))
+      const cat = SEED_CATEGORIES.find((c) => c.ages.includes(a))
       if (cat) assert.equal(categoryOf(y, d), cat.code, `${y} ${d}`)
     }
   assert.equal(seasonAge(2014, TODAY), 13)
   assert.equal(categoryOf(2014, TODAY), 'U13')
   assert.equal(categoryOf(2012, TODAY), 'U15')
   assert.equal(categoryOf(2009, TODAY), 'U18')
-  const ages = new Set(SPORT_CONTENT.handball.youthCategories.flatMap((c) => c.ages))
+  const ages = new Set(SEED_CATEGORIES.flatMap((c) => c.ages))
   for (const r of seed.tables.measurements) assert.ok(ages.has(seasonAge(byId.get(r.data.playerId as string)!.year, r.data.date as string)))
 })
 

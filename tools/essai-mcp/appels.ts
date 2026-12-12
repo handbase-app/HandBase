@@ -77,8 +77,10 @@ for (const [nom, j] of [
 {
   const pre = (origin: string) =>
     fetch(URL_MCP, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization, content-type, mcp-protocol-version' } })
-  const a = await pre('https://handbase-demo.github.io')
-  assert.equal(a.headers.get('access-control-allow-origin'), 'https://handbase-demo.github.io')
+  const a = await pre('https://nextar.tail6039ca.ts.net')
+  assert.equal(a.headers.get('access-control-allow-origin'), 'https://nextar.tail6039ca.ts.net')
+  const g = await pre('https://ancien-site.github.io')
+  assert.notEqual(g.headers.get('access-control-allow-origin'), 'https://ancien-site.github.io')
   const b = await pre('https://site-inconnu.example')
   assert.notEqual(b.headers.get('access-control-allow-origin'), 'https://site-inconnu.example')
   assert.notEqual(b.headers.get('access-control-allow-origin'), '*')

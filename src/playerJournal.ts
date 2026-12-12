@@ -28,7 +28,7 @@ import { supabase } from './sync'
 
 type Res<T> = { ok: true; value: T } | { ok: false; error: string }
 
-const LOCAL_KEY = (playerId: string) => `handbase${TRIAL ? '-essai' : ''}.journal.${playerId}`
+const LOCAL_KEY = (playerId: string) => `nextar${TRIAL ? '-essai' : ''}.journal.${playerId}`
 
 /** Sur l'appareil : pas de serveur, ou fiche de démonstration (« demo-… », jamais envoyée ; comme le wellness). */
 export const isLocalJournal = (playerId: string) => !supabase || playerId.startsWith('demo-')

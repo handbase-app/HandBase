@@ -273,7 +273,7 @@ export const SANTE_069 = {
   abonnements: { total: 4, comptes: 3, par_appareil: [{ appareil: 'iPhone', nb: 3 }, { appareil: 'Android', nb: 1 }], sans_envoi_reussi_30j: 1, endpoint: 'https://push.exemple.test/jeton-secret' },
   veille: [{ jour: '2026-11-04', comptes: 2, appareils: 3, envoyes: 3 }],
   notifications: { en_attente: 0, plus_ancienne: null },
-  taches: [{ tache: 'handbase-purge', derniere_execution: ilYaMin(400), dernier_etat: 'succeeded', echecs_7j: 0, executions_7j: 7 }, { tache: 'alerte admin@exemple.test', dernier_etat: 'failed', echecs_7j: 2, executions_7j: 2 }],
+  taches: [{ tache: 'nextar-purge', derniere_execution: ilYaMin(400), dernier_etat: 'succeeded', echecs_7j: 0, executions_7j: 7 }, { tache: 'alerte admin@exemple.test', dernier_etat: 'failed', echecs_7j: 2, executions_7j: 2 }],
   transcription: { periode: '2026-11', total: 5 },
   secret: 'ne doit pas sortir',
 }

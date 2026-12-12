@@ -1,4 +1,4 @@
--- HandBase / Nextar : « MON JOURNAL DU HAND », PLUSIEURS HUMEURS PAR NOTE (jusqu'à 3).
+-- Nextar / Nextar : « MON JOURNAL DU HAND », PLUSIEURS HUMEURS PAR NOTE (jusqu'à 3).
 -- Demandé par Geoffroy le 09/11/2026 : « on peut être content et motivé, fier et concentré… » (pensif, fatigué mais toujours
 -- fier). Jusqu'ici une note n'avait qu'une humeur (052, colonne mood).
 -- À passer APRÈS 074_lampe.sql (il reprend les fonctions du journal telles que 074 les a laissées : limite des 200 notes qui
