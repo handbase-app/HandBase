@@ -20,8 +20,8 @@ export interface Neon {
   text: string
 }
 
-/** La menthe du premier logo (thème Nuit de l'ancien style, gardée telle quelle). */
-export const BRAND_NEON: Neon = { a: '#89f7b3', b: '#61d0d1', ink: '#0a182d', text: '#89f7b3' }
+/** Le bleu ciel du logo (thème Nuit de l'ancien style ; menthe jusqu'au 12/12, « logo bleu partout » de Geoffroy). */
+export const BRAND_NEON: Neon = { a: '#9bdcfa', b: '#4cc3f5', ink: '#04192a', text: '#9bdcfa' }
 
 /** Variables CSS d'un néon. */
 export const neonVars = (n: Neon): Record<string, string> => ({ '--neon-a': n.a, '--neon-b': n.b, '--neon-ink': n.ink, '--neon-text': n.text })

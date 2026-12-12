@@ -472,14 +472,14 @@ html:root[data-style="nextar"] .section-title { color: var(--color-muted); font-
 
 /* Néon, commun à la capsule de l'en-tête, au bouton « Avis vocal » et aux propositions de l'avis vocal (écran d'avis) :
    paire de couleurs accordée au thème ou au style de l'installation (src/neon.ts, posée par src/theme.ts : --neon-a,
-   --neon-b, --neon-ink, --neon-text ; ci-dessous, la menthe du logo par défaut). Dégradé à 120°, halo tiré des deux
+   --neon-b, --neon-ink, --neon-text ; ci-dessous, le bleu ciel du logo par défaut). Dégradé à 120°, halo tiré des deux
    couleurs (en thème Nuit : exactement celui de la capsule d'origine), encre pour un texte posé sur le néon (≥ 4,5:1).
    Thèmes clairs : halo plus discret autour des capsules, un peu plus marqué autour d'une note proposée (sinon il disparaît). */
 :root {
-  --neon-a: #89f7b3;
-  --neon-b: #61d0d1;
-  --neon-ink: #0a182d;
-  --neon-text: #89f7b3;
+  --neon-a: #9bdcfa;
+  --neon-b: #4cc3f5;
+  --neon-ink: #04192a;
+  --neon-text: #9bdcfa;
   --neon-grad: linear-gradient(120deg, var(--neon-a), var(--neon-b));
   --neon-glow: 0 0 0 4px color-mix(in srgb, var(--neon-a) 13%, transparent), 0 0 20px color-mix(in srgb, var(--neon-b) 38%, transparent);
   --neon-ring-glow: var(--neon-glow);

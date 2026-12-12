@@ -85,8 +85,8 @@ const states = (value: number | string | undefined, suggested: number | undefine
   assert.ok(!/#a3e635|#4d7c0f/i.test(css), 'plus de vert lime pour les propositions')
   assert.match(css, /--color-suggest: var\(--neon-text\);/)
   assert.match(css, /--neon-grad: linear-gradient\(120deg, var\(--neon-a\), var\(--neon-b\)\);/)
-  // Par défaut (avant le thème) : la menthe du logo.
-  assert.match(css, /--neon-a: #89f7b3;/)
+  // Par défaut (avant le thème) : le bleu ciel du logo.
+  assert.match(css, /--neon-a: #9bdcfa;/)
   // La capsule de l'en-tête et sa pastille micro partagent le même dégradé.
   const rule = (cls: string) => css.slice(css.indexOf(`${cls} {`), css.indexOf('}', css.indexOf(`${cls} {`)))
   for (const cls of ['.ask-capsule', '.ask-mic']) assert.match(rule(cls), /var\(--neon-grad\)/, cls)
@@ -100,7 +100,7 @@ const states = (value: number | string | undefined, suggested: number | undefine
 
 // ---------- Un néon par thème et par style d'installation, lisible ----------
 {
-  assert.deepEqual(BRAND_NEON, { a: '#89f7b3', b: '#61d0d1', ink: '#0a182d', text: '#89f7b3' }, 'Nuit : la menthe de la marque')
+  assert.deepEqual(BRAND_NEON, { a: '#9bdcfa', b: '#4cc3f5', ink: '#04192a', text: '#9bdcfa' }, 'Nuit : le bleu ciel de la marque')
   assert.equal(THEMES.find((t) => t.id === 'nuit')!.neon, BRAND_NEON)
   const hex = /^#[0-9a-f]{6}$/
   const check = (name: string, n: Neon, panel: string, light: boolean) => {
