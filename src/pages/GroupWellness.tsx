@@ -8,7 +8,7 @@ import { FilterField, pillClass } from '../components/FilterWindow'
 import { RosterQueryBar, type OwnFilters } from '../components/PlayersQuery'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
 import { canReadWellness, canToggleWellness, ChargeLine, PainLines, shortDay, ToneDot, TONE_MARK, useWellnessEnabled } from '../components/Wellness'
-import { noteTone, toneLabel, toneStyle } from '../wellnessTone'
+import { noteTone, TONE_DOT, toneLabel, toneStyle } from '../wellnessTone'
 import { Empty, Icon, playerName } from '../components/ui'
 import { PlayerAvatar } from '../components/LevelRing'
 import type { AxisAnchor } from '../components/ZoneRadar'
@@ -627,9 +627,13 @@ function DayPickerBubble({ at, day, last, today: t, onPick, onClose }: { at: Axi
 
 /** Case de la jauge (1 → 10) d'une note ou d'une forme (décimale permise : arrondie). */
 const cran = (v: number) => Math.min(10, Math.max(1, Math.round(v)))
-/** Couleur de remplissage (barres) et couleur de texte lisible (chiffres) : jetons des jauges du matin (src/index.css). */
-const jauge = (v: number) => `var(--jauge-${cran(v)})`
-const jaugeTexte = (v: number) => `var(--jauge-texte-${cran(v)})`
+/**
+ * Couleur de remplissage (barres, courbes) et du texte (grand chiffre de forme) : depuis le 12/12 (Geoffroy : « aligne »),
+ * les TROIS couleurs du code des notes (vert / orange / rouge, src/wellnessTone.ts ; mêmes seuils : 1-4 / 5-6 / 7-10,
+ * arrondi), au lieu des dix crans de la jauge du matin (--jauge-*, gardés pour l'écran de saisie du jeune).
+ */
+const jauge = (v: number) => TONE_DOT[noteTone('moyenne', cran(v)) ?? 'moyen']
+const jaugeTexte = jauge
 /** Petite case teintée (bulle du joueur, légende) : texte de la jauge sur un fond léger de sa couleur. */
 const tint = (v: number): CSSProperties => ({ color: jaugeTexte(v), background: `color-mix(in srgb, ${jauge(v)} 20%, transparent)` })
 /** Chiffre condensé à chasse fixe (la classe tabular-nums changerait la police dans les styles de l'installation). */
