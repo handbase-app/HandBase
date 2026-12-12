@@ -267,18 +267,13 @@ export function useListQuery<F extends object, T, C>(o: ListQueryOptions<F, T, C
       onSubmit={(t) => void ask(t)}
       canAsk={micReady}
       nameMode={nameMode}
-      mic={micReady ? mic : undefined}
-      micHint={o.hint}
+      // Pas de micro dans la barre des listes (12/12, comme la liste des joueurs) : la dictée passe par « Demander ».
+      mic={undefined}
       disabled={sending || rec}
       wait={busy ? { phrase: busy, cancel: () => abort.current?.abort() } : null}
       label={micReady ? 'Demander : filtrer ou poser une question' : 'Rechercher'}
-      // Charte de la suite (06/12/2026) : « ⋯ » (actions de la liste) DANS la barre, après « Filtres ».
-      trailing={
-        <>
-          {filtersButton}
-          <BarActionsSlot />
-        </>
-      }
+      // « Filtres » dans la barre ; le « ⋮ » des actions de la liste est À DROITE, hors de la capsule (12/12).
+      trailing={filtersButton}
     />
   )
   const shownResult = result && (result.nothing || !result.after || sameListQuery(spec, result.after, qy)) ? result : null
@@ -352,7 +347,10 @@ export function useListQuery<F extends object, T, C>(o: ListQueryOptions<F, T, C
   // Barre « Demander », pastilles et filtres : largeur maximale, centrés (façon Google) sur grand écran.
   const ui = (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-      <div className="flex items-center gap-2">{field}</div>
+      <div className="flex items-center gap-1">
+        {field}
+        <BarActionsSlot />
+      </div>
       <BarBelowRow />
       {status}
       {chips}

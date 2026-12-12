@@ -153,8 +153,6 @@ const recentSeasons = (day: string) => {
 }
 
 const POLE_LABEL: Record<string, string> = { current: 'Au Pôle Espoirs (en cours)', past: 'Sortis du Pôle Espoirs', any: 'Passés par le Pôle Espoirs (en cours ou sortis)' }
-/** Exemples du champ (aide du micro). */
-const HINT = 'nés en 2010 de plus d’1 m 85 », « quelle est leur taille moyenne ? », « enlève la taille'
 
 /** Ligne de résultat d'une phrase (gardée pendant la session). */
 type ResultLine = {
@@ -989,8 +987,6 @@ export function usePlayersQuery(
   const nChips = filterCount(qy, hosted?.hidden) + ownChips.length
   const keepChip = (c: Chip) =>
     c.key !== 'out' && c.key !== 'limit' && !(c.key === 'sort' && !c.removable && !qy.recipe.avis.length) && !hosted?.hidden.has(c.key as FilterKey)
-  // Le micro charge les données de la recette pendant qu'on parle.
-  const micForField = questionReady && !hosted ? { ...mic, buttonProps: { ...mic.buttonProps, onPointerDown: (e: Parameters<typeof mic.buttonProps.onPointerDown>[0]) => (!asked && setAsked(true), mic.buttonProps.onPointerDown(e)) } } : undefined
   // « Filtres » logé dans la barre (étiquette arrondie, comme « Mode IA » chez Google) ; la barre posée du bilan garde son bouton.
   const filtersChip = (
     <FiltersButton
@@ -1008,22 +1004,16 @@ export function usePlayersQuery(
       onFocus={() => questionReady && !asked && setAsked(true)}
       canAsk={questionReady}
       nameMode={nameMode}
-      mic={micForField}
-      micHint={HINT}
+      // Pas de micro dans la barre des listes (Geoffroy et Steph, 12/12 : moins de données, la dictée est dans le gros
+      // bouton « Demander » de la barre du bas). Taper une phrase reste possible (Entrée, ✨).
+      mic={undefined}
       disabled={sending || rec}
       wait={busy || pending ? { phrase: busy || pending?.phrase, cancel: busy ? () => abort.current?.abort() : undefined } : null}
       calculating={calculating || !!hosted?.busy}
       compact={hosted?.compact}
       label={questionReady ? 'Demander : filtrer ou poser une question' : 'Rechercher un joueur'}
-      // Charte de la suite (06/12/2026) : « ⋯ » (actions de la liste) DANS la barre, après « Filtres ».
-      trailing={
-        !hosted ? (
-          <>
-            {filtersChip}
-            <BarActionsSlot />
-          </>
-        ) : undefined
-      }
+      // « Filtres » dans la barre ; le « ⋮ » des actions de la liste est À DROITE, hors de la capsule (12/12).
+      trailing={!hosted ? filtersChip : undefined}
       saved={
         !hosted
           ? {
@@ -1146,9 +1136,9 @@ export function usePlayersQuery(
   // Barre « Demander », pastilles et filtres : largeur maximale, centrés (façon Google) sur grand écran.
   const ui = (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         {field}
-        {hosted && <BarActionsSlot />}
+        <BarActionsSlot />
       </div>
       {/* Onglets de la page sous la barre, à sa largeur (BarActions `below` : Événements → « Autour de moi »). */}
       <BarBelowRow />
