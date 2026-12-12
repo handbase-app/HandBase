@@ -8,7 +8,6 @@ import { supabase } from '../sync'
 import {
   FICHE_DAYS,
   orderWellnessGroups,
-  painTone,
   playerWellnessView,
   rateLine,
   sessionLoad,
@@ -16,7 +15,6 @@ import {
   wellnessEnabledOf,
   WELLNESS_ITEMS,
   type FicheDay,
-  type PainTone,
   type PlayerWellnessView,
   type WellnessEntry,
   type WellnessSession,
@@ -25,7 +23,8 @@ import { fetchPlayerWellness, type PlayerWellnessData, type Res } from '../welln
 import { AnchoredBubble } from './AnchoredBubble'
 import { LampStaffCard, useGroupZone } from './LampStaff'
 import { isRequestedDay, lampContext } from '../lamp'
-import { canReadWellness, ChargeLine, PainLines, PainSummary, ScoreChip, shortDay } from './Wellness'
+import { noteTone, TONE_DOT } from '../wellnessTone'
+import { canReadWellness, ChargeLine, PainLines, PainSummary, ScoreChip, shortDay, ToneDot } from './Wellness'
 import type { AxisAnchor } from './ZoneRadar'
 import { Empty } from './ui'
 
@@ -34,8 +33,11 @@ import { Empty } from './ui'
  * src/wellness.ts : playerWellnessView). Présent seulement si le réglage de l'installation est ouvert, la fiche est (aujourd'hui)
  * dans au moins un groupe vivant, non archivé, qui demande le wellness, et le compte en lit le wellness (canReadWellness :
  * administrateur, ou encadrant créateur ou participant du groupe ; miroir de hb_wl_staff_de). Sinon pas d'onglet du tout.
- *  - Aujourd'hui (ou la dernière réponse, « Pas encore répondu aujourd'hui · dernière réponse … ») : les quatre notes
- *    colorées par rapport à SA moyenne (mêmes couleurs que le tableau du groupe), gênes une ligne par endroit.
+ *  - Aujourd'hui (ou la dernière réponse, « Pas encore répondu aujourd'hui · dernière réponse … ») : les quatre notes avec
+ *    le code couleur du staff (depuis le 12/12, remarque de Geoffroy et Steph : fond léger et petit rond, vert 7 à 10,
+ *    orange 5 et 6, rouge 1 à 4 ; src/wellnessTone.ts) et le repère ▾ / ▾▾ sous SA propre moyenne (comme le tableau du
+ *    groupe) ; gênes une ligne par endroit, rond selon l'intensité (vert 1 à 3, orange 4 à 6, rouge 7 à 10).
+ *    Pas de couleur sur l'intensité des séances ni sur les barres des 4 semaines (moyennes : rond, après arrondi).
  *  - 4 semaines : une rangée de petites barres par note (une colonne par jour, week-end grisé : jamais « manquant »), trait
  *    pointillé à sa moyenne, rangée des gênes ; toucher un jour ouvre une bulle accrochée au doigt (fond flouté).
  *  - Séances « Ma séance » (date, intensité, durée, charge) et charge 7 j comparée à sa moyenne par semaine (28 j).
@@ -125,7 +127,7 @@ export function PlayerWellnessTab({ player: p, groups }: { player: Player; group
   )
 }
 
-/** Réponse du jour (ou la dernière) : quatre notes colorées par rapport à sa moyenne, gênes. */
+/** Réponse du jour (ou la dernière) : quatre notes avec le code couleur, repère sous sa moyenne, gênes. */
 function TodayCard({ v, today: t }: { v: PlayerWellnessView; today: string }) {
   const f = v.focus
   const weekend = !v.days[v.days.length - 1]?.weekday
@@ -139,11 +141,11 @@ function TodayCard({ v, today: t }: { v: PlayerWellnessView; today: string }) {
         <>
           <div className="grid grid-cols-4 gap-1.5">
             {WELLNESS_ITEMS.map((it) => (
-              <ScoreChip key={it.key} item={it} value={f.entry.scores[it.key]} tone={f.tones[it.key]} avg={f.avg[it.key]} big />
+              <ScoreChip key={it.key} item={it} value={f.entry.scores[it.key]} tone={f.tones[it.key]} avg={f.avg[it.key]} />
             ))}
           </div>
-          <p className="text-[10px] text-muted">
-            Par rapport à <b>sa propre moyenne</b> (28 jours d’avant) : <span className="text-gain">comme d’habitude ou mieux</span>, <span className="text-spread-lo">un peu en dessous</span>, <span className="text-loss">nettement en dessous</span>.
+          <p className="text-[10px] text-muted" data-testid="wellness-legende-couleurs">
+            <ToneLegend /> · <b className="text-fg">▾</b> un peu en dessous de <b>sa propre moyenne</b> (28 jours d’avant), <b className="text-fg">▾▾</b> nettement ; sans repère : comme d’habitude ou mieux.
           </p>
           {f.entry.pain ? <PainSummary entry={f.entry} /> : <span className="text-[11px] text-muted">Pas de gêne signalée.</span>}
         </>
@@ -152,8 +154,14 @@ function TodayCard({ v, today: t }: { v: PlayerWellnessView; today: string }) {
   )
 }
 
-/** Point de la rangée des gênes : neutre (1 à 3), ambre (4 à 6), rouge doux (7 à 10), comme la pastille « Gêne signalée ». */
-const PAIN_DOT_CLS: Record<PainTone, string> = { light: 'bg-fg/50', medium: 'bg-spread-lo', strong: 'bg-loss' }
+/** Légende du code couleur des notes (staff) : trois ronds et leurs bornes, sans mot de jugement. */
+function ToneLegend() {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 align-middle">
+      Notes : <ToneDot tone="bien" size={7} /> 7 à 10 <ToneDot tone="moyen" size={7} /> 5 et 6 <ToneDot tone="pasbien" size={7} /> 1 à 4
+    </span>
+  )
+}
 
 const ROW_H = 28
 const ROW_GAP = 4
@@ -175,7 +183,11 @@ function WeeksCard({ v, onDay }: { v: PlayerWellnessView; onDay: (d: FicheDay, a
             {WELLNESS_ITEMS.map((it) => (
               <div key={it.key} className="flex flex-col justify-center leading-tight" style={{ height: ROW_H }}>
                 <span className="truncate text-[10px] font-bold">{it.short}</span>
-                <span className="text-[9px] text-muted tabular-nums">{v.avg[it.key] !== null ? `moy. ${(Math.round((v.avg[it.key] as number) * 10) / 10).toLocaleString('fr-FR')}` : '—'}</span>
+                <span className="flex items-center gap-1 text-[9px] text-muted tabular-nums">
+                  {/* Moyenne sur 4 semaines : rond selon le code couleur, après arrondi à l'entier (6,6 → 7 : vert). */}
+                  {v.avg[it.key] !== null && <ToneDot tone={noteTone(it.key, v.avg[it.key])} size={7} />}
+                  {v.avg[it.key] !== null ? `moy. ${(Math.round((v.avg[it.key] as number) * 10) / 10).toLocaleString('fr-FR')}` : '—'}
+                </span>
               </div>
             ))}
             <div className="flex h-3 items-center text-[9px] text-muted">Gêne</div>
@@ -214,7 +226,7 @@ function WeeksCard({ v, onDay }: { v: PlayerWellnessView; onDay: (d: FicheDay, a
                     )
                   })}
                   <span className="flex h-3 items-center justify-center">
-                    {d.pain !== null && <span className={`h-2.5 w-2.5 rounded-full ${PAIN_DOT_CLS[painTone(d.pain)]}`} />}
+                    {d.pain !== null && <span className="h-2.5 w-2.5 rounded-full" style={{ background: TONE_DOT[noteTone('douleur', d.pain) ?? 'moyen'] }} />}
                   </span>
                 </button>
               ))}
@@ -226,7 +238,7 @@ function WeeksCard({ v, onDay }: { v: PlayerWellnessView; onDay: (d: FicheDay, a
           </div>
         </div>
       )}
-      <p className="text-[10px] text-muted">Barres : ses notes de 1 à 10 (la plus foncée : aujourd’hui) ; pointillé : sa moyenne sur ces 4 semaines ; colonnes grisées : week-end (rien n’est demandé) ; point : gêne, selon l’intensité (1 à 3, <span className="text-spread-lo">4 à 6</span>, <span className="text-loss">7 à 10</span>). Toucher un jour : le détail.</p>
+      <p className="text-[10px] text-muted">Barres : ses notes de 1 à 10 (la plus foncée : aujourd’hui) ; pointillé : sa moyenne sur ces 4 semaines ; colonnes grisées : week-end (rien n’est demandé) ; point : gêne, selon l’intensité (<ToneDot tone="bien" size={7} className="align-[0px]" /> 1 à 3, <ToneDot tone="moyen" size={7} className="align-[0px]" /> 4 à 6, <ToneDot tone="pasbien" size={7} className="align-[0px]" /> 7 à 10) ; rond à côté de « moy. » : code couleur de sa moyenne arrondie. Toucher un jour : le détail.</p>
     </section>
   )
 }
@@ -304,16 +316,16 @@ function DayBubble({ day: d, at, entries, sessions, onClose }: { day: FicheDay; 
   const row = d.entry ? staffRow(entries, [], d.day) : null
   const own = sessions.filter((s) => s.day === d.day)
   return (
-    <AnchoredBubble at={at} label={`Wellness du ${shortDay(d.day)}`} title={shortDay(d.day)} sub={d.entry ? 'couleurs : par rapport à sa moyenne' : d.weekday ? 'pas de réponse ce jour-là' : 'week-end : rien n’est demandé'} onClose={onClose} testId="bulle-jour-wellness">
+    <AnchoredBubble at={at} label={`Wellness du ${shortDay(d.day)}`} title={shortDay(d.day)} sub={d.entry ? 'rond : code couleur · ▾ : sous sa moyenne' : d.weekday ? 'pas de réponse ce jour-là' : 'week-end : rien n’est demandé'} onClose={onClose} testId="bulle-jour-wellness">
       <div className="flex w-full min-w-0 flex-col gap-2">
         {row && d.entry && (
           <div className="grid grid-cols-4 gap-1">
             {WELLNESS_ITEMS.map((it) => (
-              <ScoreChip key={it.key} item={it} value={d.entry!.scores[it.key]} tone={row.tones[it.key]} avg={row.avg[it.key]} big />
+              <ScoreChip key={it.key} item={it} value={d.entry!.scores[it.key]} tone={row.tones[it.key]} avg={row.avg[it.key]} />
             ))}
           </div>
         )}
-        {d.entry?.pain && d.entry.pains?.length ? <PainLines pains={d.entry.pains} className="text-[11px]" /> : d.entry ? <span className="text-[11px] text-muted">Pas de gêne signalée.</span> : null}
+        {d.entry?.pain && d.entry.pains?.length ? <PainLines pains={d.entry.pains} className="text-[11px]" toned /> : d.entry ? <span className="text-[11px] text-muted">Pas de gêne signalée.</span> : null}
         {own.length > 0 && (
           <ul className="text-[11px]">
             {own.map((s) => (

@@ -7,7 +7,8 @@ import { ask } from '../components/Confirm'
 import { FilterField, pillClass } from '../components/FilterWindow'
 import { RosterQueryBar, type OwnFilters } from '../components/PlayersQuery'
 import { usePoleMembers, usePoleRef } from '../components/PoleGroup'
-import { canReadWellness, canToggleWellness, ChargeLine, PainLines, PAIN_TEXT_CLS, shortDay, useWellnessEnabled } from '../components/Wellness'
+import { canReadWellness, canToggleWellness, ChargeLine, PainLines, shortDay, ToneDot, TONE_MARK, useWellnessEnabled } from '../components/Wellness'
+import { noteTone, TONE_BG, toneLabel } from '../wellnessTone'
 import { Empty, Icon, playerName } from '../components/ui'
 import { PlayerAvatar } from '../components/LevelRing'
 import type { AxisAnchor } from '../components/ZoneRadar'
@@ -47,7 +48,6 @@ import {
   type Tone,
   painLine,
   painMax,
-  painTone,
   sessionLoad,
   staffDay,
   staffRank,
@@ -119,6 +119,12 @@ import type { PictoId } from '../wellnessPictos'
  *    jusqu'au jour (--jauge-N), trois repères discrets sur la même barre (rond creux 7 j, losange 30 j, trait l'an dernier)
  *    et leurs valeurs écrites dessous en trois colonnes. Aucune réponse ce jour-là : résumé sur une ligne (anneau 0/N, et la
  *    forme du dernier jour avec réponses). Grand écran : résumé et « dans le temps » à gauche, les jeunes à droite.
+ *  - Depuis le 12/12 (Geoffroy et Steph : « vert si c'est bien, rouge si c'est pas bien, orange si c'est moyen ») : code
+ *    couleur sur chaque note écrite d'un jeune (src/wellnessTone.ts : noteTone ; test : tools/test-wellness-couleurs.ts) :
+ *    fond léger et petit rond, vert 7 à 10, orange 5 et 6, rouge 1 à 4 ; gêne inversée, vert 1 à 3, orange 4 à 6, rouge 7
+ *    à 10 ; une moyenne est arrondie avant. Cartes (notes du jour et dernière réponse), gêne de la carte, bulle (sa
+ *    moyenne, 14 jours, endroits), ligne « Demander ». Pas de couleur sur l'intensité des séances ni sur la charge (sa
+ *    logique), ni sur les courbes ; forme et moyennes du groupe gardent les couleurs des jauges. Aucun mot : la couleur seule.
  * Lu à la demande (jamais gardé sur l'appareil, dans aucun export, jamais envoyé à une IA). Staff du groupe seulement : son
  * créateur et ses participants encadrants, les administrateurs (le serveur vérifie, hb_wellness_groupe).
  */
@@ -631,18 +637,22 @@ const NUM = 'font-cond font-extrabold [font-variant-numeric:tabular-nums]'
 /** Picto maison de chaque critère (forme : la batterie de la jauge « énergie »). */
 const CRIT_PICTO: Record<WellnessKey | 'forme', PictoId> = { forme: 'energie-3', energie: 'energie-4', fraicheur: 'fraicheur-3', humeur: 'humeur-3', sommeil: 'sommeil-3' }
 
-/** Repère « en dessous de sa propre moyenne » (28 jours d'avant) sur une note : ▾ un peu, ▾▾ nettement. */
-const TONE_MARK: Partial<Record<Tone, string>> = { below: '▾', wellBelow: '▾▾' }
-
-/** Une note du jour (carte d'un jeune) : picto maison et valeur ; petite flèche (liseré) si en dessous de sa propre moyenne. */
+/**
+ * Une note du jour (carte d'un jeune) : picto maison et valeur ; code couleur du staff (12/12, remarque de Geoffroy et
+ * Steph : fond léger et petit rond, vert 7 à 10, orange 5 et 6, rouge 1 à 4 ; src/wellnessTone.ts), chiffre en encre ;
+ * petite flèche (liseré) si en dessous de sa propre moyenne.
+ */
 function NoteChip({ item, value, tone }: { item: (typeof WELLNESS_ITEMS)[number]; value?: number; tone: Tone }) {
   const mark = TONE_MARK[tone]
+  const color = noteTone(item.key, value)
   return (
     <span
-      className={`flex min-w-0 items-center gap-1 rounded-[9px] bg-puce px-1.5 py-1 text-[13px] font-bold [font-variant-numeric:tabular-nums] ${mark ? 'ring-1 ring-trait ring-inset' : ''}`}
-      title={`${item.label} : ${value ?? '—'}/10 (${TONE_WORDS[tone]})`}
+      className={`flex min-w-0 items-center gap-1 rounded-[9px] px-1.5 py-1 text-[13px] font-bold [font-variant-numeric:tabular-nums] ${color ? '' : 'bg-puce'} ${mark ? 'ring-1 ring-trait ring-inset' : ''}`}
+      style={color ? { background: TONE_BG[color] } : undefined}
+      title={`${item.label} : ${value ?? '—'}/10${color ? ` (${toneLabel(color)})` : ''} · ${TONE_WORDS[tone]}`}
     >
       <WellnessPicto icon={CRIT_PICTO[item.key]} size={16} className="text-doux" />
+      <ToneDot tone={color} />
       <span className={typeof value === 'number' ? '' : 'text-doux'}>{value ?? '—'}</span>
       {mark && <span className="ml-auto text-[10px] leading-none text-doux">{mark}</span>}
     </span>
@@ -667,7 +677,7 @@ function FormeBadge({ f, title, faded = false }: { f: Forme | null; title?: stri
   )
 }
 
-/** Gêne d'une réponse (carte d'un jeune) : pansement corail, « Gêne jusqu'à 6/10 », puis chaque endroit. */
+/** Gêne d'une réponse (carte d'un jeune) : pansement corail, « Gêne jusqu'à 6/10 » et son rond (code couleur, gêne inversée : vert 1 à 3, orange 4 à 6, rouge 7 à 10), puis chaque endroit. */
 function PainNote({ entry, className = '' }: { entry: WellnessEntry; className?: string }) {
   const max = painMax(entry)
   if (max === null) return null
@@ -676,6 +686,7 @@ function PainNote({ entry, className = '' }: { entry: WellnessEntry; className?:
       <Icon name="bandage" className="mt-px h-[15px] w-[15px] shrink-0 text-coeur" />
       <span className="min-w-0">
         <b className="text-coeur">Gêne jusqu’à {max}/10</b>
+        <ToneDot tone={noteTone('douleur', max)} className="mx-1 align-[1px]" />
         {(entry.pains ?? []).length > 0 && <span className="font-semibold text-doux"> · {(entry.pains ?? []).map(painLine).join(' ; ')}</span>}
       </span>
     </div>
@@ -920,8 +931,12 @@ function Legend() {
         <p>
           <b className="text-encre">Forme du jour</b> (le chiffre en grand) : moyenne de ses notes du matin, moins un quart de sa gêne la plus forte (gêne 8/10 : −2). Sur 10.
         </p>
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1" data-testid="legende-code-couleur">
+          <b className="text-encre">Rond de couleur</b> sur chaque note : <ToneDot tone="bien" /> 7 à 10 <ToneDot tone="moyen" /> 5 et 6 <ToneDot tone="pasbien" /> 1 à 4 ; sur la gêne :{' '}
+          <ToneDot tone="bien" /> 1 à 3 <ToneDot tone="moyen" /> 4 à 6 <ToneDot tone="pasbien" /> 7 à 10. Une moyenne est arrondie avant (6,6 : comme 7).
+        </p>
         <p className="flex flex-wrap items-center gap-1">
-          Couleur de la note :
+          Couleur de la forme (et des moyennes du groupe) :
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => (
             <span key={x} className="min-w-5 rounded-md px-1 text-center font-bold [font-variant-numeric:tabular-nums]" style={tint(x)}>
               {x}
@@ -1068,7 +1083,15 @@ function WellnessRow({
       )}
       {hit && (
         <span className="text-[11px] text-doux" data-testid="wellness-demande-ligne">
-          {hit.values.map((v) => `${v.label[0].toUpperCase()}${v.label.slice(1)} ${fmt1(v.value)}`).join(' · ')} · {hit.day === day ? 'réponse du jour' : `réponse du ${shortDay(hit.day)}`}
+          {/* Notes du matin (ou leur moyenne) : même sens pour toutes, rond selon le code couleur après arrondi. */}
+          {hit.values.map((v) => (
+            <span key={v.label} className="whitespace-nowrap">
+              {`${v.label[0].toUpperCase()}${v.label.slice(1)} `}
+              <ToneDot tone={noteTone('moyenne', v.value)} size={7} className="mr-0.5 align-[0px]" />
+              {fmt1(v.value)} ·{' '}
+            </span>
+          ))}
+          {hit.day === day ? 'réponse du jour' : `réponse du ${shortDay(hit.day)}`}
         </span>
       )}
       {account && row && (
@@ -1141,7 +1164,10 @@ function PlayerBubble({
                 <div className="flex items-center justify-center gap-0.5 text-[9px] text-doux">
                   <WellnessPicto icon={CRIT_PICTO[it.key]} size={12} /> {it.short}
                 </div>
-                <div className="text-[11px] font-bold tabular-nums">{row.avg[it.key] !== null ? fmt1(row.avg[it.key] as number) : '—'}</div>
+                <div className="flex items-center justify-center gap-1 text-[11px] font-bold tabular-nums">
+                  <ToneDot tone={noteTone(it.key, row.avg[it.key])} size={7} />
+                  {row.avg[it.key] !== null ? fmt1(row.avg[it.key] as number) : '—'}
+                </div>
                 <div className="text-[8px] text-muted">sa moyenne</div>
               </div>
             ))}
@@ -1173,11 +1199,24 @@ function PlayerBubble({
                   <tr key={e.day} className="border-t border-line">
                     <td className="truncate py-1 text-left">{shortDay(e.day)}</td>
                     <td>{fe ? <span className="rounded px-1 font-bold" style={tint(fe.value)}>{fmt1(fe.value)}</span> : '—'}</td>
-                    {WELLNESS_ITEMS.map((it) => (
-                      <td key={it.key}>{e.scores[it.key] ?? '—'}</td>
-                    ))}
-                    <td className={max !== null ? `font-bold ${PAIN_TEXT_CLS[painTone(max)]}` : ''} title={e.pains?.map(painLine).join(' ; ')}>
-                      {max !== null ? `${max}/10` : ''}
+                    {WELLNESS_ITEMS.map((it) => {
+                      const c = noteTone(it.key, e.scores[it.key])
+                      return (
+                        <td key={it.key}>
+                          <span className="inline-flex items-center justify-center gap-[3px] rounded px-1" style={c ? { background: TONE_BG[c] } : undefined}>
+                            <ToneDot tone={c} size={6} />
+                            {e.scores[it.key] ?? '—'}
+                          </span>
+                        </td>
+                      )
+                    })}
+                    <td className="whitespace-nowrap" title={e.pains?.map(painLine).join(' ; ')}>
+                      {max !== null && (
+                        <span className="inline-flex items-center justify-center gap-[2px] rounded px-0.5 font-bold" style={{ background: TONE_BG[noteTone('douleur', max) ?? 'moyen'] }}>
+                          <ToneDot tone={noteTone('douleur', max)} size={6} />
+                          {max}/10
+                        </span>
+                      )}
                     </td>
                   </tr>
                 )
@@ -1192,7 +1231,7 @@ function PlayerBubble({
               {withPain.map((e) => (
                 <li key={e.day}>
                   <span className="text-muted">{shortDay(e.day)}</span>
-                  <PainLines pains={e.pains ?? []} />
+                  <PainLines pains={e.pains ?? []} toned />
                 </li>
               ))}
             </ul>

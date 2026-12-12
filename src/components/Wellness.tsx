@@ -48,6 +48,7 @@ import {
   type WellnessKey,
   type WellnessSession,
 } from '../wellness'
+import { noteTone, TONE_BG, TONE_DOT, toneLabel, type NoteTone } from '../wellnessTone'
 import { fetchMyWellness, isLocalWellness, removeMySession, saveMySession, saveMyWellness, type MyWellness } from '../wellnessApi'
 import { ask } from './Confirm'
 import { Icon, SectionTitle, SEG_BOX, segItem } from './ui'
@@ -85,31 +86,56 @@ export const canToggleWellness = (role: Role, g: PlayerGroup) => (role === 'admi
 
 // ---------- Couleurs du staff (tableau du groupe, onglet Wellness de la fiche) ----------
 
-/** Note colorée par rapport à SA moyenne : vert comme d'habitude ou mieux, ambre un peu en dessous, rouge doux nettement. */
-export const TONE_CLS: Record<Tone, string> = {
-  usual: 'border-gain/50 bg-gain/15 text-gain',
-  below: 'border-spread-lo/50 bg-spread-lo/15 text-spread-lo',
-  wellBelow: 'border-loss/50 bg-loss/15 text-loss',
-  none: 'border-line bg-panel-2 text-fg',
-}
 export const CHARGE_CLS: Record<ChargeTone, string> = { usual: 'text-gain', more: 'text-spread-lo', muchMore: 'text-loss', less: 'text-muted', none: 'text-muted' }
 
-/** Une note du jour (abréviation, valeur), colorée par rapport à sa moyenne ; `big` : onglet de la fiche. */
-export function ScoreChip({ item, value, tone, avg, big }: { item: (typeof WELLNESS_ITEMS)[number]; value?: number; tone: Tone; avg?: number | null; big?: boolean }) {
-  const has = typeof value === 'number'
-  const title = `${item.label} : ${value ?? '—'} (${TONE_WORDS[tone]})`
-  if (!big)
-    return (
-      <span className={`flex w-9 flex-col items-center rounded-md border py-0.5 ${has ? TONE_CLS[tone] : 'border-line text-muted'}`} title={title}>
-        <span className="text-[8px] leading-tight opacity-80">{item.abbr}</span>
-        <span className="text-sm leading-tight font-extrabold tabular-nums">{value ?? '—'}</span>
-      </span>
-    )
+/**
+ * Code couleur du staff (remarque de Geoffroy et Steph du 12/12, src/wellnessTone.ts) : petit rond vert / orange / rouge à
+ * côté d'une note écrite ; rien sans couleur. Nom neutre pour les lecteurs d'écran (« repère couleur : vert »).
+ */
+export function ToneDot({ tone, size = 8, className = '' }: { tone: NoteTone | null; size?: number; className?: string }) {
+  if (!tone) return null
   return (
-    <div className={`flex min-w-0 flex-col items-center rounded-lg border px-1 py-1.5 ${has ? TONE_CLS[tone] : 'border-line text-muted'}`} title={title} data-testid="note-wellness">
+    <span
+      role="img"
+      aria-label={toneLabel(tone)}
+      title={toneLabel(tone)}
+      className={`inline-block shrink-0 rounded-full ${className}`}
+      style={{ width: size, height: size, background: TONE_DOT[tone] }}
+      data-testid="repere-couleur"
+      data-tone={tone}
+    />
+  )
+}
+
+/** Repère « en dessous de sa propre moyenne » (28 jours d'avant) sur une note : ▾ un peu, ▾▾ nettement. */
+export const TONE_MARK: Partial<Record<Tone, string>> = { below: '▾', wellBelow: '▾▾' }
+
+/**
+ * Une note du jour (onglet Wellness de la fiche, staff) : fond léger et petit rond selon le code couleur (vert 7 à 10,
+ * orange 5 et 6, rouge 1 à 4 : src/wellnessTone.ts), le chiffre en encre ; sous la valeur, sa moyenne et le repère ▾ / ▾▾
+ * si la note est en dessous de SA propre moyenne (comme le tableau du groupe).
+ */
+export function ScoreChip({ item, value, tone, avg }: { item: (typeof WELLNESS_ITEMS)[number]; value?: number; tone: Tone; avg?: number | null }) {
+  const has = typeof value === 'number'
+  const color = noteTone(item.key, value)
+  const mark = TONE_MARK[tone]
+  const title = `${item.label} : ${value ?? '—'}${color ? ` (${toneLabel(color)})` : ''} · ${TONE_WORDS[tone]}`
+  return (
+    <div
+      className={`flex min-w-0 flex-col items-center rounded-lg border px-1 py-1.5 ${has ? 'border-line text-fg' : 'border-line text-muted'}`}
+      style={color ? { background: TONE_BG[color] } : undefined}
+      title={title}
+      data-testid="note-wellness"
+    >
       <span className="w-full truncate text-center text-[10px] leading-tight font-bold">{item.short}</span>
-      <span className="text-xl leading-tight font-extrabold tabular-nums">{value ?? '—'}</span>
-      <span className="text-[9px] leading-tight text-muted">{typeof avg === 'number' ? `moy. ${fmt1(avg)}` : 'pas de moy.'}</span>
+      <span className="flex items-center gap-1 text-xl leading-tight font-extrabold tabular-nums">
+        <ToneDot tone={color} />
+        {value ?? '—'}
+      </span>
+      <span className="text-[9px] leading-tight text-muted">
+        {typeof avg === 'number' ? `moy. ${fmt1(avg)}` : 'pas de moy.'}
+        {mark && <b className="ml-0.5 text-fg">{mark}</b>}
+      </span>
     </div>
   )
 }
@@ -128,20 +154,17 @@ export function ChargeLine({ charge, className = 'text-[10px] text-muted' }: { c
 
 // ---------- Douleurs : affichage commun (jeune, staff) ----------
 
-/** Pastille « Gêne signalée » : sa couleur suit l'intensité la plus forte (légère : neutre ; moyenne : ambre ; forte : rouge doux). */
-export const PAIN_FLAG_CLS: Record<PainTone, string> = {
-  light: 'border-line bg-panel-2 text-fg',
-  medium: 'border-spread-lo/50 bg-spread-lo/15 text-spread-lo',
-  strong: 'border-loss/50 bg-loss/15 text-loss',
-}
+/** Couleur du texte d'une intensité de douleur (« Mes 14 derniers jours » du jeune). */
 export const PAIN_TEXT_CLS: Record<PainTone, string> = { light: 'text-fg', medium: 'text-spread-lo', strong: 'text-loss' }
 
 /** Les lignes d'une douleur : « Ischio-jambiers droits · Contracture · 6/10 », une par endroit. */
-export function PainLines({ pains, className = '' }: { pains: readonly PainEntry[]; className?: string }) {
+export function PainLines({ pains, className = '', toned = false }: { pains: readonly PainEntry[]; className?: string; toned?: boolean }) {
   return (
     <ul className={`flex min-w-0 flex-col ${className}`}>
       {pains.map((p) => (
         <li key={painKey(p)} className="break-words">
+          {/* Staff (toned) : petit rond selon l'intensité de cet endroit (gêne : vert 1 à 3, orange 4 à 6, rouge 7 à 10). */}
+          {toned && <ToneDot tone={noteTone('douleur', p.intensite)} size={7} className="mr-1 align-[1px]" />}
           {painLine(p)}
         </li>
       ))}
@@ -149,16 +172,21 @@ export function PainLines({ pains, className = '' }: { pains: readonly PainEntry
   )
 }
 
-/** Pastille + lignes (tableau du staff, historique). */
+/**
+ * Pastille + lignes (onglet Wellness de la fiche, staff) : fond léger et petit rond selon l'intensité la plus forte (code
+ * couleur du staff, gêne inversée : vert 1 à 3, orange 4 à 6, rouge 7 à 10), un rond par endroit.
+ */
 export function PainSummary({ entry, className = '' }: { entry: WellnessEntry; className?: string }) {
   const max = painMax(entry)
   if (max === null) return null
+  const color = noteTone('douleur', max)
   return (
     <div className={`flex min-w-0 flex-col gap-0.5 text-[11px] ${className}`} data-testid="douleurs">
-      <span className={`w-fit rounded-full border px-2 py-0.5 text-[10px] font-bold ${PAIN_FLAG_CLS[painTone(max)]}`}>
+      <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[10px] font-bold text-fg" style={color ? { background: TONE_BG[color] } : undefined}>
+        <ToneDot tone={color} />
         Gêne signalée · jusqu’à {max}/10
       </span>
-      <PainLines pains={entry.pains ?? []} />
+      <PainLines pains={entry.pains ?? []} toned />
     </div>
   )
 }
