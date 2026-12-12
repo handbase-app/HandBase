@@ -59,7 +59,7 @@ import { eventLevelOrStage } from '../eventLevels'
  *  - PLACEMENTS : sur les listes Joueurs, Événements, Groupes et au bilan (PlayersQuery.tsx, ListQuery.tsx,
  *    AskQuestion.tsx), le champ de la page EST ce composant (même comportement qu'avant pour la phrase : recherche locale
  *    ou appel, ajout aux filtres, pastilles). Plus de barre dans l'en-tête : un bouton en capsule « Nextar » (le mot du
- *    logo, le X en étoile filante ; aux couleurs du thème ; nom accessible « Demander : … », bulle d'aide
+ *    logo, X à deux barres ; aux couleurs du thème ; nom accessible « Demander : … », bulle d'aide
  *    « Demander à Nextar (touche /) » ; liseré menthe ; pastille micro au bout si la dictée est disponible), au milieu de l'en-tête sur toutes les pages
  *    (AskButton, src/App.tsx). Raccourci « / » hors d'un champ.
  *  - LE BOUTON : il ouvre TOUJOURS la PALETTE (sur téléphone aussi depuis le 25/10, fond flouté) : ordinateur = fenêtre accrochée
@@ -1184,8 +1184,8 @@ export function AskButton({ rail = false, bar = false, round = false, side = fal
           style={{ fontFamily: BRAND_FONT }}
           {...press}
         >
-          {/* Écusson Nextar (30/11) puis le mot : le logo horizontal (public/brand/nextar.svg), l'étoile du mot tourne pendant
-              une demande. */}
+          {/* Écusson Nextar (30/11) puis le mot : le logo horizontal (public/brand/nextar.svg), la barre néon du X du mot respire
+              pendant une demande. */}
           {nextar ? (
             <>
               <NextarPictogram className="h-[30px] w-[26px]" />
@@ -1254,7 +1254,7 @@ export function AskButton({ rail = false, bar = false, round = false, side = fal
           className={`flex h-full min-w-0 flex-1 touch-none items-center gap-1.5 rounded-full pl-4 select-none [-webkit-touch-callout:none] active:brightness-95 ${dictable ? 'pr-1' : 'pr-4'}`}
           {...press}
         >
-          {/* Le logo Nextar (le X en étoile filante), seul : le sport n'est plus écrit (choix de Geoffroy, 25/10 ; il reste sur
+          {/* Le mot du logo Nextar, seul : le sport n'est plus écrit (choix de Geoffroy, 25/10 ; il reste sur
               l'écran d'ouverture et la connexion, et dans le nom accessible « Nextar Handball. Demander : … »). Une
               autre appli (nom réglé par l'administrateur) : étoile + son nom. */}
           {nextar ? (

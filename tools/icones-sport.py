@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Icônes de l'appli : l'écusson Nextar (choisi le 30/11/2026, forme classique à pointe : bande menthe « NEXTAR », X à
-l'étoile filante, bleu nuit), le MÊME pour tous les sports. Le sport reste écrit dans le nom sous l'icône (« Nextar Hand »,
+Icônes de l'appli : l'écusson Nextar (choisi le 30/11/2026, forme classique à pointe : bande bleu ciel « NEXTAR », X à
+deux barres, blanche et bleu ciel, sans étoile filante depuis le 12/12, bleu nuit), le MÊME pour tous les sports. Le sport reste écrit dans le nom sous l'icône (« Nextar Hand »,
 « Nextar Volley » : vite.config.ts), sur l'écran d'ouverture (index.html) et sur l'écran de connexion (NextarLogo,
 src/components/Brand.tsx), en tracés repris de src/sportWordmark.ts.
 

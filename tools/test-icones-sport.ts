@@ -22,20 +22,29 @@ function png(file: string) {
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), color: b[25] }
 }
 
-// L'écusson détouré : « NEXTAR » de sa bande (tracé), X, étoile filante.
+// L'écusson détouré : « NEXTAR » de sa bande (tracé), X à deux barres (blanche, puis bleu ciel par-dessus), sans étoile
+// filante ni traînée depuis le 12/12 (maquette 15c), croisement remonté au milieu de l'écusson.
 const shield = read('public/brand/nextar-pictogramme.svg')
 const band = shield.match(/<path d="(M-120\.6 -99\.4[^"]+)" fill="#0A182D"\/>/)?.[1]
 assert.ok(band, '« NEXTAR » de la bande introuvable dans public/brand/nextar-pictogramme.svg')
 const STAR = 'M407.71,131.10 L351.49,137.70 L318.78,91.51'
-const X = 'M129,161 h69 L359,391 h-69 Z'
-assert.ok(shield.includes(STAR) && shield.includes(X), 'écusson : X et étoile')
+const TRAIL = 'A30.19,30.19'
+const X = '<path d="M129,161 h69 L359,391 h-69 Z" fill="#F9F9FA"/><path d="M290,161 h69 L198,391 h-69 Z" fill="url(#mt)"/>'
+const noStar = (f: string, svg: string) => {
+  assert.ok(!svg.includes(STAR) && !svg.includes(TRAIL) && !svg.includes('A18.91,18.91') && !svg.includes('M589.56'), `${f} : étoile filante ou traînée restée`)
+  assert.ok(!/id="(sp-)?(cm|wc)"/.test(svg), `${f} : dégradé de traînée resté`)
+}
+assert.ok(shield.includes(X), 'écusson : X à deux barres')
+assert.ok(shield.includes('<g transform="translate(0 23) scale(0.6) translate(-244 -276)">'), 'écusson : X au milieu (maquette 15c)')
+noStar('nextar-pictogramme.svg', shield)
 assert.ok(shield.includes('#9BDCFA') && shield.includes('#4CC3F5') && shield.includes('#0A182D'), 'écusson : bleu ciel et bleu nuit')
 for (const f of ['public/brand/nextar-pictogramme.svg', 'public/brand/nextar.svg', 'public/brand/nextar-sombre.svg', 'public/icon.svg', 'public/favicon.svg'])
   assert.ok(!/<text\b/.test(read(f)), `${f} : texte en <text> (doit être en tracés)`)
 
-// Icône : l'écusson (même bande, même X, même étoile) sur le carré arrondi bleu nuit.
+// Icône : l'écusson (même bande, même X) sur le carré arrondi bleu nuit.
 const icon = read('public/icon.svg')
-assert.ok(icon.includes(STAR) && icon.includes(X), 'icon.svg : X et étoile de l’écusson')
+assert.ok(icon.includes(X) && icon.includes('translate(256 281) scale(0.6) translate(-244 -276)'), 'icon.svg : X de l’écusson')
+noStar('icon.svg', icon)
 assert.ok(/<rect width="512" height="512" rx="\d+" fill="url\(#bgi\)"\/>/.test(icon), 'icon.svg : carré arrondi')
 assert.ok(icon.includes('#9BDCFA') && icon.includes('#4CC3F5'), 'icon.svg : dégradé bleu ciel absent')
 assert.deepEqual(png(join(pub, 'icon-192.png')), { w: 192, h: 192, color: 6 }, 'icon-192.png')
@@ -44,26 +53,33 @@ assert.deepEqual(png(join(pub, 'icon-maskable-512.png')), { w: 512, h: 512, colo
 assert.deepEqual(png(join(pub, 'apple-touch-icon.png')), { w: 180, h: 180, color: 2 }, 'apple-touch-icon opaque')
 assert.deepEqual(png(join(pub, 'favicon-32.png')), { w: 32, h: 32, color: 6 }, 'favicon-32.png')
 assert.deepEqual(png(join(pub, 'favicon-16.png')), { w: 16, h: 16, color: 6 }, 'favicon-16.png')
-assert.ok(read('public/favicon.svg').includes('<path d="M120,150 h92 L372,400 h-92 Z"'), 'favicon.svg : version simplifiée (X épais)')
+const favicon = read('public/favicon.svg')
+assert.ok(favicon.includes('<path d="M120,150 h92 L372,400 h-92 Z" fill="#F9F9FA"/><path d="M280,150 h92 L212,400 h-92 Z" fill="url(#mt)"/>'), 'favicon.svg : version simplifiée (X épais à deux barres)')
+noStar('favicon.svg', favicon)
 
 // Les mêmes pour tous les sports : aucune icône propre à un sport (public-sport/<sport>/ remplacerait celle de public/).
 const files = ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.svg', 'favicon-32.png', 'favicon-16.png']
 for (const sport of Object.keys(SPORT_WORDS)) for (const f of files) assert.ok(!existsSync(join(root, 'public-sport', sport, f)), `public-sport/${sport}/${f} : l'icône ne change pas selon le sport`)
 
-// Logo horizontal (clair, sombre) : écusson + mot « Nextar » (le X en étoile filante), sans la ligne de texte de la maquette.
+// Logo horizontal (clair, sombre) : écusson + mot « Nextar » (X à deux barres dans les deux), sans la ligne de texte de la maquette.
 const word = read('public/brand/nextar.svg')
 const letters = 'M61.68 262H97.3V122.38L177.64 262H217.42V69.86H181.8V209.74L102.24 69.86H61.68Z'
 for (const [f, svg] of [['nextar.svg', word], ['nextar-sombre.svg', read('public/brand/nextar-sombre.svg')]] as const) {
   assert.ok(svg.includes(letters), `${f} : mot « Nextar »`)
-  assert.ok(svg.includes('translate(83.04 114.96) scale(0.3)'), `${f} : écusson`)
+  assert.ok(svg.includes('translate(85.04 111.5) scale(0.3) translate(-244 -276)') && svg.includes(X), `${f} : écusson`)
+  assert.ok(svg.includes('<path d="M515.9,118 h43.2 L446.3,262 h-43.2 Z" fill="url(#wm)"/>'), `${f} : seconde barre du X du mot`)
+  noStar(f, svg)
   assert.ok(!/fill="#(5E6B7B|8E9BAA)"/.test(svg), `${f} : ligne « club · joueurs · vidéo » retirée`)
 }
 
 // L'écusson dessiné dans l'appli (en-tête, connexion) et sur l'écran d'ouverture : le même tracé que le fichier.
 const brandTsx = read('src/components/Brand.tsx')
 const html = read('index.html')
-assert.ok(brandTsx.includes(band) && brandTsx.includes(STAR), 'Brand.tsx : écusson repris tel quel')
-assert.ok(html.includes(band) && html.includes('class="sp-bg"') && html.includes('class="sp-star"'), 'index.html : écusson animé')
+assert.ok(brandTsx.includes(band) && brandTsx.includes('d="M290,161 h69 L198,391 h-69 Z"') && brandTsx.includes('translate(0 23) scale(0.6) translate(-244 -276)'), 'Brand.tsx : écusson repris tel quel')
+assert.ok(brandTsx.includes('d="M515.9,118 h43.2 L446.3,262 h-43.2 Z"') && !brandTsx.includes('M589.56') && !brandTsx.includes(TRAIL) && !brandTsx.includes('A18.91'), 'Brand.tsx : mot « Nextar » à deux barres, sans étoile')
+assert.ok(html.includes(band) && html.includes('class="sp-bg"') && html.includes('class="sp-x2"'), 'index.html : écusson animé')
+assert.ok(html.includes('<path d="M515.9,118 h43.2 L446.3,262 h-43.2 Z" fill="url(#sp-st)"/>'), 'index.html : seconde barre du X du mot')
+noStar('index.html', html)
 
 assert.equal(SPORT_WORDS.handball.text, 'HANDBALL')
 assert.equal(SPORT_WORDS.volley.text, 'VOLLEY')
