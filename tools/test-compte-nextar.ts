@@ -317,14 +317,14 @@ await cas('Google, même adresse vérifiée qu’un compte : relié tout seul, p
 })
 
 await cas('Apple à adresse masquée, inscription ouverte : compte neuf → « oui » → effacé, code → Apple relié', async () => {
-  const { serveur, navigateur } = monde({ inscriptionOuverte: true })
+  const { serveur, navigateur, horloge } = monde({ inscriptionOuverte: true })
   const lea = serveur.compte('lea@exemple.test')
   const tel = navigateur()
   await tel.parcours.demarrer()
   await tel.parcours.choisir('apple')
   const retour1 = serveur.passerChezFournisseur(tel.departs[0], { sub: 'a-lea', email: 'k3j@privaterelay.appleid.com', verifie: true })
   assert.equal(serveur.users.size, 2, 'GoTrue a créé un compte Apple')
-  const p2 = creerParcours({ client: tel.client, retour: RETOUR, surSession: (s) => void tel.sessions.push(s), aller: (u) => void tel.departs.push(u) })
+  const p2 = creerParcours({ client: tel.client, retour: RETOUR, surSession: (s) => void tel.sessions.push(s), aller: (u) => void tel.departs.push(u), maintenant: horloge.maintenant })
   await p2.demarrer(lireRetour(retour1))
   assert.equal(p2.etat.ecran, 'question')
   assert.equal(p2.etat.moyenInconnu, 'apple')
