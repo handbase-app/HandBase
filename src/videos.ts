@@ -218,7 +218,9 @@ export function embedOf(url: string): Embed | undefined {
   } catch {
     return undefined
   }
-  if (u.protocol !== 'https:' || u.username || u.password) return undefined
+  // Toujours en https, sauf un fichier servi par l'appli elle-même (vidéo d'essai des matchs filmés, en local).
+  const sameOrigin = typeof location !== 'undefined' && u.origin === location.origin
+  if ((u.protocol !== 'https:' && !sameOrigin) || u.username || u.password) return undefined
   const h = u.hostname.toLowerCase()
   const yt = youtubeId(url)
   if (yt) return { kind: 'youtube', id: yt }

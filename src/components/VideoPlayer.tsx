@@ -497,6 +497,7 @@ export default function VideoPlayer({
   bar,
   badge,
   edit,
+  chain,
 }: {
   video: Video
   moment?: number
@@ -512,6 +513,8 @@ export default function VideoPlayer({
    * édition (tools et bar fournis alors par la section), « Terminer » ou Échap en sort. Absent : pas de droit de caler.
    */
   edit?: { on: boolean; set: (on: boolean) => void }
+  /** Le moment demandé à l'ouverture lance l'enchaînement des actions montrées (« Tout enchaîner » des matchs filmés). */
+  chain?: boolean
 }) {
   const embed = embedOf(video.url)
   const online = useOnline()
@@ -527,7 +530,7 @@ export default function VideoPlayer({
   // Note du moment en cours : les moments peuvent être recalculés pendant la lecture (calage), et donc changer de place.
   const runNote = useRef<string | undefined>(moment !== undefined ? moments[moment]?.note : undefined)
   // Moment demandé avant que le lecteur soit prêt.
-  const pending = useRef<Run | null>(moment !== undefined && moments[moment] ? { i: moment, seq: false } : null)
+  const pending = useRef<Run | null>(moment !== undefined && moments[moment] ? { i: moment, seq: !!chain } : null)
   // Lecture du passage : « armé » une fois arrivé au début du passage (le saut prend un instant).
   const armed = useRef(false)
   const startedAt = useRef(0)

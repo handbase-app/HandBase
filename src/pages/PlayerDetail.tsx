@@ -26,6 +26,7 @@ import { exportPlayer } from '../export'
 import { can, useRole } from '../roles'
 import { FollowButton, FollowedVia } from '../components/Follow'
 import { VideoSection } from '../components/Videos'
+import { FilmedMatches } from '../components/FilmedMatches'
 import { PanelClose, usePanel } from '../components/MasterDetail'
 import { HeaderMenu, PageHeader } from '../components/PageHeader'
 import { copyLink } from '../components/ItemMenu'
@@ -474,6 +475,8 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
       {view === 'croissance' && <MaturityCard player={p} measurements={measurements} />}
 
       {/* Onglet à part depuis le 30/10 (avant : sous « Profil ») ; ?voir=video:… l'ouvre de lui-même. */}
+      {/* Matchs filmés par Studio (maquette 14) au-dessus des liens vidéo ; rien tant qu'aucun match n'est relié. */}
+      {view === 'videos' && <FilmedMatches player={p} />}
       {view === 'videos' && <VideoSection kind="player" targetId={p.id} dept={department(p)} sex={p.sex} focus={focus?.kind === 'video' ? focus : undefined} />}
 
       {view === 'compte' && <PlayerSpaceCard player={p} />}
