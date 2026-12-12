@@ -1,4 +1,4 @@
--- HandBase : expiration des données personnelles (RGPD).
+-- Nextar : expiration des données personnelles (RGPD).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 011_fusion_fiches.sql.
 --
 -- hb_purge_expired() :
@@ -102,8 +102,8 @@ grant execute on function public.hb_purge_expired(int) to authenticated;
 do $$
 begin
   create extension if not exists pg_cron;
-  perform cron.unschedule('handbase-expiration') where exists (select 1 from cron.job where jobname = 'handbase-expiration');
-  perform cron.schedule('handbase-expiration', '17 3 * * *', 'select public.hb_purge_expired()');
+  perform cron.unschedule('nextar-expiration') where exists (select 1 from cron.job where jobname = 'nextar-expiration');
+  perform cron.schedule('nextar-expiration', '17 3 * * *', 'select public.hb_purge_expired()');
   raise notice 'Tâche de nuit programmée (pg_cron).';
 exception when others then
   raise notice 'pg_cron indisponible (%), l''expiration sera lancée par l''appli d''un administrateur.', sqlerrm;

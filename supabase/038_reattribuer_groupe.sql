@@ -1,4 +1,4 @@
--- HandBase : un administrateur réattribue un groupe à un autre compte (encadrant, observateur ou administrateur).
+-- Nextar : un administrateur réattribue un groupe à un autre compte (encadrant, observateur ou administrateur).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 037_moments_video.sql.
 -- Peut être relancé sans risque.
 --

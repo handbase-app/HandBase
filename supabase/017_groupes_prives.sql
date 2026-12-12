@@ -1,4 +1,4 @@
--- HandBase : groupes privés.
+-- Nextar : groupes privés.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 016_mdp_provisoire_24h.sql.
 --
 -- Un groupe privé (data.private = true) n'est visible et modifiable que par celui qui l'a créé :

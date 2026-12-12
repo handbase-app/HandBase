@@ -3,16 +3,102 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1e1e2e" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- Nom de l'appli (APP_NAME entre %) : VITE_APP_NAME, défaut « Nextar Hand » / « Nextar Volley » ; sport (SPORT entre %) : VITE_SPORT, défaut handball ; remplacés à la construction (vite.config.ts), comme le nom du sport de l'écran d'ouverture (SPORT_WORD_BOX, SPORT_WORD_PATH). Icônes : l'écusson Nextar, le même pour tous les sports (public/, tools/icones-sport.py). -->
+    <meta name="application-name" content="%APP_NAME%" />
+    <meta name="apple-mobile-web-app-title" content="%APP_NAME%" />
+    <meta name="description" content="%APP_NAME% : données physiques et évaluations des jeunes joueurs de %SPORT%" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A182D" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
-    <title>HandBase</title>
+    <title>%APP_NAME%</title>
+    <!-- Écran d'ouverture (écusson animé puis le mot « Nextar » et le sport) : posé avant tout script pour qu'il n'y ait ni écran blanc ni saut
+         de couleur ; piloté ensuite par src/splashScreen.ts (règles de sortie : src/splash.ts). Couleur = manifeste. -->
+    <style>
+      html.splash-on,html.splash-on body{background:#0A182D;overflow:hidden}
+      #splash{--sp-d:1;position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:16px;background:radial-gradient(circle at 50% 42%,#13304a 0,#0A182D 60%);color:#cfe9ee;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;transition:opacity .45s ease;outline:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+      #splash.sp-short{--sp-d:.7}
+      #splash.sp-out{opacity:0}
+      /* Écusson Nextar (30/11/2026 : public/brand/nextar-pictogramme.svg) : il apparaît, puis les deux barres du X (sans étoile filante depuis le 12/12, maquette 15c). */
+      #splash .sp-logo{width:min(40vw,186px);aspect-ratio:322/382}
+      #splash .sp-logo svg{display:block;width:100%;height:100%;overflow:visible}
+      #splash .sp-word{width:min(52vw,250px);opacity:0;animation:sp-word calc(.5s*var(--sp-d)) ease-out calc(1.3s*var(--sp-d)) both}
+      #splash .sp-word svg{display:block;width:100%;height:auto}
+      /* Nom du sport sous le mot (tracés : src/sportWordmark.ts), juste après lui. */
+      #splash .sp-sport{opacity:0;transform-box:fill-box;transform-origin:center;animation:sp-sport calc(.45s*var(--sp-d)) ease-out calc(1.55s*var(--sp-d)) both}
+      #splash .sp-bg{transform-box:fill-box;transform-origin:center;animation:sp-pop calc(.5s*var(--sp-d)) cubic-bezier(.2,.9,.3,1.2) both}
+      #splash .sp-x{opacity:0;animation:sp-xin calc(.45s*var(--sp-d)) cubic-bezier(.2,.8,.2,1) calc(.15s*var(--sp-d)) both}
+      #splash .sp-x2{opacity:0;animation:sp-xin2 calc(.45s*var(--sp-d)) cubic-bezier(.2,.8,.2,1) calc(.5s*var(--sp-d)) both}
+      #splash .sp-sync{width:min(60vw,260px);min-height:40px;opacity:0;animation:sp-word .4s ease-out calc(1.8s*var(--sp-d)) both}
+      #splash .sp-bar{height:3px;border-radius:3px;background:#1a3c46;overflow:hidden}
+      #splash .sp-bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#4CC3F5,#9BDCFA);transition:width .25s}
+      #splash .sp-bar.sp-wait i{width:30%;animation:sp-wait 1.3s ease-in-out infinite}
+      #splash .sp-txt{margin-top:8px;font-size:12px;text-align:center;color:#8fb3bd;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+      #splash .sp-hint{display:none;width:min(86vw,340px);margin:10px 0 0 50%;transform:translateX(-50%);font-size:13px;font-weight:600;text-align:center;color:#cfe9ee}
+      #splash .sp-hint.sp-show{display:block;animation:sp-fade .3s both}
+      #splash .sp-btn{display:none;position:absolute;left:50%;bottom:max(32px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#13304a;color:#cfe9ee;border:1px solid #2a5566;border-radius:10px;padding:10px 18px;font:600 14px system-ui,sans-serif;cursor:pointer}
+      #splash .sp-btn.sp-show{display:block;animation:sp-fade .3s both}
+      @keyframes sp-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+      @keyframes sp-xin{from{transform:translate(-40px,-40px);opacity:0}to{transform:none;opacity:1}}
+      @keyframes sp-xin2{from{transform:translate(40px,-40px);opacity:0}to{transform:none;opacity:1}}
+      @keyframes sp-word{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+      @keyframes sp-sport{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+      @keyframes sp-zoom{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+      @keyframes sp-wait{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+      @keyframes sp-fade{from{opacity:0}to{opacity:1}}
+      /* « Réduire les animations » : simple fondu du logo (mêmes règles de sortie). */
+      @media (prefers-reduced-motion:reduce){
+        #splash .sp-bg,#splash .sp-x,#splash .sp-x2,#splash .sp-word,#splash .sp-sport{animation:sp-fade .6s ease-out both}
+        #splash .sp-sync{animation:sp-fade .4s ease-out .6s both}
+        #splash .sp-bar.sp-wait i{animation:none;width:100%;opacity:.35}
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash" role="dialog" aria-modal="true" aria-label="Chargement de %APP_NAME%" aria-busy="true" tabindex="-1">
+      <div class="sp-logo"><svg aria-hidden="true" focusable="false" viewBox="-161.08 -191 322.16 382" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sp-nv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14304A"/><stop offset="1" stop-color="#0A182D"/></linearGradient><linearGradient id="sp-st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9BDCFA"/><stop offset="1" stop-color="#4CC3F5"/></linearGradient><clipPath id="sp-k"><path d="M-146.08,-165.77 Q-146.08,-176 -135.85,-176 H135.85 Q146.08,-176 146.08,-165.77 V-10.56 C146.08,88 70.12,140.8 0,176 C-70.12,140.8 -146.08,88 -146.08,-10.56 Z"/></clipPath></defs><g class="sp-bg"><path d="M-146.08,-165.77 Q-146.08,-176 -135.85,-176 H135.85 Q146.08,-176 146.08,-165.77 V-10.56 C146.08,88 70.12,140.8 0,176 C-70.12,140.8 -146.08,88 -146.08,-10.56 Z" fill="#F9F9FA" stroke="#F9F9FA" stroke-width="26" stroke-linejoin="round"/><path d="M-146.08,-165.77 Q-146.08,-176 -135.85,-176 H135.85 Q146.08,-176 146.08,-165.77 V-10.56 C146.08,88 70.12,140.8 0,176 C-70.12,140.8 -146.08,88 -146.08,-10.56 Z" fill="url(#sp-nv)"/><g clip-path="url(#sp-k)"><path d="M-151.08,-181 H151.08 V-77.44 H-151.08 Z" fill="url(#sp-st)"/><path d="M-146.08,-165.77 Q-146.08,-176 -135.85,-176 H135.85 Q146.08,-176 146.08,-165.77 V-10.56 C146.08,88 70.12,140.8 0,176 C-70.12,140.8 -146.08,88 -146.08,-10.56 Z" fill="none" stroke="url(#sp-st)" stroke-width="42"/><path d="M-146.08,-165.77 Q-146.08,-176 -135.85,-176 H135.85 Q146.08,-176 146.08,-165.77 V-10.56 C146.08,88 70.12,140.8 0,176 C-70.12,140.8 -146.08,88 -146.08,-10.56 Z" fill="none" stroke="url(#sp-nv)" stroke-width="30"/></g><path d="M-120.6 -99.4V-136.4H-114.8L-112.4 -129V-99.4ZM-95.1 -99.4 -116.9 -127.4 -114.8 -136.4 -93 -108.5ZM-95.1 -99.4 -97.3 -106.8V-136.4H-89V-99.4ZM-75.1 -99.4V-136.4H-66.9V-99.4ZM-68.8 -99.4V-106.5H-48.5V-99.4ZM-68.8 -114.9V-121.7H-50.4V-114.9ZM-68.8 -129.3V-136.4H-48.8V-129.3ZM-12.6 -99.4 -22.9 -115.9H-23.9L-38.2 -136.4H-28.4L-18.2 -120.9H-17.2L-2.9 -99.4ZM-38.8 -99.4 -25.2 -119.2 -18.8 -115.7 -29.5 -99.4ZM-16.9 -116.9 -23.2 -120.4 -12.9 -136.4H-3.6ZM17.3 -99.4V-135.9H25.5V-99.4ZM5.7 -129.2V-136.4H37.1V-129.2ZM45.8 -99.4 60.4 -136.4H67.9L82.4 -99.4H73.7L62.6 -130.1H65.6L54.3 -99.4ZM54.1 -106.1V-112.8H74.3V-106.1ZM99.8 -114.7V-120.8H107.6Q110.1 -120.8 111.4 -122Q112.8 -123.3 112.8 -125.4Q112.8 -127.4 111.5 -128.7Q110.2 -130 107.7 -130H99.8V-136.4H108.6Q112.3 -136.4 115.1 -135Q117.9 -133.6 119.4 -131.2Q121 -128.7 121 -125.5Q121 -122.3 119.4 -119.8Q117.9 -117.4 115 -116Q112.2 -114.7 108.4 -114.7ZM93.5 -99.4V-136.4H101.8V-99.4ZM113.7 -99.4 102.1 -115.4 109.7 -117.4 123.4 -99.4Z" fill="#0A182D"/></g><g transform="translate(0 23) scale(0.6) translate(-244 -276)"><path class="sp-x" d="M129,161 h69 L359,391 h-69 Z" fill="#F9F9FA"/><path class="sp-x2" d="M290,161 h69 L198,391 h-69 Z" fill="url(#sp-st)"/></g></svg></div>
+      <div class="sp-word"><svg aria-hidden="true" focusable="false" viewBox="%SPORT_WORD_BOX%" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sp-mv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9BDCFA"/><stop offset="1" stop-color="#4CC3F5"/></linearGradient></defs><path fill="#F9F9FA" d="M61.68 262H97.3V122.38L177.64 262H217.42V69.86H181.8V209.74L102.24 69.86H61.68Z M393.18 205.32C394.22 200.12 394.48 197 394.48 191.8C394.48 147.34 363.02 114.58 320.12 114.58C277.74 114.58 244.2 148.12 244.2 190.5C244.2 232.62 278.26 265.38 322.2 265.38C345.86 265.38 364.32 256.8 379.4 239.38C384.86 232.62 388.5 226.64 390.84 219.36H353.14C344.3 229.76 335.72 233.66 321.42 233.66C300.88 233.66 285.8 222.74 281.64 205.32ZM280.6 174.9C286.06 156.18 300.1 146.3 320.64 146.3C341.96 146.3 356 156.44 360.42 174.9Z M598.32 262H632.9V149.42H653.7V117.96H632.9V69.86H598.32V117.96H581.42V149.42H598.32Z M816.98 117.96H785.26V137.2C773.3 121.34 759 114.58 738.2 114.58C695.56 114.58 664.88 146.56 664.88 190.5C664.88 233.92 695.3 265.38 737.42 265.38C757.7 265.38 771.48 259.14 785.26 243.28V262H816.98ZM741.84 146.3C766.54 146.3 784.22 164.76 784.22 191.02C784.22 201.42 780.06 213.38 773.82 220.66C766.8 229.24 755.62 233.66 742.36 233.66C717.14 233.66 699.72 216.5 699.72 191.28C699.72 165.02 717.14 146.3 741.84 146.3Z M842.72 262H877.3V181.92C876.52 160.6 887.44 148.64 908.24 147.86V114.58H905.64C890.82 114.58 883.54 118.74 874.44 132V117.96H842.72Z M403.1,118.0 h43.2 L559.1,262.0 h-43.2 Z"/><path d="M515.9,118 h43.2 L446.3,262 h-43.2 Z" fill="url(#sp-st)"/><path class="sp-sport" d="%SPORT_WORD_PATH%" fill="url(#sp-mv)"/></svg></div>
+      <div class="sp-sync"><div class="sp-bar sp-wait"><i></i></div><div class="sp-txt" aria-live="polite">Chargement…</div><div class="sp-hint"></div></div>
+      <button type="button" class="sp-btn">Entrer quand même</button>
+    </div>
+    <script>
+      // Écran d'ouverture, avant le premier affichage : écusson Nextar animé, appli inerte dessous.
+      // Pas d'écran d'ouverture sur un rechargement dans la même session (mise à jour appliquée, souvent en arrière-plan,
+      // page rechargée). Filet : si l'appli ne prend pas la main (script introuvable, erreur), l'écran s'en va seul.
+      ;(function () {
+        var d = document, h = d.documentElement, s = d.getElementById('splash'), r = d.getElementById('root')
+        var drop = function () {
+          if (s.parentNode) s.parentNode.removeChild(s)
+          h.classList.remove('splash-on')
+          try { r.inert = false } catch (e) {}
+        }
+        try {
+          var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}
+          var seen = false
+          try { seen = !!(sessionStorage.getItem('nextar.splash') || sessionStorage.getItem('handbase.splash')); sessionStorage.setItem('nextar.splash', '1') } catch (e) {}
+          if (seen && nav.type === 'reload') return drop()
+          h.classList.add('splash-on')
+          // Début de l'animation (premier affichage) : origine du temps de l'écran d'ouverture (src/splashScreen.ts).
+          window.__splashT0 = performance.now()
+          try { r.inert = true } catch (e) {}
+          // Pas connecté (serveur connu, aucune session gardée) : animation plus courte avant l'écran de connexion.
+          var session = false
+          try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i) || '')) session = true } catch (e) {}
+          var server = false
+          // Ancien nom (« handbase.* ») : passé sous « nextar.* » juste après, par src/migrationCles.ts.
+          try { server = !!(localStorage.getItem('nextar.supabase') || localStorage.getItem('handbase.supabase')) } catch (e) {}
+          if (server && !session) s.classList.add('sp-short')
+          window.setTimeout(function () { if (!window.__splash) drop() }, 12000)
+        } catch (e) {
+          drop()
+        }
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

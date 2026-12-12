@@ -14,8 +14,8 @@ export interface SpyTarget {
   name: string
 }
 
-const KEY = 'handbase.spy'
-const DEV_KEY = 'handbase.devtools'
+const KEY = 'nextar.spy'
+const DEV_KEY = 'nextar.devtools'
 
 let target: SpyTarget | null = (() => {
   try {
@@ -79,7 +79,7 @@ export class ReadOnlyError extends Error {
 /** Appelé par save(), saveMany() et remove() : pendant la simulation, rien n'est écrit (le bandeau le signale). */
 export function guardWrite() {
   if (!target) return
-  window.dispatchEvent(new Event('handbase:readonly'))
+  window.dispatchEvent(new Event('nextar:readonly'))
   throw new ReadOnlyError()
 }
 

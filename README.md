@@ -1,4 +1,4 @@
-# HandBase — Collecte & suivi
+# Nextar — Collecte & suivi
 
 Webapp (PWA installable) de suivi des joueurs de handball :
 
@@ -124,6 +124,16 @@ fonction (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `HB_NOTIFY_S
 vérification JWT, extensions pg_cron et pg_net, coffre (`hb_notify_url`, `hb_notify_secret`), puis le script 026 ;
 la clé publique va aussi dans la variable `VITE_VAPID_PUBLIC_KEY` (GitHub et `.env.local`).
 
+**La veille d'un événement** (`supabase/060_push_veille.sql`, fonction `supabase/functions/veille`) : chaque personne du
+staff de l'événement (créateur, participants, staffs choisis) reçoit, entre 18 h et 22 h, une seule notification pour
+tous ses événements du lendemain (« Demain : Détection U13 à 9 h 30 ») ; en la recevant, même appli fermée, le téléphone
+télécharge avec sa session les joueurs, mesures, avis et la grille de notation, et les range dans sa base : le jour J,
+tout est là sans réseau. Le message poussé ne contient que l'identifiant, le nom court et l'heure des événements (jamais
+un joueur). Envois étalés : un lot de personnes (`VEILLE_LOT`, 300) toutes les 5 minutes, l'événement le plus tôt
+d'abord ; chaque téléphone attend 0 à 20 s au hasard et abandonne si le serveur est occupé. Clés VAPID :
+`node tools/vapid-generer.mjs <nom> mailto:<adresse>` (clé privée seulement dans un fichier en 600). Activation : section
+« ACTIVATION » du script 060. Essai SQL : `bash tools/essai-sql-060/lancer.sh`.
+
 ### Alertes
 
 Une **alerte** est un filtre enregistré (sexe, années, trimestres, latéralité, postes, départements, taille, taille
@@ -149,19 +159,12 @@ simulation est notée dans le journal d'activité (`supabase/035_voir_comme.sql`
 lancés dans le SQL Editor) : qui, rôle, quand, quoi, ancienne → nouvelle valeur. Lisible par les
 administrateurs dans *Réglages → Journal d'activité* ; les événements et fiches affichent « créé par / modifié par ».
 
-## Déployer (GitHub Pages)
+## Publier
 
-Chaque `git push` sur `main` publie automatiquement l'app sur **https://handbase-app.github.io/HandBase/**
-(workflow `.github/workflows/deploy.yml`, à suivre dans l'onglet *Actions* du dépôt).
-
-Dans la foulée, la **démo** (https://handbase-demo.github.io/, base de test, données fictives) est publiée sur la
-même version du code : le workflow lance « Publier la démo » du dépôt `handbase-demo/handbase-demo.github.io`. Il
-faut pour cela le secret `DEMO_DISPATCH_TOKEN` (*Settings → Secrets and variables → Actions → Secrets*) : une clé
-GitHub *fine-grained* limitée à ce dépôt, permission *Actions : Read and write*. Sans lui, l'étape est sautée avec
-un avertissement et la démo se publie à la main. Les migrations SQL restent à exécuter sur les deux bases.
-
-La configuration Supabase du site en ligne est dans *Settings → Secrets and variables → Actions → Variables* :
-`VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (clé *publishable*, publique par nature — ne jamais y mettre la clé *secret*).
+Depuis le 07/11/2026, les applis hand et volley tournent sur le serveur maison. Une version de `dev` est construite sur le PC
+puis copiée sur le serveur (`~/Projets/nextar-serveur/demenagement/20-construire-applis.sh` puis `30-installer-maison.sh`) ;
+les scripts SQL passent un par un par `demenagement/outils/appliquer-sql.sh <hand|volley> <fichier.sql> --pour-de-vrai`.
+L'ancienne publication sur GitHub Pages est arrêtée.
 
 Sur téléphone : ouvrir l'adresse, se connecter, puis « Ajouter à l'écran d'accueil ».
 

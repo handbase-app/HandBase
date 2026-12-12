@@ -1,4 +1,4 @@
--- HandBase : seuls les administrateurs et les encadrants créent et modifient les événements
+-- Nextar : seuls les administrateurs et les encadrants créent et modifient les événements
 -- (journées de sélection, matchs…). Les observateurs notent les joueurs.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 002_roles.sql.
 

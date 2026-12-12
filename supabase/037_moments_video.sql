@@ -1,4 +1,4 @@
--- HandBase : plusieurs moments sur un même lien vidéo.
+-- Nextar : plusieurs moments sur un même lien vidéo.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 036_videos.sql.
 -- Peut être relancé sans risque.
 --

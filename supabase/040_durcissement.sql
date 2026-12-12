@@ -1,10 +1,10 @@
--- HandBase : durcissement (ceinture en plus des bretelles). Relançable.
+-- Nextar : durcissement (ceinture en plus des bretelles). Relançable.
 -- 1) Les visiteurs non connectés (anon) n'ont plus aucun droit sur les tables (la protection par ligne les bloquait
 --    déjà : aucune règle de lecture ne vise anon).
 -- 2) Les comptes connectés gardent la seule lecture : toutes les écritures passent par les fonctions du serveur
 --    (hb_upsert…) ; aucune règle RLS n'autorisait d'écriture directe.
 -- 3) Mêmes règles pour les tables créées plus tard.
--- 4) rls_auto_enable (fonction créée par Supabase, pas par HandBase) n'est plus appelable depuis l'API.
+-- 4) rls_auto_enable (fonction créée par Supabase, pas par Nextar) n'est plus appelable depuis l'API.
 do $$
 declare t record;
 begin
