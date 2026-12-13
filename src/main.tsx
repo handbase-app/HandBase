@@ -39,8 +39,14 @@ try {
 }
 startPresence()
 startPwaUpdates()
-// iPhone (Safari ignore user-scalable=no) : pas de zoom à deux doigts dans l'appli.
-for (const ev of ['gesturestart', 'gesturechange'] as const) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false })
+// Pas de zoom du navigateur sur l'interface sur téléphone et tablette (règle de toute la suite, Geoffroy 13/12) ; les zooms voulus (photos, schémas,
+// vidéo) gèrent leurs propres gestes. Balise viewport : index.html (test : tools/test-zoom-bloque.ts) ; double appui : index.css.
+// iPhone (Safari ignore user-scalable=no) : pincement à deux doigts.
+// Seulement sur un appareil tactile (navigator.maxTouchPoints > 0, comme NEXTAR LIVE) : un iPad ne zoome plus, un Mac garde
+// le pincement de son pavé tactile (Safari l'envoie aussi en « gesture* »).
+if (navigator.maxTouchPoints > 0)
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend'] as const) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false })
+// Ordinateur : zoom LIBRE (ctrl + molette, pavé tactile, ctrl + / - / 0), correction de Geoffroy du 13/12 : téléphone et tablette seulement.
 
 const render = () =>
   createRoot(document.getElementById('root')!).render(
