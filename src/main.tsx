@@ -19,6 +19,7 @@ import { startSync } from './sync.ts'
 import { startPresence } from './presence.ts'
 import { applyTheme } from './theme.ts'
 import { startPwaUpdates } from './pwa.ts'
+import { listenInstallPrompt } from './installApp.ts'
 import { startTeamCache } from './teams.ts'
 import { startViewAs } from './installation.ts'
 import { spyTarget } from './spy.ts'
@@ -39,6 +40,8 @@ try {
 }
 startPresence()
 startPwaUpdates()
+// « Installer l'appli d'un bouton » (maquette 60) : la proposition d'installation du navigateur, gardée pour la carte de l'accueil.
+listenInstallPrompt()
 // Pas de zoom du navigateur sur l'interface sur téléphone et tablette (règle de toute la suite, Geoffroy 13/12) ; les zooms voulus (photos, schémas,
 // vidéo) gèrent leurs propres gestes. Balise viewport : index.html (test : tools/test-zoom-bloque.ts) ; double appui : index.css.
 // iPhone (Safari ignore user-scalable=no) : pincement à deux doigts.

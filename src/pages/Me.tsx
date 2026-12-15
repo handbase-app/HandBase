@@ -43,6 +43,7 @@ import { useReperes } from '../components/Medal'
 import { MyWellnessCard } from '../components/Wellness'
 import { TODAY_HUD, TodayHud } from '../components/TodayHud'
 import { PlayerLamp } from '../components/PlayerLamp'
+import { InstallCard } from '../components/InstallCard'
 import { fetchMyWellness } from '../wellnessApi'
 import { myWellnessExport } from '../wellness'
 
@@ -356,6 +357,8 @@ function MePage({ p, preview }: { p: Player; preview: boolean }) {
       {/* Onglets : tous gardés montés (cachés quand ils sont fermés), comme quand tout était sur une seule page : rien de ce
           qui est en cours de saisie (wellness, séance, équipe, note du journal…) ne se perd en changeant d'onglet. */}
       <div className={panel('aujourdhui')} role="tabpanel" aria-label="Aujourd’hui" data-testid="onglet-aujourdhui">
+        {/* Accueil du compte joueur : « Installe Nextar sur ton téléphone » en haut (maquette 60 ; pas dans l'aperçu d'un administrateur). */}
+        {!preview && <InstallCard />}
         {/* Rien d'autre ce jour-là (wellness pas demandé, pas d'objectif, rien à remplir) : une ligne plutôt qu'un onglet vide. */}
         <div className="peer flex flex-col gap-4 empty:hidden">
           {TODAY_HUD ? (

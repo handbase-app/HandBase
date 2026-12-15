@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { BackButton } from '../backNav'
 import { groupBy, Icon, playerName, SectionTitle, Segmented, useMe, type IconName } from '../components/ui'
 import { applyUpdate, BUILD_TIME, checkForUpdate, useUpdateReady } from '../pwa'
+import { InstallSettingsRow } from '../components/InstallCard'
 import { alive, db, newId, plural, POSITIONS, remove, save, saveMany, today, TRIAL, type ConfigItem, type Criterion, type CriterionScale } from '../db'
 import { categoryStyles, defaultColor, defaultZone, RADAR_PALETTE, RADAR_ZONES, styleOf, type RadarZone } from '../radarZones'
 import { clearDemo, demoInfo, loadDemo } from '../demo'
@@ -131,6 +132,8 @@ export default function Settings() {
           </Link>
         </div>
       </Fold>
+      {/* « Installer l'appli sur ce téléphone » : la carte de l'accueil, retrouvée après « Plus tard » (maquette 60). */}
+      <InstallSettingsRow />
       <UpdateCheck />
       </div>
 
@@ -415,6 +418,8 @@ function PlayerSettings() {
           </Link>
         </div>
       </Fold>
+      {/* « Installer l'appli sur ce téléphone » : la carte de l'accueil, retrouvée après « Plus tard » (maquette 60). */}
+      <InstallSettingsRow />
       <UpdateCheck />
     </div>
   )
