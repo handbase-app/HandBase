@@ -8,8 +8,9 @@ import type { SportWord } from '../sportWordmark'
  * logo de Réglages → Style de l'installation, affichés sur l'accueil).
  *
  * Logo Nextar (30/11/2026) : l'ÉCUSSON, forme classique à pointe, bande bleu ciel portant « NEXTAR » (menthe jusqu’au 11/12, passée au bleu de la charte), X
- * sur le bleu nuit : deux barres, la blanche et la bleu ciel par-dessus (sans étoile filante depuis le 12/12, maquette 15c). Fichiers : public/brand/nextar-pictogramme.svg (l'écusson seul, détouré), public/brand/nextar.svg et
- * nextar-sombre.svg (écusson + mot « Nextar », fond clair / sombre), icônes de l'appli et favicons (public/, tools/icones-sport.py).
+ * sur le bleu nuit : deux barres, la blanche et la bleu ciel par-dessus (sans étoile filante depuis le 12/12, maquette 15c). Bande
+ * « NEXTAR » à la hauteur de celle des applis filles depuis le 15/12 (jeu de logos de la suite). Fichiers : public/brand/nextar-pictogramme.svg (l'écusson seul, détouré), public/brand/nextar.svg et
+ * nextar-sombre.svg (écusson + mot « Nextar », fond clair / sombre), icônes de l'appli et favicons (public/, jeu de logos de la suite, version sombre ; tools/icones-sport.py).
  * L'écusson a son propre fond bleu nuit et son liseré : lisible dans tous les styles, en clair comme en sombre.
  *
  * Le sport (« proposition A » du 25/10/2026) : écrit sous le mot « Nextar » de l'écran d'ouverture (index.html) et de
@@ -112,7 +113,7 @@ export function NextarPictogram({ className = 'h-9 w-9', spin = false }: { class
       <path d={shield} fill="#F9F9FA" stroke="#F9F9FA" strokeWidth="26" strokeLinejoin="round" />
       <path d={shield} fill={`url(#n${id})`} />
       <g clipPath={`url(#k${id})`}>
-        <path d="M-151.08,-181 H151.08 V-77.44 H-151.08 Z" fill={`url(#m${id})`} />
+        <path d="M-151.08,-181 H151.08 V-92.4 H-151.08 Z" fill={`url(#m${id})`} />
         <path d={shield} fill="none" stroke={`url(#m${id})`} strokeWidth="42" />
         <path d={shield} fill="none" stroke={`url(#n${id})`} strokeWidth="30" />
       </g>

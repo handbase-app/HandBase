@@ -174,8 +174,8 @@ export default defineConfig(({ mode }) => {
           display: 'standalone',
           start_url: './',
           scope: './',
-          // Chrome Android exige des icônes PNG 192 et 512 pour installer l'app. L'écusson Nextar (30/11/2026,
-          // tools/icones-sport.py), le même pour tous les sports ; « maskable » : plein cadre bleu nuit, écusson dans la zone
+          // Chrome Android exige des icônes PNG 192 et 512 pour installer l'app. L'écusson Nextar (30/11/2026 ; jeu de
+          // logos de la suite du 15/12, version sombre : tools/icones-sport.py), le même pour tous les sports ; « maskable » : plein cadre bleu nuit, écusson dans la zone
           // sûre (cercle de 80 %). Mêmes noms de fichiers qu'avant : les applis installées gardent leurs adresses d'icônes et
           // Chrome (Android, ordinateur) remplace l'image à sa vérification du manifeste.
           icons: [

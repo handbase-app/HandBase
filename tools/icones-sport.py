@@ -5,11 +5,19 @@ deux barres, blanche et bleu ciel, sans étoile filante depuis le 12/12, bleu nu
 « Nextar Volley » : vite.config.ts), sur l'écran d'ouverture (index.html) et sur l'écran de connexion (NextarLogo,
 src/components/Brand.tsx), en tracés repris de src/sportWordmark.ts.
 
-Le dessin n'est jamais refait ici : les sources sont les SVG du kit de l'écusson, copiés tels quels dans public/ :
-  - public/icon.svg                     icône 512 (carré arrondi bleu nuit, coins transparents) ;
-  - public/favicon.svg                  version simplifiée pour 16-32 px (onglet) ;
-  - public/brand/nextar-pictogramme.svg l'écusson seul, détouré.
-Le script en tire les PNG :
+Depuis le 15/12/2026, les icônes viennent du jeu de logos de la suite Nextar (validé, version SOMBRE ;
+généré à part, hors de ce dépôt), copiées telles quelles dans public/, SVG et PNG :
+  - public/icon.svg, icon-192.png, icon-512.png   icône (carré arrondi bleu nuit, coins transparents) ;
+  - public/icon-maskable-512.png                   icône « maskable » (enregistrée en RGB : elle est opaque) ;
+  - public/apple-touch-icon.png                    icône carrée 180 px (enregistrée en RGB : elle est opaque) ;
+  - public/favicon.svg, favicon-32.png, favicon-16.png   favicon simplifié (sans mot) ;
+  - public/brand/nextar.svg, nextar-sombre.svg     logo horizontal, fond clair / fond sombre.
+Reste propre à l'appli : public/brand/nextar-pictogramme.svg, l'écusson détouré avec son liseré blanc (en-tête, connexion,
+écran d'ouverture : src/components/Brand.tsx, index.html), bande « NEXTAR » à la hauteur du jeu de la suite.
+
+Le script ne sert donc plus qu'en secours, avec --png (sans quoi il ne touche à aucun PNG : ceux du jeu de la suite
+seraient remplacés par un rendu différent). Le dessin n'est jamais refait ici ; avec --png, il tire les PNG des SVG de
+public/ (icon.svg, favicon.svg, brand/nextar-pictogramme.svg) :
   - icon-192.png, icon-512.png   icon.svg en PNG (Chrome Android exige 192 et 512) ;
   - icon-maskable-512.png        plein cadre bleu nuit, écusson réduit pour tenir dans la zone sûre (cercle central de
                                  80 %, un peu de marge en plus), centré sur ce cercle ;
@@ -21,7 +29,7 @@ Option --mots : régénère aussi src/sportWordmark.ts (nom de chaque sport en t
 avec fontTools (pip install fonttools, au besoin dans un venv) et la police Noto Sans Bold (libre, OFL) de la machine.
 Seulement pour ajouter un sport : les tracés existants ne changent pas.
 
-    python3 tools/icones-sport.py                 # depuis la racine du dépôt
+    python3 tools/icones-sport.py --png           # depuis la racine du dépôt (secours : remplace les PNG du jeu de la suite)
     python3 tools/icones-sport.py --mots [--font /chemin/Police-Bold.ttf]
 """
 import argparse
@@ -233,10 +241,20 @@ def sport_words(font_path: str) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--png', action='store_true', help='secours : refaire les PNG depuis les SVG de public/ (remplace ceux du jeu de la suite)')
     ap.add_argument('--mots', action='store_true', help='régénérer aussi src/sportWordmark.ts (fontTools)')
     ap.add_argument('--font', default=DEFAULT_FONT, help=f'police grasse des noms de sport (défaut : {DEFAULT_FONT})')
     args = ap.parse_args()
+    if not args.png and not args.mots:
+        ap.error('rien à faire : les PNG viennent du jeu de logos de la suite (15/12) ; --png pour les refaire quand même, --mots pour les noms de sport')
+    if args.png:
+        make_pngs()
+    if args.mots:
+        (ROOT / 'src/sportWordmark.ts').write_text(sport_words(args.font))
+        print('src/sportWordmark.ts')
 
+
+def make_pngs():
     icon, favicon, shield = ICON.read_text(), FAVICON.read_text(), SHIELD.read_text()
     # iOS : plein cadre opaque (il arrondit lui-même) : le carré arrondi de l'icône devient un carré.
     square, n = re.subn(r'(<rect width="512" height="512") rx="[\d.]+"', r'\1', icon, count=1)
@@ -257,10 +275,6 @@ def main():
         (PUB / f'{name}.png').write_bytes(data)
         print(f'public/{name}.png')
     print(f'(maskable : écusson à l\'échelle {k:.3f} de son fichier)')
-
-    if args.mots:
-        (ROOT / 'src/sportWordmark.ts').write_text(sport_words(args.font))
-        print('src/sportWordmark.ts')
 
 
 if __name__ == '__main__':
