@@ -399,8 +399,10 @@ export async function freezeSync() {
 /**
  * Efface Nextar de cet appareil (déconnexion, ou données d'un autre compte) : notifications désabonnées,
  * session fermée si demandé, base locale, réglages nextar.*, pastille de l'icône ; puis on recharge.
+ * `local` : seule la session de CET appareil est fermée (« changer de compte » demandé par une autre appli de la suite,
+ * src/components/PorteNextar.tsx) : les autres appareils et les autres applis du compte restent connectés.
  */
-export async function wipeDevice({ signOut = false } = {}) {
+export async function wipeDevice({ signOut = false, local = false } = {}) {
   if (wiping) return
   wiping = true
   stopRealtime()
@@ -408,7 +410,7 @@ export async function wipeDevice({ signOut = false } = {}) {
   await Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 3000))])
   if (signOut && supabase) {
     // Compte de test actif (« Changer de compte ») : seulement cette session ; ses autres appareils restent connectés.
-    await supabase.auth.signOut(isTestDb(db.name) ? { scope: 'local' } : undefined).catch(() => {})
+    await supabase.auth.signOut(local || isTestDb(db.name) ? { scope: 'local' } : undefined).catch(() => {})
     // Hors ligne, signOut() échoue et garde la session : on l'oublie quand même sur l'appareil (IndexedDB et localStorage).
     try {
       for (const k of Object.keys(localStorage)) if (/^sb-.+-auth-token/.test(k)) localStorage.removeItem(k)

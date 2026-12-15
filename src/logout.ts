@@ -5,15 +5,26 @@ import { syncNow, wipeDevice } from './sync'
 import { keptAccounts } from './comptes'
 
 /**
+ * Avant une déconnexion : dernière chance d'envoyer ce qui attend, puis nombre de modifications toujours pas envoyées
+ * (elles seraient perdues avec les données de l'appareil). Sert aussi à « changer de compte » (PorteNextar.tsx), avec
+ * `maxMs` : l'envoi n'est pas attendu plus longtemps (serveur qui ne répond pas), on compte ce qui reste à ce moment-là.
+ */
+export async function pendingBeforeLogout(maxMs?: number): Promise<number> {
+  if (navigator.onLine) {
+    const envoi = syncNow({ retry: true })
+    await (maxMs ? Promise.race([envoi.catch(() => {}), new Promise((r) => setTimeout(r, maxMs))]) : envoi)
+  }
+  return new Set((await db.outbox.toArray()).map((i) => `${i.table}:${i.rowId}`)).size
+}
+
+/**
  * « Se déconnecter » (Réglages → Mon compte, et menu de la bulle de profil de l'en-tête) : dernière chance d'envoyer ce
  * qui attend, puis confirmation ; les données de l'appareil sont effacées (elles restent sur le serveur). On prévient
  * s'il reste des modifications pas envoyées. `onBusy` : pendant l'envoi (bouton « Envoi… »).
  */
 export async function confirmLogout(onBusy?: (busy: boolean) => void) {
   onBusy?.(true)
-  // Dernière chance d'envoyer ce qui attend.
-  if (navigator.onLine) await syncNow({ retry: true })
-  const pending = new Set((await db.outbox.toArray()).map((i) => `${i.table}:${i.rowId}`)).size
+  const pending = await pendingBeforeLogout()
   onBusy?.(false)
   // Comptes de test gardés (« Changer de compte », src/comptes.ts) : ils partent aussi.
   const kept = keptAccounts() ? ' Les autres comptes gardés sur cet appareil (« Changer de compte ») seront aussi déconnectés.' : ''

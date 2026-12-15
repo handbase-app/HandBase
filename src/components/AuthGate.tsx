@@ -1,5 +1,6 @@
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useReducer, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { clearRole, hasNoRole, isPlayerRole, myPlayerId, refreshRole, useRole } from '../roles'
 import { claimDevice, keptSessionText, supabase, syncNow } from '../sync'
 import { TRIAL, TRIAL_LABEL } from '../db'
@@ -15,6 +16,9 @@ import { CHARTER_VERSION, CharterText, PLAYER_CHARTER_VERSION, PlayerCharterText
 import { claimErrorText, formatInviteCode, INVITE_LENGTH, isInviteCode, normalizeInviteCode } from '../playerSpace'
 import { ConnexionNextar, FaconsConnexion } from './ConnexionNextar'
 import { parMotDePasse, terminerLiaison } from '../compteNextar'
+import { actionPorte, ligneConnexion, lireDemandePorte, prenomInitiale } from '../applisNextar'
+import { attentePorte, garderAttente } from '../passageNextar'
+import { PorteNextar } from './PorteNextar'
 
 /**
  * Lien d'accès envoyé par un administrateur : …/#acces=<e-mail>:<mot de passe provisoire>.
@@ -173,15 +177,36 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (name && name !== me) setMe(name)
   }, [name, me, setMe])
 
+  // Porte unique du compte Nextar (src/components/PorteNextar.tsx) : la personne vient d'une autre appli de la suite.
+  // `demande` : ce que l'adresse demande (page de passage /oauth/consent?authorization_id=…, ou /compte/changer?vers=…) ;
+  // elle est gardée le temps de se connecter (l'aller-retour chez Google ou Apple ramène à l'accueil : src/passageNextar.ts).
+  const loc = useLocation()
+  const demande = supabase ? lireDemandePorte(loc.pathname, loc.search) : null
+  useEffect(() => {
+    const d = lireDemandePorte(loc.pathname, loc.search)
+    if (supabase && session === null && d) garderAttente(d)
+  }, [session, loc.pathname, loc.search])
+  // Demande d'un client qui n'est pas de la suite (Claude, client inconnu) : remise au parcours habituel.
+  const [laisse, setLaisse] = useState('')
+  const [, finPorte] = useReducer((n: number) => n + 1, 0)
+
   if (!supabase) return <>{children}</>
   if (session === undefined || !owned) return null
   // Connexion : écran du compte Nextar (Google, Apple, code par e-mail) ; le mot de passe reste en lien discret, et s'ouvre
   // directement quand un lien d'accès (#acces=…) n'a pas marché, avec son message, comme avant.
-  if (!session) return <Login initialEmail={invite?.email} initialError={inviteErr} />
+  if (!session) return <Login initialEmail={invite?.email} initialError={inviteErr} ligne={ligneConnexion(demande ?? attentePorte())} />
+  // Porte unique : dès qu'un compte est connecté, AVANT les contrôles propres à l'appli Nextar (compte sans rôle, charte,
+  // code joueur…) : la porte prouve seulement QUI est là, chaque appli décide ensuite elle-même de l'accès.
+  const porte = actionPorte({ demande, attente: attentePorte(), laisse })
+  const compte = prenomInitiale(name) || session.user.email || ''
+  // « Changer de compte » : on quitte le compte en cours, quel que soit son état.
+  if (porte?.k === 'changer') return <PorteNextar action={porte} compte={compte} onLaisser={setLaisse} onFini={finPorte} />
   // Mot de passe provisoire (compte créé par un administrateur, connecté avec lui) ou lien « mot de passe oublié ». Entré par
   // un code ou par Google / Apple : rien à choisir (l'adresse est prouvée), le compte garde son état.
   if (recovery || (session.user.user_metadata?.must_change_password && parMotDePasse(session.access_token)))
     return <NewPassword recovery={recovery} onDone={() => setRecovery(false)} />
+  // Passage vers une appli de la suite (approuvé tout seul), retour sur la page de passage, arrivée après un changement.
+  if (porte) return <PorteNextar action={porte} compte={compte} onLaisser={setLaisse} onFini={finPorte} />
   if (!name) return <AskName />
   if (!roleReady) return null
   // Compte Nextar sans rôle (créé par la personne elle-même, aucun club ne lui a encore donné d'accès) : on le dit.
@@ -292,15 +317,25 @@ function Shell({ children }: { children: ReactNode }) {
   )
 }
 
+/** Ligne de la porte unique sur l'écran de connexion : la personne vient d'une autre appli de la suite (rien sinon). */
+function LignePorte({ texte }: { texte: string }) {
+  if (!texte) return null
+  return (
+    <p className="rounded-xl bg-accent/10 px-3 py-2 text-center text-xs font-bold text-fg" data-testid="ligne-porte">
+      {texte}
+    </p>
+  )
+}
+
 /**
  * Connexion. Par défaut l'écran du compte Nextar (src/components/ConnexionNextar.tsx, module partage/compte-nextar) ;
  * « Se connecter avec un mot de passe » ouvre l'ancien écran (comptes qui ont un mot de passe), qui s'ouvre aussi tout seul
  * quand un lien d'accès n'a pas marché.
  */
-function Login({ initialEmail = '', initialError = '' }: { initialEmail?: string; initialError?: string }) {
+function Login({ initialEmail = '', initialError = '', ligne = '' }: { initialEmail?: string; initialError?: string; ligne?: string }) {
   const [motDePasse, setMotDePasse] = useState(!!initialError)
   const [privacy, setPrivacy] = useState(false)
-  if (motDePasse && !privacy) return <PasswordLogin initialEmail={initialEmail} initialError={initialError} onBack={() => setMotDePasse(false)} />
+  if (motDePasse && !privacy) return <PasswordLogin initialEmail={initialEmail} initialError={initialError} ligne={ligne} onBack={() => setMotDePasse(false)} />
   if (privacy)
     return (
       <Shell>
@@ -315,6 +350,7 @@ function Login({ initialEmail = '', initialError = '' }: { initialEmail?: string
     )
   return (
     <Shell>
+      <LignePorte texte={ligne} />
       <ConnexionNextar onMotDePasse={() => setMotDePasse(true)} />
       <p className="text-center text-[11px] text-muted">Une fois connecté, l'app fonctionne aussi hors ligne.</p>
       {/* Compte de test dont la session ne vaut plus (« Changer de compte ») : retour sur l'administrateur gardé. */}
@@ -329,7 +365,7 @@ function Login({ initialEmail = '', initialError = '' }: { initialEmail?: string
 }
 
 /** Connexion par e-mail + mot de passe (comptes créés avec un mot de passe ; lien d'accès d'un administrateur). */
-function PasswordLogin({ initialEmail = '', initialError = '', onBack }: { initialEmail?: string; initialError?: string; onBack: () => void }) {
+function PasswordLogin({ initialEmail = '', initialError = '', ligne = '', onBack }: { initialEmail?: string; initialError?: string; ligne?: string; onBack: () => void }) {
   const [email, setEmail] = useState(initialEmail)
   const [password, setPassword] = useState('')
   const [err, setErr] = useState(initialError)
@@ -393,6 +429,7 @@ function PasswordLogin({ initialEmail = '', initialError = '', onBack }: { initi
 
   return (
     <Shell>
+      <LignePorte texte={ligne} />
       <form
         className="card flex flex-col gap-3 p-5"
         onSubmit={async (e) => {

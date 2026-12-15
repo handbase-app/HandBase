@@ -5,6 +5,8 @@ import { Icon } from '../components/ui'
 import { isPlayerRole, useRole } from '../roles'
 import { supabase } from '../sync'
 import { appName } from '../appBrand'
+import { adresseSure as sur } from '../applisNextar'
+import { detailsDejaLus } from '../passageNextar'
 
 /*
  * Page d'AUTORISATION OAuth (/oauth/consent?authorization_id=…), exigée par le serveur OAuth 2.1 de Supabase Auth quand le
@@ -13,6 +15,10 @@ import { appName } from '../appBrand'
  * que l'application pourra faire, puis « Refuser » ou « Autoriser ». API de supabase-js (2.109, auth.oauth) :
  * getAuthorizationDetails, approveAuthorization, denyAuthorization. Déjà autorisé : renvoi direct vers le client.
  * Compte joueur : seulement « Refuser » (le serveur MCP ne lui donnerait rien). Fenêtre au fond flouté (scrim).
+ * Porte unique du compte Nextar (src/components/PorteNextar.tsx, montée par AuthGate AVANT cette page) : elle lit la demande
+ * la première ; une appli de la suite (Training…) est approuvée toute seule et n'arrive jamais ici ; pour tout autre client
+ * elle laisse passer et remet les détails déjà lus (detailsDejaLus : pas de seconde lecture). Garde du renvoi (adresseSure) :
+ * src/applisNextar.ts, commune aux deux.
  * Réglage du tableau de bord Supabase : Authentication → OAuth Server → « Authorization path » = /oauth/consent (sous
  * l'adresse du site, base comprise s'il y en a une : <base>/oauth/consent).
  */
@@ -31,9 +37,6 @@ const hote = (u?: string) => {
   }
 }
 
-/** Le renvoi vers le client doit être une adresse web (jamais javascript: ou autre). */
-const sur = (u: string) => /^https?:\/\//i.test(u) || (/^[a-z][a-z0-9+.-]*:\/\/[^/]/i.test(u) && !/^(javascript|data|vbscript):/i.test(u))
-
 export default function OAuthConsent() {
   const loc = useLocation()
   const role = useRole()
@@ -43,13 +46,16 @@ export default function OAuthConsent() {
       ? { k: 'erreur', message: 'Brancher une application demande la version connectée de l’appli (avec un compte).' }
       : !authId
         ? { k: 'erreur', message: 'Demande d’autorisation incomplète (identifiant absent). Recommence depuis Claude.' }
-        : { k: 'chargement' },
+        : detailsDejaLus(authId)
+          ? { k: 'details', d: detailsDejaLus(authId)! }
+          : { k: 'chargement' },
   )
   const [occupe, setOccupe] = useState<'' | 'oui' | 'non'>('')
   const joueur = isPlayerRole(role)
 
   useEffect(() => {
-    if (!supabase || !authId) return
+    // Demande déjà lue par la porte unique (AuthGate) : rien à relire.
+    if (!supabase || !authId || detailsDejaLus(authId)) return
     let alive = true
     void supabase.auth.oauth.getAuthorizationDetails(authId).then(({ data, error }) => {
       if (!alive) return

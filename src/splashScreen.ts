@@ -27,6 +27,18 @@ function syncKind(): SplashSync {
   return 'pending'
 }
 
+/** Sortie de l'écran d'ouverture en cours (null : déjà sorti, ou jamais affiché). */
+let sortir: (() => void) | null = null
+
+/**
+ * Sortie tout de suite, demandée par un écran qui doit se voir sans attendre la fin de l'animation ni la synchro : la
+ * porte unique du compte Nextar (src/components/PorteNextar.tsx : « On t'ouvre Training… », demande expirée). Sans effet
+ * si l'écran d'ouverture n'est plus là.
+ */
+export function quitterOuverture() {
+  sortir?.()
+}
+
 export function startSplash() {
   const el = document.getElementById('splash')
   if (!el) return
@@ -62,6 +74,7 @@ export function startSplash() {
   function leave(pulse: boolean) {
     if (gone) return
     gone = true
+    sortir = null
     window.clearInterval(timer)
     unsubscribe()
     document.removeEventListener('keydown', onKey, true)
@@ -137,5 +150,6 @@ export function startSplash() {
     /* rien */
   }
   timer = window.setInterval(tick, 100)
+  sortir = () => leave(false)
   tick()
 }
