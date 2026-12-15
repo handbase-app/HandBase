@@ -199,11 +199,11 @@ function Changer({ vers, compte }: { vers: string; compte: string }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-ghost min-h-11 flex-1" onClick={partir}>
+        <button type="button" className={`${attend === 0 ? 'btn-primary' : 'btn-ghost'} min-h-11 flex-1`} onClick={partir}>
           {attend === 0 ? 'Changer de compte' : 'Changer quand même'}
         </button>
         {/* Rester : retour dans l'appli d'où vient la personne (adresse configurée), sinon l'accueil de Nextar. */}
-        <button type="button" className="btn-primary min-h-11 flex-1" onClick={() => (appli ? window.location.replace(appli.adresse) : void nav('/', { replace: true }))}>
+        <button type="button" className={`${attend === 0 ? 'btn-ghost' : 'btn-primary'} min-h-11 flex-1`} onClick={() => (appli ? window.location.replace(appli.adresse) : void nav('/', { replace: true }))}>
           Rester sur ce compte
         </button>
       </div>
