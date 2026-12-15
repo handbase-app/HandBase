@@ -110,7 +110,6 @@ export function NextarPictogram({ className = 'h-9 w-9', spin = false }: { class
           <path d={shield} />
         </clipPath>
       </defs>
-      <path d={shield} fill="#F9F9FA" stroke="#F9F9FA" strokeWidth="26" strokeLinejoin="round" />
       <path d={shield} fill={`url(#n${id})`} />
       <g clipPath={`url(#k${id})`}>
         <path d="M-151.08,-181 H151.08 V-92.4 H-151.08 Z" fill={`url(#m${id})`} />

@@ -158,11 +158,11 @@ def maskable_svg(shield: str) -> tuple[str, float]:
         raise SystemExit(f'{SHIELD} : <svg viewBox> introuvable')
     vb = [float(v) for v in m.group(1).split()]
     body = m.group(2)
-    # Contour (premier tracé) et son liseré blanc (trait de 26, joints arrondis : un disque de 13 autour du contour).
-    d = re.search(r'<path d="([^"]+)" fill="#F9F9FA" stroke="#F9F9FA" stroke-width="([\d.]+)"', body)
+    # Contour = le premier tracé de l'écusson (plus de liseré blanc depuis le 15/12, comme le jeu de logos de la suite).
+    d = re.search(r'<path d="(M-146[^"]+)"', body)
     if not d:
         raise SystemExit(f'{SHIELD} : contour de l\'écusson introuvable')
-    pts, half = outline_points(d.group(1)), float(d.group(2)) / 2
+    pts, half = outline_points(d.group(1)), 0.0
     # Centre du cercle sur l'axe de l'écusson, à la hauteur qui demande le plus petit cercle (la pointe et les coins du
     # haut à égale distance) : l'écusson y est un peu plus bas que le milieu, son poids (le haut, plus large) au centre.
     best = min(((max(math.hypot(x, y - cy) for x, y in pts) + half, cy) for cy in [v / 10 for v in range(-1000, 1001)]))
