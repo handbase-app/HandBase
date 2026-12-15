@@ -68,7 +68,7 @@ cas('bonnes entrées : slug, client, adresse, nom et couleur de la charte', () =
   // Toutes les applis connues ont un nom, une couleur et une lettre.
   for (const slug of ['training', 'studio', 'matchs', 'live', 'partners', 'mymove']) {
     const a = APPLIS_CONNUES[slug]
-    assert.ok(a.nom && /^#[0-9a-f]{6}$/.test(a.couleur) && a.lettre.length === 1, slug)
+    assert.ok(a.nom && /^#[0-9a-f]{6}$/i.test(a.couleur) && a.lettre.length === 1, slug)
   }
 })
 
@@ -152,9 +152,13 @@ cas('passage : déjà autorisé → renvoi direct (adresse sûre seulement)', ()
     k: 'renvoi',
     url: 'https://training.exemple.test/connexion.html?code=c&state=np.x',
   })
-  // Un client hors de la suite déjà autorisé (Claude) repart aussi tout seul, comme avant.
-  assert.equal(decisionPassage({ redirect_url: 'https://client.exemple.test/cb?code=c' }, []).k, 'renvoi')
-  assert.equal(decisionPassage({ redirect_url: 'claude://retour?code=c' }, []).k, 'renvoi')
+  // Un client hors de la suite déjà autorisé (Claude) n'est pas renvoyé d'ici : il passe par le parcours habituel
+  // (rôle, charte), qui fait le renvoi lui-même (src/pages/OAuthConsent.tsx), comme avant la porte.
+  assert.equal(decisionPassage({ redirect_url: 'https://client.exemple.test/cb?code=c' }, APPLIS).k, 'laisser')
+  assert.equal(decisionPassage({ redirect_url: 'https://client.exemple.test/cb?code=c' }, []).k, 'laisser')
+  assert.equal(decisionPassage({ redirect_url: 'claude://retour?code=c' }, APPLIS).k, 'laisser')
+  // Même hôte qu'une appli de la suite mais autre schéma ou autre port : pas la même origine.
+  assert.equal(decisionPassage({ redirect_url: 'https://training.exemple.test:8443/connexion.html?code=c' }, APPLIS).k, 'laisser')
   // Renvoi douteux : on ne renvoie pas (l'écran d'autorisation dira « adresse de retour invalide »).
   assert.deepEqual(decisionPassage({ redirect_url: 'javascript:alert(1)' }, APPLIS), { k: 'laisser' })
   assert.deepEqual(decisionPassage({ redirect_url: '' }, APPLIS), { k: 'laisser' })

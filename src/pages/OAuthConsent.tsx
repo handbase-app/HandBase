@@ -6,7 +6,7 @@ import { isPlayerRole, useRole } from '../roles'
 import { supabase } from '../sync'
 import { appName } from '../appBrand'
 import { adresseSure as sur } from '../applisNextar'
-import { detailsDejaLus } from '../passageNextar'
+import { detailsDejaLus, type DemandeDejaLue } from '../passageNextar'
 
 /*
  * Page d'AUTORISATION OAuth (/oauth/consent?authorization_id=…), exigée par le serveur OAuth 2.1 de Supabase Auth quand le
@@ -37,6 +37,16 @@ const hote = (u?: string) => {
   }
 }
 
+/** État de départ quand la porte unique a déjà lu la demande (null : à lire ici). */
+const etatDejaLu = (lu: DemandeDejaLue | null): Etat =>
+  !lu
+    ? { k: 'chargement' }
+    : 'authorization_id' in lu
+      ? { k: 'details', d: lu }
+      : sur(lu.redirect_url)
+        ? { k: 'renvoi', url: lu.redirect_url }
+        : { k: 'erreur', message: 'Adresse de retour invalide.' }
+
 export default function OAuthConsent() {
   const loc = useLocation()
   const role = useRole()
@@ -46,16 +56,19 @@ export default function OAuthConsent() {
       ? { k: 'erreur', message: 'Brancher une application demande la version connectée de l’appli (avec un compte).' }
       : !authId
         ? { k: 'erreur', message: 'Demande d’autorisation incomplète (identifiant absent). Recommence depuis Claude.' }
-        : detailsDejaLus(authId)
-          ? { k: 'details', d: detailsDejaLus(authId)! }
-          : { k: 'chargement' },
+        : etatDejaLu(detailsDejaLus(authId)),
   )
   const [occupe, setOccupe] = useState<'' | 'oui' | 'non'>('')
   const joueur = isPlayerRole(role)
 
   useEffect(() => {
-    // Demande déjà lue par la porte unique (AuthGate) : rien à relire.
-    if (!supabase || !authId || detailsDejaLus(authId)) return
+    // Demande déjà lue par la porte unique (AuthGate) : rien à relire. Déjà autorisée : retour direct vers l'application.
+    const lu = supabase && authId ? detailsDejaLus(authId) : null
+    if (lu) {
+      if (!('authorization_id' in lu) && sur(lu.redirect_url)) window.location.assign(lu.redirect_url)
+      return
+    }
+    if (!supabase || !authId) return
     let alive = true
     void supabase.auth.oauth.getAuthorizationDetails(authId).then(({ data, error }) => {
       if (!alive) return

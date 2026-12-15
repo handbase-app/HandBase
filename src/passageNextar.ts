@@ -71,12 +71,18 @@ const genreErreur = (e: unknown): ErreurPassage => (isAuthRetryableFetchError(e)
 
 const lectures = new Map<string, Promise<Lecture>>()
 const approbations = new Map<string, Promise<Lecture>>()
-const details = new Map<string, { d: OAuthAuthorizationDetails; a: number }>()
+const details = new Map<string, { d: DemandeDejaLue; a: number }>()
 /** Les détails remis à l'écran d'autorisation ne valent que le temps d'y arriver (rôle, charte) : ensuite il relit. */
 const DUREE_DETAILS_MS = 2 * 60_000
 
-/** Détails d'une demande lus à l'instant par la porte puis laissés au parcours habituel (écran « Autoriser … ? »). */
-export function detailsDejaLus(id: string): OAuthAuthorizationDetails | null {
+/** Réponse du serveur à la lecture d'une demande : ses détails, ou seulement le renvoi (client déjà autorisé). */
+export type DemandeDejaLue = OAuthAuthorizationDetails | { redirect_url: string }
+
+/**
+ * Demande lue à l'instant par la porte puis laissée au parcours habituel (écran « Autoriser … ? ») : la réponse du serveur
+ * telle quelle. Une demande déjà autorisée ne se lit qu'UNE fois (le serveur la clôt en répondant).
+ */
+export function detailsDejaLus(id: string): DemandeDejaLue | null {
   const v = details.get(id)
   return v && Date.now() - v.a < DUREE_DETAILS_MS ? v.d : null
 }
@@ -93,7 +99,7 @@ export function lirePassage(id: string): Promise<Lecture> {
       if (d.k === 'renvoi') return d
       const demande = data as OAuthAuthorizationDetails
       if (d.k === 'approuver') return { k: 'approuver', appli: d.appli, retour: demande.redirect_uri }
-      if ('authorization_id' in data) details.set(id, { d: demande, a: Date.now() })
+      details.set(id, { d: data as DemandeDejaLue, a: Date.now() })
       return { k: 'laisser' }
     } catch (e) {
       return { k: 'erreur', genre: genreErreur(e) }

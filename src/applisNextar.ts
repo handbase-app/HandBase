@@ -16,12 +16,12 @@
 
 /** Applis connues de la suite, par slug : nom affiché, couleur de la charte (pastille), lettre de la pastille. */
 export const APPLIS_CONNUES: Readonly<Record<string, { nom: string; couleur: string; lettre: string }>> = {
-  training: { nom: 'Training', couleur: '#15803d', lettre: 'T' }, // vert
-  studio: { nom: 'Studio', couleur: '#7c3aed', lettre: 'S' }, // violet
-  matchs: { nom: 'Mes matchs', couleur: '#7c3aed', lettre: 'M' }, // violet (famille Studio)
-  live: { nom: 'LIVE', couleur: '#dc2626', lettre: 'L' }, // rouge
-  partners: { nom: 'Partners', couleur: '#0f766e', lettre: 'P' }, // sarcelle
-  mymove: { nom: 'MyMove', couleur: '#ea580c', lettre: 'M' }, // orange
+  training: { nom: 'Training', couleur: '#0E8C4E', lettre: 'T' }, // vert
+  studio: { nom: 'Studio', couleur: '#4A2ED6', lettre: 'S' }, // violet
+  matchs: { nom: 'Mes matchs', couleur: '#4A2ED6', lettre: 'M' }, // violet (famille Studio)
+  live: { nom: 'LIVE', couleur: '#CC1D3B', lettre: 'L' }, // rouge
+  partners: { nom: 'Partners', couleur: '#0E9AA7', lettre: 'P' }, // sarcelle
+  mymove: { nom: 'MyMove', couleur: '#F07A00', lettre: 'M' }, // orange
 }
 
 /** Une appli de la suite inscrite sur le serveur des comptes. */
@@ -133,7 +133,7 @@ export type DemandeLue = {
 } | null | undefined
 
 export type DecisionPassage =
-  /** Client déjà autorisé pour ce compte : renvoi direct. */
+  /** Appli de la suite déjà autorisée pour ce compte : renvoi direct. */
   | { k: 'renvoi'; url: string }
   /** Appli de la suite : approuver tout seul, puis renvoyer. */
   | { k: 'approuver'; appli: AppliNextar }
@@ -144,8 +144,10 @@ export type DecisionPassage =
 export function decisionPassage(demande: DemandeLue, applis: AppliNextar[] = applisNextar()): DecisionPassage {
   if (!demande || typeof demande !== 'object') return { k: 'laisser' }
   if (!demande.authorization_id) {
+    // Déjà autorisé : le serveur ne dit plus quel client c'est. Seul un renvoi vers l'adresse d'une appli de la suite part
+    // d'ici ; tout autre (Claude…) est laissé au parcours habituel, APRÈS les contrôles de l'appli (rôle, charte), comme avant.
     const renvoi = demande.redirect_url
-    return typeof renvoi === 'string' && adresseSure(renvoi) ? { k: 'renvoi', url: renvoi } : { k: 'laisser' }
+    return typeof renvoi === 'string' && adresseRetourAcceptable(renvoi) && applis.some((a) => memeOrigine(renvoi, a.adresse)) ? { k: 'renvoi', url: renvoi } : { k: 'laisser' }
   }
   const appli = appliParClient(demande.client?.id, applis)
   return appli && adresseRetourAcceptable(demande.redirect_uri) ? { k: 'approuver', appli } : { k: 'laisser' }

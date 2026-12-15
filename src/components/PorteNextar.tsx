@@ -14,9 +14,10 @@ import { AppMark } from './Brand'
  * contrôles propres à l'appli Nextar (compte sans rôle, charte, code joueur) : la porte prouve seulement QUI est là, chaque
  * appli décide ensuite elle-même de l'accès. Décisions : src/applisNextar.ts ; réseau et mémoire : src/passageNextar.ts.
  *  - passage (/oauth/consent?authorization_id=…) : appli de la suite → « On t'ouvre Training… », approbation toute seule,
- *    renvoi ; client déjà autorisé → renvoi direct ; Claude ou client inconnu → onLaisser : le parcours habituel reprend
+ *    renvoi ; appli de la suite déjà autorisée → renvoi direct ; Claude ou client inconnu → onLaisser : le parcours habituel reprend
  *    (rôle, charte, puis l'écran « Autoriser … ? » de src/pages/OAuthConsent.tsx) ;
- *  - changer (/compte/changer?vers=<slug>) : cet appareil quitte le compte en cours (ménage habituel de la déconnexion),
+ *  - changer (/compte/changer?vers=<slug>) : TOUJOURS une confirmation (un simple lien ne déconnecte pas l'appareil), puis
+ *    cet appareil quitte le compte en cours (ménage habituel de la déconnexion),
  *    l'écran de connexion s'affiche ; puis arrivée : l'appli demandée s'ouvre (son adresse CONFIGURÉE), ou l'accueil.
  * Fenêtres au fond flouté (scrim), comme toutes celles de l'appli ; centrées à toutes les tailles (écrans brefs, rien dessous).
  */
@@ -146,8 +147,9 @@ function Reprendre({ chemin }: { chemin: string }) {
 
 /**
  * « Changer de compte » demandé par une autre appli : cet appareil quitte le compte en cours (session de l'appareil
- * seulement, ménage habituel : src/sync.ts wipeDevice), la page se recharge sur l'écran de connexion. S'il reste des
- * modifications pas envoyées au serveur, on demande d'abord : elles seraient perdues.
+ * seulement, ménage habituel : src/sync.ts wipeDevice), la page se recharge sur l'écran de connexion. On demande TOUJOURS
+ * avant (un lien ouvert par mégarde ne déconnecte pas l'appareil) ; s'il reste des modifications pas envoyées au serveur,
+ * la fenêtre le dit : elles seraient perdues.
  */
 function Changer({ vers, compte }: { vers: string; compte: string }) {
   const nav = useNavigate()
@@ -167,8 +169,7 @@ function Changer({ vers, compte }: { vers: string; compte: string }) {
       .catch(() => -1)
       .then((n) => {
         if (!vivant) return
-        if (n === 0) partir()
-        else setAttend(n)
+        setAttend(n)
       })
     return () => {
       vivant = false
@@ -186,13 +187,20 @@ function Changer({ vers, compte }: { vers: string; compte: string }) {
   const appli = appliParSlug(vers)
   return (
     <Fenetre titre="Changer de compte ?">
-      <p className="text-sm">
-        {attend > 0 ? `${attend} modification(s) de ce compte ne sont pas encore envoyées au serveur` : 'Des modifications de ce compte ne sont peut-être pas encore envoyées au serveur'} : en changeant
-        de compte maintenant, elles seraient perdues. Pour les garder, reste sur ce compte et synchronise une fois en ligne.
+      <p className="text-sm text-muted">
+        Compte Nextar{compte ? <> · <b className="text-fg">{compte}</b></> : null}
       </p>
+      {attend === 0 ? (
+        <p className="text-sm">Cet appareil va quitter ce compte. Tu pourras ensuite te connecter avec un autre.</p>
+      ) : (
+        <p className="text-sm">
+          {attend > 0 ? `${attend} modification(s) de ce compte ne sont pas encore envoyées au serveur` : 'Des modifications de ce compte ne sont peut-être pas encore envoyées au serveur'} : en changeant
+          de compte maintenant, elles seraient perdues. Pour les garder, reste sur ce compte et synchronise une fois en ligne.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-ghost min-h-11 flex-1" onClick={partir}>
-          Changer quand même
+          {attend === 0 ? 'Changer de compte' : 'Changer quand même'}
         </button>
         {/* Rester : retour dans l'appli d'où vient la personne (adresse configurée), sinon l'accueil de Nextar. */}
         <button type="button" className="btn-primary min-h-11 flex-1" onClick={() => (appli ? window.location.replace(appli.adresse) : void nav('/', { replace: true }))}>
