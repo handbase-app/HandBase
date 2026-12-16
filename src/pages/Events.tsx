@@ -13,7 +13,8 @@ import { copyLink, ItemMenu, MENU_ROW, MenuButton, useRowMenu, type MenuItem } f
 import { type Role } from '../roles'
 import { HiddenPlayers } from '../components/HiddenPlayers'
 import { VeillePrep } from '../components/VeillePrep'
-import { alive, counts, db, fmtDate, POSITIONS, remove, save, type Criterion, type Evaluation, type HBEvent, type Player, type Position, type Rewatch } from '../db'
+import { alive, counts, db, fmtDate, POSITIONS, remove, save, type Criterion, type Evaluation, type EventMode, type HBEvent, type Player, type Position, type Rewatch } from '../db'
+import { modeBadge } from '../eventMode'
 import { EVENT_TYPES, NewEventForm } from './Evaluate'
 import { ask, inform } from '../components/Confirm'
 import { can, currentUserId, isParticipant, teamMembersOf, useRole } from '../roles'
@@ -482,6 +483,7 @@ function EventRow({ ev, stats, upcoming = false, organizer, level, g = ev.sex }:
           <ProposedBadge row={ev} className="ml-1.5" />
         </div>
         <div className="truncate text-[11px] text-muted">
+          <ModeBadge mode={ev.mode} className="mr-1.5 align-[1px]" />
           {typeLabel(ev.type)}
           {ev.place ? ` · ${ev.place}` : ''}
         </div>
@@ -523,6 +525,20 @@ function EventRow({ ev, stats, upcoming = false, organizer, level, g = ev.sex }:
     <EventMenu ev={ev} menu={menu} onDuplicate={() => setDuplicating(true)} />
     {duplicating && <DuplicateEvent ev={ev} onClose={() => setDuplicating(false)} />}
     </>
+  )
+}
+
+/**
+ * Pastille du mode d'un événement (src/eventMode.ts) : « En direct » (point plein) ou « À revoir » (▶) ; rien sur place.
+ */
+function ModeBadge({ mode, className = '' }: { mode?: EventMode; className?: string }) {
+  const label = modeBadge(mode)
+  if (!label) return null
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full bg-marque-douce px-1.5 py-px text-[9.5px] font-extrabold tracking-wide whitespace-nowrap text-marque-forte uppercase ${className}`}>
+      {mode === 'direct' ? <i className="inline-block h-1.5 w-1.5 rounded-full bg-current" aria-hidden /> : <Icon name="play" className="h-2.5 w-2.5" filled />}
+      {label}
+    </span>
   )
 }
 
@@ -1022,6 +1038,7 @@ export function EventDetail() {
             </div>
           </div>
           <div className="text-xs text-muted">
+            <ModeBadge mode={ev.mode} className="mr-1.5 align-[1px]" />
             {typeLabel(ev.type)} · {fmtDate(ev.date)}
             {ev.time ? ` · ${ev.time}` : ''}
             {ev.place ? ` · ${ev.place}` : ''}

@@ -323,7 +323,15 @@ export interface HBEvent extends Syncable {
    */
   rencontreId?: string
   rencontre?: RencontreSnapshot
+  /**
+   * Comment on suit l'événement (16/12, décision de Geoffroy : un événement n'est plus forcément un déplacement) : sur
+   * place (absent : défaut), en direct (diffusion), à revoir (vidéo après coup). Petite pastille sur les lignes et la page
+   * (src/eventMode.ts). Champ libre de data (jsonb), gardé tel quel par le serveur (hb_upsert) : pas de SQL.
+   */
+  mode?: EventMode
 }
+
+export type EventMode = 'surplace' | 'direct' | 'revoir'
 
 /** Équipe engagée dans un tournoi (identifiant court, propre à l'événement). */
 export interface TournamentTeam {
