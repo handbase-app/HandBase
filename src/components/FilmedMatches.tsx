@@ -31,7 +31,10 @@ import { closeVideo, openVideo, useDockOpen, useDockOwner, useDockPublish } from
 
 type Opened = { video: Video; moment?: number; chain: boolean }
 
-export function FilmedMatches({ player }: { player: Player }) {
+/**
+ * `focus` : match à ouvrir et à montrer (identifiant de l'événement, ?match=… : « ▶ » d'un match de l'onglet Matchs).
+ */
+export function FilmedMatches({ player, focus }: { player: Player; focus?: string }) {
   const role = useRole()
   const [list, setList] = useState<FilmedMatch[]>()
   const [openCode, setOpenCode] = useState<string | null>()
@@ -63,9 +66,23 @@ export function FilmedMatches({ player }: { player: Player }) {
   )
 
   const shown = list ? visibleFor(role, list) : []
+  const focused = focus && shown.some((m) => m.code === focus) ? focus : undefined
+  // Match visé (« ▶ » de l'onglet Matchs) : amené sous les onglets une fois la liste lue.
+  useEffect(() => {
+    if (!focused) return
+    const el = document.getElementById(`filmed-card-${focused}`)
+    if (!el) return
+    // Sous les onglets collés de la fiche (sous l'en-tête de l'appli, ou en haut du panneau de droite sur ordinateur).
+    const tabs = document.querySelector<HTMLElement>('[data-fiche-onglets]')
+    const box = el.closest<HTMLElement>('.md-panel')
+    const margin = (tabs ? Math.max(0, parseFloat(tabs.style.top) || 0) + tabs.offsetHeight : 60) + 12
+    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    if (box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - margin, behavior })
+    else window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - margin, behavior })
+  }, [focused, list])
   if (!shown.length) return null
-  // Par défaut, la plus récente est ouverte ; null : toutes fermées.
-  const current = openCode === undefined ? shown[0].code : openCode
+  // Par défaut, le match visé, sinon le plus récent, est ouvert ; null : tous fermés.
+  const current = openCode === undefined ? (focused ?? shown[0].code) : openCode
 
   const play = async (m: FilmedMatch, moment: number | undefined, chain: boolean) => {
     if (!navigator.onLine) return setNote('Hors ligne : la vidéo pourra se lire une fois la connexion revenue.')
@@ -145,7 +162,7 @@ function MatchCard({
   const fresh = isNew(m)
   const id = `filmed-${m.code}`
   return (
-    <div className="rounded-md border border-line bg-panel-2">
+    <div id={`filmed-card-${m.code}`} className="rounded-md border border-line bg-panel-2">
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="flex w-full items-start gap-3 p-2.5 text-left">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-panel text-accent">
           <Icon name="ball" className="h-4 w-4" />

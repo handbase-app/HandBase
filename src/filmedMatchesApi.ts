@@ -1,16 +1,20 @@
-import { DEMO, TRIAL, type Player } from './db'
+import { db, DEMO, TRIAL, type Player } from './db'
 import type { FilmedAction, FilmedMatch, Side, StudioRole, StudioType } from './filmedMatches'
+import { filmedFromEvents, matchVideo } from './playerMatchStats'
 
 /*
  * Source des « Matchs filmés » (src/filmedMatches.ts).
  *
  * - Version d'essai et démonstration : trois matchs fictifs (clubs fictifs de la démonstration), lus sur une petite vidéo
  *   d'essai de 3 minutes servie par l'appli (public/essai/match-essai.mp4 : un terrain dessiné et un chronomètre).
- * - Installation réelle : rien tant que le service de lecture n'est pas en ligne (catalogue de Studio et liaison
- *   n° → fiche dans Cloudflare D1, vidéo lue dans R2 par une adresse à jeton). La section ne s'affiche pas.
+ * - Installation réelle (depuis le 16/12, maquette 61) : les événements de l'appareil dont la feuille de match relie la
+ *   fiche et qui sont calés sur leur lien vidéo (HBEvent.matchSheet.sync + Video targetKind 'event', YouTube le plus
+ *   souvent) : src/playerMatchStats.ts filmedFromEvents. Seulement la vidéo et les actions du joueur placées par le calage
+ *   (jamais de conseils ni de dessins de Studio). Rien de calé : la section ne s'affiche pas. Les événements de la
+ *   démonstration et de l'essai passent par le même chemin, en plus des trois matchs fictifs.
  *
- * À brancher plus tard (une seule fonction chacun) : `list` lira les matchs reliés à la fiche (identifiants seulement),
- * `videoUrl` demandera l'adresse à jeton du match (quelques heures, un match).
+ * À brancher plus tard : le catalogue de Studio dans Cloudflare D1 (liaison n° → fiche, identifiants seulement) et la
+ * vidéo lue dans R2 par une adresse à jeton (quelques heures, un match), en plus des événements.
  */
 
 export interface FilmedSource {
@@ -20,9 +24,30 @@ export interface FilmedSource {
   videoUrl(code: string): Promise<string | undefined>
 }
 
-const off: FilmedSource = {
-  list: async () => [],
-  videoUrl: async () => undefined,
+/** Fiches fondues dans p : leurs anciennes liaisons comptent pour elle. */
+const resolveFor = (p: Pick<Player, 'id' | 'mergedFrom'>) => {
+  const old = new Set((p.mergedFrom ?? []).map((m) => m.id))
+  return (id: string) => (old.has(id) ? p.id : id)
+}
+
+/** Matchs filmés d'après les événements de l'appareil (archivés compris). */
+async function fromEvents(p: Player): Promise<FilmedMatch[]> {
+  const events = await db.events.filter((e) => !e.deleted && !!e.matchSheet?.sync).toArray()
+  const videos = await db.videos.where('targetId').anyOf(events.map((e) => e.id)).toArray()
+  return filmedFromEvents(events, videos, p.id, resolveFor(p))
+}
+
+/** Adresse de la vidéo calée d'un événement (code = identifiant de l'événement). */
+async function eventVideoUrl(code: string): Promise<string | undefined> {
+  const ev = await db.events.get(code)
+  if (!ev || ev.deleted) return undefined
+  const videos = await db.videos.where('targetId').equals(code).toArray()
+  return matchVideo(ev, videos)?.url
+}
+
+const local: FilmedSource = {
+  list: fromEvents,
+  videoUrl: eventVideoUrl,
 }
 
 // ---------- Données d'essai ----------
@@ -125,10 +150,14 @@ export function demoMatches(p: Pick<Player, 'id' | 'club' | 'position' | 'sex'>,
   })
 }
 
+/** Adresse de la petite vidéo d'essai servie par l'appli (matchs fictifs, événements de la démonstration). */
+export const essaiVideoUrl = () => new URL(`${import.meta.env.BASE_URL}essai/match-essai.mp4`, window.location.href).href
+
 const demo: FilmedSource = {
-  list: async (p) => demoMatches(p),
-  videoUrl: async () => new URL(`${import.meta.env.BASE_URL}essai/match-essai.mp4`, window.location.href).href,
+  // Les événements calés (démonstration, ou ceux qu'on a créés dans l'essai) d'abord, puis les trois matchs fictifs.
+  list: async (p) => [...(await fromEvents(p)), ...demoMatches(p)],
+  videoUrl: async (code) => (code.startsWith('ESSAI') ? essaiVideoUrl() : eventVideoUrl(code)),
 }
 
 /** Source de l'installation. */
-export const filmedSource: FilmedSource = TRIAL || DEMO ? demo : off
+export const filmedSource: FilmedSource = TRIAL || DEMO ? demo : local

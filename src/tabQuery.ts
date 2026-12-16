@@ -9,9 +9,10 @@ import { POLE_VIEW_DEFAULT, POLE_VIEWS, type PoleView } from './poleSeason'
  * Onglets de la fiche d'un joueur (src/pages/PlayerDetail.tsx), dans l'ordre affiché, « profil » par défaut. Depuis le
  * 30/10 : « videos » (avant : une carte de « Profil ») et « compte » (Compte joueur : l'accès à l'espace joueur, pour qui
  * peut s'en servir ; avant : une carte de « Profil »). Depuis le 09/11 : « wellness » (staff du groupe qui le demande,
- * src/components/PlayerWellness.tsx).
+ * src/components/PlayerWellness.tsx). Depuis le 16/12 : « matchs » (maquette 61 : ses matchs d'après les feuilles FFHB
+ * importées, src/components/PlayerMatchesTab.tsx ; seulement quand il est relié à au moins une feuille).
  */
-export const PLAYER_TABS = ['profil', 'croissance', 'tests', 'videos', 'avis', 'wellness', 'compte'] as const
+export const PLAYER_TABS = ['profil', 'matchs', 'croissance', 'tests', 'videos', 'avis', 'wellness', 'compte'] as const
 export type PlayerTab = (typeof PLAYER_TABS)[number]
 export const PLAYER_TAB_DEFAULT: PlayerTab = 'profil'
 
@@ -89,13 +90,27 @@ export const avisViewOf = (search: string, phone: boolean): AvisView => tabOf(se
 export const withAvisView = (search: string, view: AvisView) => withTab(search, view, AVIS_VIEWS, '', RADAR_KEY)
 
 /**
+ * Onglet Matchs de la fiche (16/12) : segment « Liste | Suivi » (?matchs=suivi ; sans paramètre : la liste). Le match
+ * visé par « ▶ » (onglet Vidéos, ?match=<événement>) : MATCH_FOCUS_KEY, jamais gardé d'un joueur à l'autre.
+ */
+export const MATCHS_VIEWS = ['liste', 'suivi'] as const
+export type MatchsView = (typeof MATCHS_VIEWS)[number]
+export const MATCHS_KEY = 'matchs'
+export const MATCH_FOCUS_KEY = 'match'
+export const matchsViewOf = (search: string): MatchsView => tabOf(search, MATCHS_VIEWS, 'liste', MATCHS_KEY)
+export const withMatchsView = (search: string, view: MatchsView) => withTab(search, view, MATCHS_VIEWS, 'liste', MATCHS_KEY)
+
+/**
  * Même chose pour la fiche d'un joueur, selon l'adresse ouverte (`pathname`, `current` : la page affichée). La vue du
- * radar des avis (?radar=…) choisie sur la fiche reste aussi la même d'un joueur à l'autre.
+ * radar des avis (?radar=…) et celle de l'onglet Matchs (?matchs=suivi) choisies sur la fiche restent aussi les mêmes
+ * d'un joueur à l'autre.
  */
 export function keepPlayerTab(search: string, pathname: string, current: string) {
-  const s = keepTab(search, current, PLAYER_TABS, PLAYER_TAB_DEFAULT, playerTabParam(pathname))
+  let s = keepTab(search, current, PLAYER_TABS, PLAYER_TAB_DEFAULT, playerTabParam(pathname))
   const radar = AVIS_VIEWS.find((v) => v === new URLSearchParams(current).get(RADAR_KEY))
-  return radar ? withAvisView(s, radar) : s
+  if (radar) s = withAvisView(s, radar)
+  const mv = MATCHS_VIEWS.find((v) => v === new URLSearchParams(current).get(MATCHS_KEY))
+  return mv ? withMatchsView(s, mv) : s
 }
 
 /**
