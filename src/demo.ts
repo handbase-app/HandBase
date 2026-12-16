@@ -1,6 +1,8 @@
 import { loadDemoCriteria } from './criteriaImport'
 import { db, localDay, type Evaluation, type HBEvent, type Measurement, type Player, type PlayerGroup, type Rewatch, type Seen, type Team, type Video } from './db'
 import { buildProgressDemo } from './demoProgress'
+import { buildDemoMatches } from './demoMatches'
+import { essaiVideoUrl } from './filmedMatchesApi'
 import { buildVolleyDemo, GRID_CHAMP, GRID_MENTAL, GRID_PASSEUR } from './demoVolley'
 import { DEMO_TEMPLATES, GOAL_TEMPLATES_KEY, isDemoTemplatesValue } from './goalTemplates'
 import type { MyGoals } from './myGoals'
@@ -28,7 +30,7 @@ import { currentSport, type HandballPosition } from './sportConfig'
 export const demoInfo = () =>
   currentSport().sport === 'volley'
     ? '40 joueuses et joueurs fictifs (M13 à M18), 5 observateurs, 6 événements de la filière (détection, stages CDE et CRE, Volleyades, Interpôles), un pôle espoirs fictif et leurs avis (et, pour 4 d’entre eux, une saison passée d’avis : onglet Avis, vue Progression), pour tester l’app. Elles restent sur cet appareil et s’effacent sans toucher à tes vraies données.'
-    : "24 joueurs fictifs (U18), 5 observateurs, 4 matchs / tournois et leurs avis (et, pour 4 d'entre eux, une saison passée d'avis : onglet Avis, vue Progression), pour tester l'app. Elles restent sur cet appareil et s'effacent sans toucher à tes vraies données."
+    : "24 joueurs fictifs (U18), 5 observateurs, 4 matchs / tournois et leurs avis (et, pour 4 d'entre eux, une saison passée d'avis : onglet Avis, vue Progression), une poule fictive de 12 matchs avec leurs feuilles de match (onglet Matchs des fiches, 3 matchs filmés), pour tester l'app. Elles restent sur cet appareil et s'effacent sans toucher à tes vraies données."
 
 const PREFIX = 'demo-'
 
@@ -318,8 +320,14 @@ export async function loadDemo() {
   // « demo-don-… », avancement tiré de l'identifiant (hashN, pas rand()) ; section « Objectifs donnés » de l'événement.
   for (const p of players) p.objectives = [...(p.objectives ?? []), demoGift(p.id, now)]
 
+  // ----- Poule fictive (src/demoMatches.ts, maquette 61) : 12 matchs avec feuille, onglet « Matchs » des fiches ; les 3
+  // derniers du premier club calés sur la vidéo d'essai (« Matchs filmés »). -----
+  const pool = buildDemoMatches(players, CLUBS, essaiVideoUrl(), now)
+  videos.push(...pool.videos)
+
   await db.transaction('rw', [db.players, db.measurements, db.events, db.evaluations, db.teams, db.videos, db.seen, db.rewatch, db.groups], async () => {
     await db.teams.bulkPut(TEAMS.map((t) => ({ ...t, updatedAt: now })))
+    await db.events.bulkPut(pool.events)
     await db.events.bulkPut(scout.events)
     await db.seen.bulkPut(scout.seen)
     await db.rewatch.bulkPut(scout.rewatch)
@@ -348,7 +356,7 @@ export async function loadDemo() {
   await seedDemoTemplates()
   // Organisateurs des événements (liseré de niveau, maquette 12 B) : Fédération, Ligue, Comité de démonstration.
   await applyDemoOrganizers()
-  return { criteria, players: players.length, measurements: measurements.length, events: EVENTS.length + scout.events.length + prog.events.length, evaluations: evaluations.length, videos: videos.length }
+  return { criteria, players: players.length, measurements: measurements.length, events: EVENTS.length + scout.events.length + prog.events.length + pool.events.length, evaluations: evaluations.length, videos: videos.length }
 }
 
 /** Copie, pour une fiche, de l'objectif donné à la liste du tournoi de la démo : étapes cochées par le staff selon l'identifiant. */

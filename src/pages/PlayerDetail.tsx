@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { PictoTabs } from '../components/PictoTabs'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BackButton, useBack } from '../backNav'
@@ -27,6 +27,8 @@ import { can, useRole } from '../roles'
 import { FollowButton, FollowedVia } from '../components/Follow'
 import { VideoSection } from '../components/Videos'
 import { FilmedMatches } from '../components/FilmedMatches'
+import { PlayerMatchesTab } from '../components/PlayerMatchesTab'
+import { playerMatchLines } from '../playerMatchStats'
 import { PanelClose, usePanel } from '../components/MasterDetail'
 import { HeaderMenu, PageHeader } from '../components/PageHeader'
 import { copyLink } from '../components/ItemMenu'
@@ -37,7 +39,7 @@ import { useUnitOf } from '../components/SelectionGroup'
 import { filledSelection, selectionBaseName, selectionCurrentAt, selectionExitLabel, selectionGroupId } from '../selections'
 import { sexLabel, w } from '../gender'
 import { spyTarget } from '../spy'
-import { PLAYER_TAB_DEFAULT, PLAYER_TABS, playerTabParam, tabOf, withTab, type PlayerTab } from '../tabQuery'
+import { MATCH_FOCUS_KEY, matchsViewOf, PLAYER_TAB_DEFAULT, PLAYER_TABS, playerTabParam, tabOf, withMatchsView, withTab, type PlayerTab } from '../tabQuery'
 import { canInvite, canPreviewPlayerPage, PlayerAccessCard, SelfSection, usePlayerAccess } from '../components/PlayerSpace'
 import { StaffJournal } from '../components/PlayerJournal'
 import { useReperes } from '../components/Medal'
@@ -52,8 +54,10 @@ import { FOCUS_KEY, FOCUS_TAB, focusAttr, parseFocus, withoutFocus, type PlayerF
 // Ordre choisi le 30/10 : Profil · Croissance · Tests · Vidéos · Avis · Compte joueur (vidéos et accès à l'espace joueur :
 // onglets à part, plus dans « Profil » ; « Compte joueur » seulement pour qui peut s'en servir). « Wellness » (09/11) avant
 // « Compte joueur » : seulement pour le staff qui le lit, fiche dans un groupe qui le demande (src/components/PlayerWellness.tsx).
+// « Matchs » (16/12, maquette 61) juste après « Profil » : seulement quand une feuille de match importée relie la fiche.
 const TABS: readonly { id: PlayerTab; label: string; icon: IconName }[] = [
   { id: 'profil', label: 'Profil', icon: 'user' },
+  { id: 'matchs', label: 'Matchs', icon: 'ball' },
   { id: 'croissance', label: 'Croissance', icon: 'growth' },
   { id: 'tests', label: 'Tests', icon: 'ruler' },
   { id: 'videos', label: 'Vidéos', icon: 'video' },
@@ -96,7 +100,18 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
     // La fusion ouverte par un lien (?fusion=) se referme en changeant d'onglet, comme avant.
     const q = new URLSearchParams(withTab(search, t, PLAYER_TABS, PLAYER_TAB_DEFAULT, tabKey))
     q.delete('fusion')
+    // Le match visé par « ▶ » (onglet Vidéos) ne sert qu'une fois.
+    q.delete(MATCH_FOCUS_KEY)
     setParams(q, { replace: true, state })
+  }
+  // Onglet Matchs : « Liste | Suivi » dans l'adresse (?matchs=suivi), remplacée comme un changement d'onglet.
+  const matchsView = matchsViewOf(search)
+  const setMatchsView = (v: typeof matchsView) => setParams(new URLSearchParams(withMatchsView(search, v)), { replace: true, state })
+  // « ▶ » d'un match filmé : onglet Vidéos sur ce match, en NOUVEL écran (« Retour » ramène à l'onglet Matchs tel quel).
+  const playMatch = (eventId: string) => {
+    const q = new URLSearchParams(withTab(search, 'videos', PLAYER_TABS, PLAYER_TAB_DEFAULT, tabKey))
+    q.set(MATCH_FOCUS_KEY, eventId)
+    nav({ pathname, search: `?${q}` }, { state })
   }
   // ?voir=… (ligne de « Mes suivis », src/playerFocus.ts) : retenu ici (numéroté : le même lien rouvert vise de nouveau),
   // retiré de l'adresse aussitôt (remplacée, même état : « Retour » ramène toujours à l'écran d'origine).
@@ -133,12 +148,17 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
       // Nombre de vidéos (onglet « Vidéos ») : mêmes liens que la section (src/components/Videos.tsx).
       db.videos.where('targetId').equals(id!).filter((v) => !v.deleted && v.targetKind === 'player' && !!v.url).count(),
     ])
+    // Onglet « Matchs » : nombre de matchs où une feuille importée relie la fiche (archivés compris).
+    const matchCount = playerMatchLines(events, [], player.id, resolveMerged(player)).length
     // Doublons possibles de cette fiche (même nom, naissance compatible, l'une proposée ou sans licence).
     const duplicates = possibleDuplicates(homonyms)
       .filter(([a, b]) => a.id === player.id || b.id === player.id)
       .map(([a, b]) => (a.id === player.id ? b : a))
-    return { player, criteria, measurements, evaluations, events, duplicates, videos }
+    return { player, criteria, measurements, evaluations, events, duplicates, videos, matchCount }
   }, [id])
+  const mergedKey = (data?.player.mergedFrom ?? []).map((m) => m.id).join(',')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const resolve = useCallback(resolveMerged({ id: id!, mergedFrom: data?.player.mergedFrom }), [id, mergedKey])
   // Parcours par palier (src/parcours.ts) : frise sous le nom, sur téléphone comme sur ordinateur (choix du 31/10).
   const paliers = usePlayerParcours(data?.player) ?? []
   // Repères des tests (src/reperes.ts) : médailles dans l'onglet Tests et le bilan à imprimer.
@@ -215,7 +235,8 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
   const account = canInvite(role, p) || canPreviewPlayerPage(role)
   const wellness = !!wellnessGroups?.length
   // ?onglet=wellness sans droit (ou fiche hors des groupes) : « Profil » ; pendant la lecture des groupes, rien (pas d'éclair de « Profil »).
-  const view: TabId = (tab === 'compte' && !account) || (tab === 'wellness' && wellnessGroups && !wellness) ? 'profil' : tab
+  // ?onglet=matchs sans aucun match relié : « Profil ».
+  const view: TabId = (tab === 'compte' && !account) || (tab === 'wellness' && wellnessGroups && !wellness) || (tab === 'matchs' && !data.matchCount) ? 'profil' : tab
   return (
     // data-fiche : la fiche de ce joueur est affichée (le glisser de ContextBar attend qu'elle le soit pour la faire arriver).
     <div className="flex flex-col gap-4" data-fiche={p.id}>
@@ -353,7 +374,14 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
         />
       )}
 
-      <Tabs tab={view} setTab={setTab} counts={{ avis: evaluations.length, videos: data.videos }} hidden={[...(account ? [] : ['compte' as const]), ...(wellness || view === 'wellness' ? [] : ['wellness' as const])]} />
+      <Tabs
+        tab={view}
+        setTab={setTab}
+        counts={{ avis: evaluations.length, videos: data.videos, matchs: data.matchCount }}
+        hidden={[...(account ? [] : ['compte' as const]), ...(wellness || view === 'wellness' ? [] : ['wellness' as const]), ...(data.matchCount ? [] : ['matchs' as const])]}
+      />
+
+      {view === 'matchs' && <PlayerMatchesTab player={p} events={events} resolve={resolve} view={matchsView} onView={setMatchsView} onPlay={playMatch} />}
 
       {view === 'profil' && (
         <>
@@ -476,7 +504,7 @@ export default function PlayerDetail({ id: idProp, hideBack = false }: { id?: st
 
       {/* Onglet à part depuis le 30/10 (avant : sous « Profil ») ; ?voir=video:… l'ouvre de lui-même. */}
       {/* Matchs filmés par Studio (maquette 14) au-dessus des liens vidéo ; rien tant qu'aucun match n'est relié. */}
-      {view === 'videos' && <FilmedMatches player={p} />}
+      {view === 'videos' && <FilmedMatches player={p} focus={params.get(MATCH_FOCUS_KEY) ?? undefined} />}
       {view === 'videos' && <VideoSection kind="player" targetId={p.id} dept={department(p)} sex={p.sex} focus={focus?.kind === 'video' ? focus : undefined} />}
 
       {view === 'compte' && <PlayerSpaceCard player={p} />}
@@ -692,4 +720,10 @@ function PoleCard({ player }: { player: Player }) {
       </div>
     </div>
   )
+}
+
+/** Fiches fondues dans celle-ci : leurs anciennes liaisons aux feuilles de match comptent pour elle. */
+function resolveMerged(p: Pick<Player, 'id' | 'mergedFrom'>) {
+  const old = new Set((p.mergedFrom ?? []).map((m) => m.id))
+  return (x: string) => (old.has(x) ? p.id : x)
 }

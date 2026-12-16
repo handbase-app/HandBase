@@ -4,7 +4,7 @@
 //
 //   npx jiti tools/test-onglets.ts
 import assert from 'node:assert/strict'
-import { avisViewOf, keepPlayerTab, keepTab, ME_TABS, meTabOf, playerTabParam, PLAYER_TABS, radarViewOf, tabOf, withAvisView, withMeTab, withRadarView, withTab } from '../src/tabQuery'
+import { avisViewOf, keepPlayerTab, matchsViewOf, withMatchsView, keepTab, ME_TABS, meTabOf, playerTabParam, PLAYER_TABS, radarViewOf, tabOf, withAvisView, withMeTab, withRadarView, withTab } from '../src/tabQuery'
 
 // Lecture
 assert.equal(tabOf('?onglet=croissance', PLAYER_TABS, 'profil'), 'croissance')
@@ -35,6 +35,14 @@ assert.equal(keepPlayerTab('?onglet=licencies&s=all', '/bilan/joueurs', '?onglet
 assert.equal(keepPlayerTab('?onglet=licencies', '/bilan/joueurs', '?onglet=licencies'), '?onglet=licencies')
 // Réponse à une question : ses paramètres, plus l'onglet
 assert.equal(keepPlayerTab('?r=xyz', '/bilan/question/joueurs', '?r=xyz&onglet=avis'), '?r=xyz&onglet=avis')
+// Onglet Matchs (16/12) : « Liste | Suivi » gardé d'un joueur à l'autre, le match visé par « ▶ » jamais
+assert.equal(tabOf('?onglet=matchs', PLAYER_TABS, 'profil'), 'matchs')
+assert.equal(matchsViewOf('?onglet=matchs'), 'liste')
+assert.equal(matchsViewOf('?onglet=matchs&matchs=suivi'), 'suivi')
+assert.equal(withMatchsView('?onglet=matchs', 'suivi'), '?onglet=matchs&matchs=suivi')
+assert.equal(withMatchsView('?onglet=matchs&matchs=suivi', 'liste'), '?onglet=matchs')
+assert.equal(keepPlayerTab('', '/joueurs', '?onglet=matchs&matchs=suivi'), '?onglet=matchs&matchs=suivi')
+assert.equal(keepPlayerTab('', '/joueurs', '?onglet=videos&match=ev-1'), '?onglet=videos')
 
 // Vue du radar de la comparaison : défaut selon l'écran, choix toujours écrit, a= b= c= gardés
 assert.equal(radarViewOf('?a=1&b=2', false), 'complet')

@@ -30,6 +30,7 @@ import { withPoleMembers } from '../poleMembers'
 import { usePlayersByName } from '../playersCache'
 import { FormActions, FormWindow } from '../components/FormWindow'
 import type { EventDraft } from '../eventCopy'
+import { EVENT_MODES, storedMode, suggestRevoir } from '../eventMode'
 import { hasPlayingTime, parsePlayingTime, stepPlayingTime, SUPER_POWER_MAX } from '../avisMatch'
 import { saveEvaluation } from '../avisSave'
 import {
@@ -47,6 +48,7 @@ import {
   today,
   type ContextType,
   type Evaluation,
+  type EventMode,
   type EventType,
   type HBEvent,
   type Player,
@@ -1199,6 +1201,11 @@ export function NewEventForm({
   const [type, setType] = useState<EventType>(init?.type ?? 'match')
   const [date, setDate] = useState(init?.date ?? today())
   const [place, setPlace] = useState(init?.place ?? '')
+  // Sur place (défaut), en direct ou à revoir (src/eventMode.ts, 16/12) ; pas repris d'une copie (nouvelle date).
+  const [mode, setMode] = useState<EventMode>(event?.mode ?? 'surplace')
+  // Événement passé avec un lien vidéo et aucun mode choisi : « À revoir » proposé.
+  const hasVideo = useLiveQuery(async () => (event ? (await db.videos.where('targetId').equals(event.id).filter((v) => !v.deleted && v.targetKind === 'event').count()) > 0 : false), [event?.id]) ?? false
+  const proposeRevoir = !!event && mode === 'surplace' && suggestRevoir({ date, mode: event.mode }, hasVideo, today())
   // Garçons / Filles / Mixte (facultatif, src/gender.ts) : sans choix, déduit des joueurs de la liste (toutes des filles → féminin).
   const [sex, setSex] = useState<HBEvent['sex']>(init?.sex)
   // Copie : sa liste, comme une liste choisie (mais chaque joueur garde celui qui l'avait ajouté).
@@ -1228,6 +1235,15 @@ export function NewEventForm({
         <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />
         <input className="field" placeholder="Lieu" value={place} onChange={(e) => setPlace(e.target.value)} />
       </div>
+      <Segmented label="Sur place, en direct ou à revoir" value={mode} onChange={setMode} options={EVENT_MODES} />
+      {proposeRevoir && (
+        <p className="-mt-1 text-[11px] text-muted">
+          Un lien vidéo est enregistré et la date est passée.{' '}
+          <button type="button" className="font-bold text-accent underline" onClick={() => setMode('revoir')}>
+            Le passer « À revoir »
+          </button>
+        </p>
+      )}
       <OrganizerField value={organizer} onChange={setOrganizer} auto={!event && !from} />
       <span className="label mt-1">{SEX_LABELS.M} / {SEX_LABELS.F.toLowerCase()}</span>
       {/* Style commun des choix (Segmented, 31/10) ; toucher le choix retenu le retire (facultatif). */}
@@ -1288,6 +1304,7 @@ export function NewEventForm({
               type,
               date,
               place: place || undefined,
+              mode: storedMode(mode),
               sex: sex || (!event && picked?.sex ? picked.sex : undefined),
               organizerUnitId: organizer.id || undefined,
               organizerName: organizer.id ? organizer.name : undefined,
