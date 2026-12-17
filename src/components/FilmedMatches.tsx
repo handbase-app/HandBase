@@ -19,6 +19,7 @@ import { filmedSource } from '../filmedMatchesApi'
 import { useRole } from '../roles'
 import { Icon, InfoButton } from './ui'
 import type { PlayMode } from '../simplePlayer'
+import type { CutTable } from '../videoCut'
 
 // Chargé au premier « ▶ » seulement.
 const SimplePlayer = lazy(() => import('./SimplePlayer'))
@@ -34,7 +35,7 @@ const SimplePlayer = lazy(() => import('./SimplePlayer'))
  */
 
 /** Lecteur ouvert : match, adresse de la vidéo, action de départ, façon de lire ; n : ouverture (relance au même réglage). */
-type Opened = { code: string; url: string; fallback?: string; start: number; mode: PlayMode; n: number }
+type Opened = { code: string; url: string; cut?: CutTable; fallback?: string; start: number; mode: PlayMode; n: number }
 
 /**
  * `focus` : match à ouvrir et à montrer (identifiant de l'événement, ?match=… : « ▶ » d'un match de l'onglet Matchs).
@@ -88,7 +89,7 @@ export function FilmedMatches({ player, focus }: { player: Player; focus?: strin
       const src = await filmedSource.videoUrl(m.code)
       if (!src) return setNote('Cette vidéo n’est pas lisible pour l’instant. Réessaie plus tard.')
       setCur(mode === 'whole' ? undefined : start)
-      setOpened((o) => ({ code: m.code, url: src.url, fallback: src.fallback, start, mode, n: (o?.n ?? 0) + 1 }))
+      setOpened((o) => ({ code: m.code, url: src.url, cut: src.cut, fallback: src.fallback, start, mode, n: (o?.n ?? 0) + 1 }))
     } catch {
       setNote('La vidéo n’a pas pu être ouverte (connexion ?). Réessaie plus tard.')
     } finally {
@@ -205,7 +206,7 @@ function MatchCard({
         <div id={id} className="border-t border-line px-2.5 pt-2 pb-2.5">
           {player && (
             <Suspense fallback={<div className="mb-2 aspect-video w-full rounded-md bg-black" />}>
-              <SimplePlayer key={player.n} url={player.url} fallback={player.fallback} moments={moments} start={player.start} mode={player.mode} caption={caption} onIndex={onIndex} />
+              <SimplePlayer key={player.n} url={player.url} cut={player.cut} fallback={player.fallback} moments={moments} start={player.start} mode={player.mode} caption={caption} onIndex={onIndex} />
             </Suspense>
           )}
           <div className="mb-2 flex items-center justify-between gap-2">
