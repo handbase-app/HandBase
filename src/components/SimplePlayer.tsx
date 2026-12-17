@@ -65,6 +65,16 @@ export default function SimplePlayer({
   const stopped = useRef(false)
   const hideTimer = useRef<number>(undefined)
   const flashTimer = useRef<number>(undefined)
+  // Lecture demandée, image pas encore partie (chargement, saut) : pas de flèche « lecture » pendant ce temps (17/12,
+  // Geoffroy : « pourquoi il affiche la flèche au début ? ») ; au-delà de 2 s sans lecture (lecture automatique refusée
+  // par le navigateur…), la flèche revient pour inviter à toucher.
+  const [waiting, setWaiting] = useState(true)
+  const waitTimer = useRef<number>(undefined)
+  const expect = () => {
+    setWaiting(true)
+    window.clearTimeout(waitTimer.current)
+    waitTimer.current = window.setTimeout(() => setWaiting(false), 2000)
+  }
   const onIndexRef = useRef(onIndex)
   onIndexRef.current = onIndex
 
@@ -81,6 +91,7 @@ export default function SimplePlayer({
     armed.current = false
     stopped.current = false
     c.seek(boundsOf(moments, i).at)
+    expect()
     c.play()
   }
 
@@ -101,6 +112,7 @@ export default function SimplePlayer({
     const i = idxRef.current
     if (mode === 'whole') {
       c.seek(i >= 0 ? boundsOf(moments, i).at : 0)
+      expect()
       c.play()
     } else go(i >= 0 ? i : start, c)
   }
@@ -135,6 +147,7 @@ export default function SimplePlayer({
       const what = atEnd(moments, mode, i)
       if (what === 'stop') {
         stopped.current = true
+        setWaiting(false)
         ctl.pause()
       } else if (what !== 'continue') go(what.next, ctl)
     }, 200)
@@ -156,6 +169,7 @@ export default function SimplePlayer({
     () => () => {
       window.clearTimeout(hideTimer.current)
       window.clearTimeout(flashTimer.current)
+      window.clearTimeout(waitTimer.current)
     },
     [],
   )
@@ -212,9 +226,14 @@ export default function SimplePlayer({
     if (!ctl) return
     wake()
     const on = ctl.playing()
-    if (on) ctl.pause()
-    else if (stopped.current && moments[idxRef.current]) go(idxRef.current) // action finie : on la revoit
-    else ctl.play()
+    if (on) {
+      ctl.pause()
+      setWaiting(false)
+    } else if (stopped.current && moments[idxRef.current]) go(idxRef.current) // action finie : on la revoit
+    else {
+      expect()
+      ctl.play()
+    }
     setPlaying(!on)
     setFlash(on ? 'pause' : 'play')
     window.clearTimeout(flashTimer.current)
@@ -261,7 +280,9 @@ export default function SimplePlayer({
   const last = nextIndex(moments, idx) === undefined
   const count = counter(moments, idx)
   // Au centre : l'icône du geste un instant (pause / lecture), puis « lecture » tant que la vidéo est en pause.
-  const center = flash ?? (ctl && !playing ? 'play' : undefined)
+  // Pendant le chargement : un petit anneau qui tourne, jamais la flèche.
+  const center = flash ?? (ctl && !playing && !waiting ? 'play' : undefined)
+  const loading = !center && !playing && waiting
   const fade = `transition-opacity duration-300 ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`
   const round =
     'flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white shadow-md ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-35'
@@ -288,6 +309,9 @@ export default function SimplePlayer({
           <div className="absolute inset-0 cursor-pointer" onPointerUp={onTap} onPointerMove={onMove}>
             {count && <span className="absolute top-2 left-2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">{count}</span>}
 
+            {loading && (
+              <span className="pointer-events-none absolute top-1/2 left-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2 animate-spin rounded-full border-[3px] border-white/25 border-t-white/90" aria-hidden />
+            )}
             {center && (
               <span className="pointer-events-none absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white">
                 <Icon name={center} className="h-6 w-6" filled />
