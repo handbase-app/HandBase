@@ -108,9 +108,11 @@ export default defineConfig(({ mode }) => {
   // l'environnement ou les fichiers .env (voir .env.example). Le nom affiché DANS l'appli reste « Nextar » (src/appBrand.ts :
   // le mot dessiné de la capsule « Demander », suivi du sport).
   const appName = (process.env.VITE_APP_NAME || loadEnv(mode, process.cwd(), 'VITE_').VITE_APP_NAME || '').trim() || (sportWord === 'volley' ? 'Nextar Volley' : 'Nextar Hand')
-  // Nom sous l'icône : « démo » / « essai » ajouté seulement s'il tient (12 caractères) ; sinon le nom seul (« Nextar Hand
-  // démo » serait coupé) : le nom complet (« … — Démo ») et le bandeau de l'appli disent que c'est la démonstration.
-  const shortName = (suffix: string) => (`${appName} ${suffix}`.length <= 12 ? `${appName} ${suffix}` : appName)
+  // Nom sous l'icône : « démo » / « essai » ajouté au nom s'il tient (12 caractères) ; sinon au nom sans « Nextar »
+  // (« Hand démo », « Volley démo » : 17/12, Geoffroy, pour ne plus confondre la démo avec la vraie « Nextar Hand ») ;
+  // sinon le nom seul. Le nom complet (« … — Démo ») et le bandeau de l'appli disent aussi que c'est la démonstration.
+  const shortName = (suffix: string) =>
+    [`${appName} ${suffix}`, `${appName.replace(/^Nextar\s+/i, '')} ${suffix}`].find((n) => n.length <= 12) ?? appName
   const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   // Écran d'ouverture (index.html) : le nom du sport dessiné sous le mot « Nextar » (src/sportWordmark.ts), et le viewBox
   // du mot agrandi vers le bas pour le contenir (« 50 60 870 215 » : le mot seul).
