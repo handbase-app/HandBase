@@ -3,9 +3,14 @@ import type { VideoMoment } from '../db'
 import { embedOf } from '../videos'
 import { atEnd, boundsOf, counter, FADE_AFTER, finished, indexAt, nextIndex, nextRate, prevIndex, rateLabel, reached, type PlayMode } from '../simplePlayer'
 import { ADAPTERS, type Ctl } from './videoAdapters'
-import { cutControls, toCopy, type CutTable } from '../videoCut'
+import { cutActive, cutControls, toCopy, toFull, type CutTable } from '../videoCut'
 import { Icon } from './ui'
 import { lockLandscape, unlockOrientation } from '../orientation'
+import { creerGestes, type GestureMedia, type Gestes } from '../videoGestureController'
+import { SAUT_S } from '../videoGestures'
+
+/** Deux touchers sur un bord = ∓ 5 s : retirés de MyMove et de Studio le 16/12 (un toucher sur un bord répond tout de suite). */
+const DOUBLE_COTE = false
 
 /*
  * Lecteur simple de la fiche joueur (maquette 62 v4, validée le 17/12), à l'allure de MyMove : la vidéo, et posés dessus
@@ -15,7 +20,12 @@ import { lockLandscape, unlockOrientation } from '../orientation'
  * → ↓ action suivante, F plein écran. Plein écran (coin bas droit, 17/12, Geoffroy) : la vidéo et ses boutons sur tout
  * l'écran, téléphone passé en paysage (Android) ; sans plein écran du navigateur (iPhone) : bloc posé sur tout l'écran.
  * Aucun conseil, aucun dessin, aucune marge ajoutée autour des actions.
- * Calculs : src/simplePlayer.ts.
+ * Gestes sur l'image (17/12, Geoffroy : « je veux les mêmes mouvements que dans MyMove et dans Studio ») : toucher =
+ * pause / reprise ; un doigt qui glisse à droite ou à gauche = image par image ; appui long à droite = ×2, à gauche = retour
+ * rapide, au centre = image figée puis glisser ; pincer = zoom (×1 à ×6), double toucher au centre = image entière ;
+ * souris : mêmes gestes au clic, Ctrl + molette = zoom (molette seule en plein écran). YouTube (secours) : toucher, ×2 et
+ * image par image / retour rapide par sauts, sans zoom.
+ * Calculs : src/simplePlayer.ts ; gestes : src/videoGestures.ts, src/videoGestureController.ts, src/videoReserve.ts.
  */
 
 export default function SimplePlayer({
@@ -60,6 +70,17 @@ export default function SimplePlayer({
   const fs = apiFs || cssFs
   const locked = useRef(false)
   const box = useRef<HTMLDivElement>(null)
+  const fsRef = useRef(fs)
+  fsRef.current = fs
+  // Gestes : zone touchée, bloc agrandi (vidéo + canvas de la réserve d'images), bulle du geste.
+  const zone = useRef<HTMLDivElement>(null)
+  const vz = useRef<HTMLDivElement>(null)
+  const toile = useRef<HTMLCanvasElement>(null)
+  const bulle = useRef<HTMLSpanElement>(null)
+  const gestes = useRef<Gestes>(undefined)
+  const [gesturing, setGesturing] = useState(false)
+  const rateRef = useRef(rate)
+  rateRef.current = rate
   const idxRef = useRef(idx)
   const armed = useRef(false)
   const stopped = useRef(false)
@@ -87,6 +108,9 @@ export default function SimplePlayer({
   /** Aller à l'action i et la lire. */
   const go = (i: number, c = ctl) => {
     if (!c || !moments[i]) return
+    // Nouvelle action : geste en cours interrompu, image entière.
+    gestes.current?.annuler()
+    gestes.current?.raz()
     setIndex(i)
     armed.current = false
     stopped.current = false
@@ -132,8 +156,11 @@ export default function SimplePlayer({
   useEffect(() => {
     if (!ctl) return
     const tick = window.setInterval(() => {
+      // Pendant un geste, la vidéo est figée ou poussée à la main : rien ne s'enchaîne avant le relâché.
+      if (gestes.current?.occupe()) return
       const t = ctl.time()
-      setPlaying(ctl.playing())
+      const on = ctl.playing()
+      setPlaying(on)
       if (mode === 'whole') {
         if (t !== undefined) {
           const k = indexAt(moments, t)
@@ -143,7 +170,8 @@ export default function SimplePlayer({
       }
       const i = idxRef.current
       if (!armed.current && reached(moments, i, t)) armed.current = true
-      if (stopped.current || !finished(moments, i, t, armed.current)) return
+      // Fin d'une action pendant la lecture seulement (image posée après sa fin par un geste : rien avant « lecture »).
+      if (!on || stopped.current || !finished(moments, i, t, armed.current)) return
       const what = atEnd(moments, mode, i)
       if (what === 'stop') {
         stopped.current = true
@@ -154,6 +182,61 @@ export default function SimplePlayer({
     return () => window.clearInterval(tick)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctl, mode, moments])
+
+  // Gestes sur l'image (mêmes que MyMove et Studio).
+  useEffect(() => {
+    const z = zone.current
+    if (!ctl || !z) return
+    const v = ctl.video
+    const media: GestureMedia = v
+      ? {
+          // <video> : temps de la vidéo elle-même (copie coupée comprise : aucune partie coupée à sauter).
+          video: v,
+          time: () => v.currentTime,
+          duration: () => v.duration,
+          paused: () => v.paused,
+          play: () => void v.play().catch(() => {}),
+          pause: () => v.pause(),
+          seek: (t) => (v.currentTime = t),
+          rate: () => v.playbackRate,
+          setRate: (r) => (v.playbackRate = r),
+        }
+      : {
+          time: () => ctl.time() ?? 0,
+          duration: () => ctl.duration() ?? NaN,
+          paused: () => !ctl.playing(),
+          play: () => ctl.play(),
+          pause: () => ctl.pause(),
+          seek: (t) => ctl.seek(t),
+          rate: () => rateRef.current,
+          setRate: (r) => ctl.setRate(r),
+        }
+    const T = v && cut && src === url ? cut : undefined
+    const g = creerGestes({
+      zone: z,
+      media,
+      vz: vz.current ?? undefined,
+      toile: toile.current ?? undefined,
+      bulle: bulle.current ?? undefined,
+      doubleCote: DOUBLE_COTE,
+      // Bulle : temps du match entier (copie coupée).
+      montre: T ? (t) => (cutActive(T, v!.duration) ? toFull(T, t) : t) : undefined,
+      toucher: (cote, double) => (double && cote ? actions.current.skip(cote * SAUT_S) : actions.current.toggle()),
+      occupe: setGesturing,
+      fin: () => {
+        // Image choisie à la main : « lecture » repart d'ici, même après la fin de l'action.
+        stopped.current = false
+      },
+      moletteSeule: () => fsRef.current,
+    })
+    gestes.current = g
+    return () => {
+      g.detruire()
+      gestes.current = undefined
+      setGesturing(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctl])
 
   // En pause, les boutons restent ; en lecture, ils s'estompent.
   useEffect(() => {
@@ -256,6 +339,17 @@ export default function SimplePlayer({
     ctl?.setRate(r)
   }
 
+  const skip = (d: number) => {
+    const t = ctl?.time()
+    if (!ctl || t === undefined) return
+    wake()
+    stopped.current = false
+    ctl.seek(Math.max(0, t + d))
+  }
+  // Gestes : toujours les fonctions du dernier rendu.
+  const actions = useRef({ toggle, skip })
+  actions.current = { toggle, skip }
+
   const onKey = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
     const k = e.key
@@ -265,11 +359,6 @@ export default function SimplePlayer({
     else if (k === 'f' || k === 'F') toggleFs()
     else return
     e.preventDefault()
-  }
-  // Toucher ou clic sur l'image (pas sur un bouton) : pause / reprise.
-  const onTap = (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
-    toggle()
   }
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') wake()
@@ -281,8 +370,9 @@ export default function SimplePlayer({
   const count = counter(moments, idx)
   // Au centre : l'icône du geste un instant (pause / lecture), puis « lecture » tant que la vidéo est en pause.
   // Pendant le chargement : un petit anneau qui tourne, jamais la flèche.
-  const center = flash ?? (ctl && !playing && !waiting ? 'play' : undefined)
-  const loading = !center && !playing && waiting
+  // Pendant un geste : rien au centre (la bulle du geste suffit).
+  const center = gesturing ? undefined : (flash ?? (ctl && !playing && !waiting ? 'play' : undefined))
+  const loading = !gesturing && !center && !playing && waiting
   const fade = `transition-opacity duration-300 ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`
   const round =
     'flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white shadow-md ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-35'
@@ -300,13 +390,27 @@ export default function SimplePlayer({
         onKeyDown={onKey}
       >
         {Adapter && !failed ? (
-          <Adapter key={src} embed={embed!} start={startAt()} onCtl={onCtl} onFail={onFail} />
+          // Bloc agrandi par le zoom : la vidéo et, posé dessus à la même place, le canvas des images de la réserve.
+          <div ref={vz} className="absolute inset-0">
+            <Adapter key={src} embed={embed!} start={startAt()} onCtl={onCtl} onFail={onFail} />
+            <canvas ref={toile} hidden className="pointer-events-none absolute inset-0 h-full w-full object-contain" aria-hidden />
+          </div>
         ) : (
           <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/80">La vidéo n’a pas pu être lue ici. Réessaie plus tard.</div>
         )}
 
         {!failed && (
-          <div className="absolute inset-0 cursor-pointer" onPointerUp={onTap} onPointerMove={onMove}>
+          <div
+            ref={zone}
+            className={`absolute inset-0 cursor-pointer [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] ${fs ? 'touch-none' : 'touch-pan-y'}`}
+            onPointerMove={onMove}
+          >
+            <span
+              ref={bulle}
+              hidden
+              aria-live="polite"
+              className="pointer-events-none absolute top-2.5 z-10 -translate-x-1/2 rounded-full bg-black/70 px-3.5 py-1.5 text-[15px] leading-tight font-semibold whitespace-pre text-white tabular-nums backdrop-blur-sm"
+            />
             {count && <span className="absolute top-2 left-2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">{count}</span>}
 
             {loading && (

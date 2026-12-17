@@ -26,6 +26,8 @@ export interface Ctl {
   setRate(r: number): void
   /** Couper ou remettre le son. */
   setMuted(m: boolean): void
+  /** Élément <video> (fichier direct) : gestes complets du lecteur simple (zoom, réserve d'images), en temps de la vidéo. */
+  video?: HTMLVideoElement
 }
 
 export type AdapterProps = { embed: Embed; start: number; onCtl: (c: Ctl) => void; onFail: () => void }
@@ -234,6 +236,7 @@ function FileAdapter({ embed, start, onCtl, onFail }: AdapterProps) {
       duration: () => (Number.isFinite(v.duration) ? v.duration : undefined),
       setRate: (r) => (v.playbackRate = r),
       setMuted: (m) => (v.muted = m),
+      video: v,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

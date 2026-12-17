@@ -65,14 +65,19 @@ export function isCopy(T: CutTable, duration: number | undefined): boolean {
 }
 
 /**
+ * Faut-il convertir les instants ? Durée connue : c'est bien la copie ; pas encore connue : oui si la coupe est réelle
+ * (l'adresse et la table viennent de la même copie).
+ */
+export function cutActive(T: CutTable, duration: number | undefined): boolean {
+  return duration === undefined || !isFinite(duration) ? Math.abs(T.duree_entier - T.duree_copie) > 1 : isCopy(T, duration)
+}
+
+/**
  * Commandes de lecteur qui parlent en secondes de la vidéo entière (seek, time, duration). Durée pas encore connue (le
  * premier saut part avant la lecture de l'en-tête) : c'est la copie (l'adresse et la table viennent de la même copie).
  */
 export function cutControls<C extends { seek(t: number): void; time(): number | undefined; duration(): number | undefined }>(ctl: C, T: CutTable): C {
-  const on = () => {
-    const d = ctl.duration()
-    return d === undefined || !isFinite(d) ? Math.abs(T.duree_entier - T.duree_copie) > 1 : isCopy(T, d)
-  }
+  const on = () => cutActive(T, ctl.duration())
   return {
     ...ctl,
     seek: (t: number) => ctl.seek(on() ? toCopy(T, t) : t),
