@@ -1,6 +1,7 @@
 import { db, DEMO, TRIAL, type Player } from './db'
 import type { FilmedAction, FilmedMatch, Side, StudioRole, StudioType } from './filmedMatches'
 import { filmedFromEvents, matchVideo } from './playerMatchStats'
+import { clubVideoUrl } from './clubVideo'
 
 /*
  * Source des « Matchs filmés » (src/filmedMatches.ts).
@@ -13,15 +14,24 @@ import { filmedFromEvents, matchVideo } from './playerMatchStats'
  *   (jamais de conseils ni de dessins de Studio). Rien de calé : la section ne s'affiche pas. Les événements de la
  *   démonstration et de l'essai passent par le même chemin, en plus des trois matchs fictifs.
  *
- * À brancher plus tard : le catalogue de Studio dans Cloudflare D1 (liaison n° → fiche, identifiants seulement) et la
- * vidéo lue dans R2 par une adresse à jeton (quelques heures, un match), en plus des événements.
+ * Vidéo (17/12, décision de Geoffroy) : la copie 720p chez Cloudflare R2 d'abord, par une adresse signée de quelques heures
+ * (src/clubVideo.ts, fonction « video-club » de l'installation), et le lien de l'événement (YouTube) en secours : si la
+ * fonction ne répond pas, ou si la vidéo n'est pas lisible chez Cloudflare, le lecteur prend le secours.
+ *
+ * À brancher plus tard : le catalogue de Studio dans Cloudflare D1 (liaison n° → fiche, identifiants seulement).
  */
+
+/** Vidéo à lire : `url` d'abord, `fallback` si elle ne se lit pas. */
+export interface VideoSource {
+  url: string
+  fallback?: string
+}
 
 export interface FilmedSource {
   /** Matchs filmés où la fiche est reliée (tous ; le tri et les droits sont faits par visibleFor). */
   list(p: Player): Promise<FilmedMatch[]>
-  /** Adresse de lecture de la vidéo du match (undefined : pas lisible pour l'instant). */
-  videoUrl(code: string): Promise<string | undefined>
+  /** Adresse de lecture de la vidéo du match et adresse de secours (undefined : pas lisible pour l'instant). */
+  videoUrl(code: string): Promise<VideoSource | undefined>
 }
 
 /** Fiches fondues dans p : leurs anciennes liaisons comptent pour elle. */
@@ -37,12 +47,18 @@ async function fromEvents(p: Player): Promise<FilmedMatch[]> {
   return filmedFromEvents(events, videos, p.id, resolveFor(p))
 }
 
-/** Adresse de la vidéo calée d'un événement (code = identifiant de l'événement). */
-async function eventVideoUrl(code: string): Promise<string | undefined> {
+/**
+ * Vidéo calée d'un événement (code = identifiant de l'événement) : la copie Cloudflare du match (code de la feuille FFHB)
+ * d'abord, le lien de l'événement en secours.
+ */
+async function eventVideoUrl(code: string): Promise<VideoSource | undefined> {
   const ev = await db.events.get(code)
   if (!ev || ev.deleted) return undefined
   const videos = await db.videos.where('targetId').equals(code).toArray()
-  return matchVideo(ev, videos)?.url
+  const link = matchVideo(ev, videos)?.url
+  if (!link) return undefined
+  const r2 = await clubVideoUrl(ev.matchSheet?.code)
+  return r2 ? { url: r2, fallback: link } : { url: link }
 }
 
 const local: FilmedSource = {
@@ -156,7 +172,7 @@ export const essaiVideoUrl = () => new URL(`${import.meta.env.BASE_URL}essai/mat
 const demo: FilmedSource = {
   // Les événements calés (démonstration, ou ceux qu'on a créés dans l'essai) d'abord, puis les trois matchs fictifs.
   list: async (p) => [...(await fromEvents(p)), ...demoMatches(p)],
-  videoUrl: async (code) => (code.startsWith('ESSAI') ? essaiVideoUrl() : eventVideoUrl(code)),
+  videoUrl: async (code) => (code.startsWith('ESSAI') ? { url: essaiVideoUrl() } : eventVideoUrl(code)),
 }
 
 /** Source de l'installation. */
