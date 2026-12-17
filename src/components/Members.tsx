@@ -8,6 +8,7 @@ import { Icon, SectionTitle, Segmented } from './ui'
 import { ZonePicker } from './ZonePicker'
 import { appName } from '../appBrand'
 import { LoadMore } from './InfiniteList'
+import { DemandesAcces } from './CompteClub'
 
 /*
  * Membres du staff (administrateurs) : créer, modifier, supprimer des observateurs et des encadrants,
@@ -300,6 +301,9 @@ export function Members() {
         Membres du staff
       </SectionTitle>
       {err && <p className="text-[11px] text-red-300">{err}</p>}
+
+      {/* Demandes d'accès par le compte Nextar (vraie base hand, supabase/087) : en haut ; rien sans elles. */}
+      <DemandesAcces onChange={() => void load()} />
 
       {access && <AccessShare access={access} onClose={() => setAccess(null)} />}
 

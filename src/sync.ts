@@ -261,12 +261,14 @@ const authFetch = guardRefresh({
 })
 // detectSessionInUrl : les retours du compte Nextar (Google, Apple, ?nextar_retour=… ; partage/compte-nextar) sont traités par
 // AuthGate, pas par supabase-js (qui effacerait la session en cours sur une erreur de liaison). Le lien « mot de passe
-// oublié » (#access_token=…&type=recovery) reste lu par supabase-js, comme avant.
+// oublié » (#access_token=…&type=recovery) reste lu par supabase-js, comme avant. Le retour de la porte du compte Nextar
+// (?code=…&state=np.… ou ?error=…&state=np.… : src/compteClub.ts) non plus : il n'est pas pour le serveur de cette base.
+const retourDePorte = (url: URL) => (url.searchParams.get('state') ?? '').startsWith('np.')
 export const supabase: SupabaseClient | null =
   url && key
     ? createClient(url, key, {
         global: { fetch: authFetch },
-        auth: { storage: authStorage, storageKey: authStorageKey, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') },
+        auth: { storage: authStorage, storageKey: authStorageKey, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') && !retourDePorte(url) },
       })
     : null
 
