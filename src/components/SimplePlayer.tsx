@@ -5,13 +5,16 @@ import { atEnd, boundsOf, counter, FADE_AFTER, finished, indexAt, nextIndex, nex
 import { ADAPTERS, type Ctl } from './videoAdapters'
 import { cutControls, toCopy, type CutTable } from '../videoCut'
 import { Icon } from './ui'
+import { lockLandscape, unlockOrientation } from '../orientation'
 
 /*
  * Lecteur simple de la fiche joueur (maquette 62 v4, validée le 17/12), à l'allure de MyMove : la vidéo, et posés dessus
  * seulement ⏮ (bord gauche), ⏭ (bord droit) et le ralenti (coin bas gauche, ×1 → ×½ → ×¼), plus « 2 / 15 » en haut.
  * Pas de bouton lecture : toucher l'image met en pause ou relance, et fait revenir les boutons ; ils s'estompent après 2 s
  * sans geste pendant la lecture (souris : quand elle ne bouge plus). Au clavier : Espace, ← ↑ action précédente,
- * → ↓ action suivante. Aucun conseil, aucun dessin, aucune marge ajoutée autour des actions.
+ * → ↓ action suivante, F plein écran. Plein écran (coin bas droit, 17/12, Geoffroy) : la vidéo et ses boutons sur tout
+ * l'écran, téléphone passé en paysage (Android) ; sans plein écran du navigateur (iPhone) : bloc posé sur tout l'écran.
+ * Aucun conseil, aucun dessin, aucune marge ajoutée autour des actions.
  * Calculs : src/simplePlayer.ts.
  */
 
@@ -51,6 +54,11 @@ export default function SimplePlayer({
   const [rate, setRate] = useState(1)
   const [shown, setShown] = useState(true)
   const [flash, setFlash] = useState<'play' | 'pause'>()
+  // Plein écran : par le navigateur (apiFs) ou, s'il ne sait pas, bloc posé sur tout l'écran (cssFs).
+  const [apiFs, setApiFs] = useState(false)
+  const [cssFs, setCssFs] = useState(false)
+  const fs = apiFs || cssFs
+  const locked = useRef(false)
   const box = useRef<HTMLDivElement>(null)
   const idxRef = useRef(idx)
   const armed = useRef(false)
@@ -152,6 +160,43 @@ export default function SimplePlayer({
     [],
   )
 
+  // Sortie du plein écran par le téléphone (retour, geste) ; lecteur fermé en plein écran : on rend l'écran.
+  useEffect(() => {
+    const el = box.current
+    const on = () => {
+      const mine = !!el && document.fullscreenElement === el
+      setApiFs(mine)
+      if (!mine) unlockOrientation(locked)
+    }
+    document.addEventListener('fullscreenchange', on)
+    return () => {
+      document.removeEventListener('fullscreenchange', on)
+      if (el && document.fullscreenElement === el) void document.exitFullscreen().catch(() => {})
+      unlockOrientation(locked)
+    }
+  }, [])
+  // Bloc posé sur l'écran : Échap en sort.
+  useEffect(() => {
+    if (!cssFs) return
+    const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setCssFs(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [cssFs])
+  const toggleFs = () => {
+    wake()
+    const el = box.current
+    if (!el) return
+    if (document.fullscreenElement) return void document.exitFullscreen().catch(() => {})
+    if (cssFs) return setCssFs(false)
+    if (!el.requestFullscreen) return setCssFs(true)
+    el.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => {
+        if (matchMedia('(pointer: coarse) and (orientation: portrait)').matches) lockLandscape(locked)
+      })
+      .catch(() => setCssFs(true))
+    el.focus()
+  }
+
   // Ouvert sous une ligne touchée plus bas : le lecteur est amené à l'écran.
   useEffect(() => {
     const el = box.current
@@ -198,6 +243,7 @@ export default function SimplePlayer({
     if (k === ' ' || k === 'k') toggle()
     else if (k === 'ArrowLeft' || k === 'ArrowUp') prev()
     else if (k === 'ArrowRight' || k === 'ArrowDown') next()
+    else if (k === 'f' || k === 'F') toggleFs()
     else return
     e.preventDefault()
   }
@@ -224,10 +270,12 @@ export default function SimplePlayer({
     <div className="mb-2">
       <div
         ref={box}
-        className="relative aspect-video w-full overflow-hidden rounded-md bg-black outline-none select-none focus-visible:ring-2 focus-visible:ring-accent"
+        className={`overflow-hidden bg-black outline-none select-none focus-visible:ring-2 focus-visible:ring-accent ${
+          cssFs ? 'fixed inset-0 z-50' : apiFs ? 'relative h-full w-full' : 'relative aspect-video w-full rounded-md'
+        }`}
         tabIndex={0}
         role="region"
-        aria-label="Lecteur vidéo : Espace pour la pause, flèches pour changer d’action"
+        aria-label="Lecteur vidéo : Espace pour la pause, flèches pour changer d’action, F pour le plein écran"
         onKeyDown={onKey}
       >
         {Adapter && !failed ? (
@@ -261,6 +309,15 @@ export default function SimplePlayer({
                 title="Ralenti : ×1, ×½, ×¼"
               >
                 {rateLabel(rate)}
+              </button>
+              <button
+                type="button"
+                onClick={toggleFs}
+                className={`${round} absolute right-2 bottom-2 !h-8 !w-8`}
+                aria-label={fs ? 'Quitter le plein écran' : 'Plein écran'}
+                title={fs ? 'Quitter le plein écran (F)' : 'Plein écran (F)'}
+              >
+                <Icon name={fs ? 'shrink' : 'expand'} className="h-4 w-4" />
               </button>
             </div>
           </div>

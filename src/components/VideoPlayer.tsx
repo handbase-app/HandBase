@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lockLandscape, unlockOrientation } from '../orientation'
 import type { Video, VideoMoment } from '../db'
 import { momentKind, nextVisible, positionIn, presentCats, prevVisible, stepVisible, visibleAt, visibleMoments } from '../actionFilter'
 import { DEFAULT_DUR, embedOf, fmtMoment, momentLabel, momentsOf, openUrl, passage, sourceLabel } from '../videos'
@@ -54,30 +55,6 @@ const COARSE = '(pointer: coarse)'
 const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 520px) and (pointer: coarse)'
 /** Commandes masquées après ce délai sans geste, en lecture, en plein écran au doigt. */
 const HIDE_AFTER = 3000
-
-type Orientation = ScreenOrientation & { lock?: (o: string) => Promise<void> }
-
-/** Orientation bloquée en paysage (Android, plein écran) ; refusée sans bruit ailleurs. */
-function lockLandscape(locked: { current: boolean }) {
-  try {
-    const o = screen.orientation as Orientation | undefined
-    o?.lock?.('landscape')
-      .then(() => (locked.current = true))
-      .catch(() => {})
-  } catch {
-    /* non pris en charge */
-  }
-}
-
-function unlockOrientation(locked: { current: boolean }) {
-  if (!locked.current) return
-  locked.current = false
-  try {
-    screen.orientation?.unlock()
-  } catch {
-    /* non pris en charge */
-  }
-}
 
 /** « 12:05 » / « 1:02:05 ». */
 const MUTE_KEY = 'nextar.video.muet'
