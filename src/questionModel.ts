@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { withVideoIds } from './pictos'
+import { loadFilmedCounts } from './filmedCountsDb'
 import { alive, counts, db, POSITIONS, today, type Player } from './db'
 import { useAlerts } from './alerts'
 import { useFollows } from './follows'
@@ -54,10 +56,13 @@ const sameQuick = (a: QuickSets, b: QuickSets) =>
   a.profiles.length === b.profiles.length &&
   a.profiles.every((p, i) => p.id === b.profiles[i].id && p.name === b.profiles[i].name) &&
   [...a.profileMembers].every(([id, m]) => !!b.profileMembers.get(id) && sameSet(m, b.profileMembers.get(id)!))
-/** Joueurs avec une vidéo : gardés en mémoire (src/live.ts sharedQuery, `keep`). */
+/**
+ * Joueurs avec une vidéo : vidéo posée sur la fiche OU match filmé où la fiche est reliée, comme le pictogramme « vidéos »
+ * de la liste (src/filmedCountsDb.ts, 18/12) ; gardés en mémoire (src/live.ts sharedQuery, `keep`).
+ */
 const videosStore = sharedQuery(
-  ['videos'],
-  async () => new Set((await db.videos.toArray()).filter((v) => !v.deleted && v.targetKind === 'player').map((v) => v.targetId)),
+  ['videos', 'events'],
+  async () => withVideoIds(await db.videos.toArray(), await loadFilmedCounts()),
   300,
   true,
 )

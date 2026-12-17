@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import type { Evaluation, Measurement, PlayerGroup, Video } from '../src/db'
 import {
   buildFacts,
+  withVideoIds,
   DEFAULT_PICTOS,
   ficheOnTab,
   isDefaultPictos,
@@ -83,6 +84,14 @@ const withFilmed = buildFacts(['a', 'b'], { videos: [v('v1', 'a')], filmed: new 
 assert.equal(withFilmed.get('a')!.videos, 3)
 assert.equal(withFilmed.get('b')!.videos, 1)
 assert.equal(withFilmed.has('z'), false)
+// Filtre « Avec une vidéo » = fiches dont le pictogramme compte au moins 1 (18/12 : filtre à 0 joueur sur hand).
+const vids = [v('v1', 'a'), v('v3', 'c', { deleted: true }), v('v4', 'b', { targetKind: 'event' })]
+const filmedMap = new Map([['b', 1], ['d', 0]])
+const withV = withVideoIds(vids, filmedMap)
+assert.deepEqual([...withV].sort(), ['a', 'b'])
+const factsAll = buildFacts(['a', 'b', 'c', 'd'], { videos: vids, filmed: filmedMap })
+for (const id of ['a', 'b', 'c', 'd']) assert.equal(withV.has(id), factsAll.get(id)!.videos > 0, id)
+assert.deepEqual([...withVideoIds(vids)], ['a'])
 
 // ---------- Lien vers l'onglet de la fiche ----------
 assert.equal(ficheOnTab('/joueurs/a', 'avis', 'onglet'), '/joueurs/a?onglet=avis')
