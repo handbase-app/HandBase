@@ -1,4 +1,4 @@
--- HandBase : import des tests physiques (fichiers Excel du préparateur physique).
+-- Nextar : import des tests physiques (fichiers Excel du préparateur physique).
 -- Généré par tools/import_tests_physiques.py — contient des noms : ne pas enregistrer dans le dépôt.
 -- À coller dans Supabase > SQL Editor, APRÈS le nettoyage de la base, puis « Run ».
 -- Tout est fait d'un bloc ; relancer le script ne crée pas de doublons.

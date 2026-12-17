@@ -1,4 +1,4 @@
--- HandBase : fiches joueur proposées par les observateurs, et adultes référents.
+-- Nextar : fiches joueur proposées par les observateurs, et adultes référents.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 008_avis_spontanes.sql.
 --
 -- Fiches proposées : un observateur peut créer la fiche d'un joueur absent de la base (UNSS, joueur

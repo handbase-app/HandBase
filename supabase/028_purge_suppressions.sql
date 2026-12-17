@@ -1,4 +1,4 @@
--- HandBase : effacement définitif de ce qui a été supprimé (RGPD).
+-- Nextar : effacement définitif de ce qui a été supprimé (RGPD).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 027_notifications_nuit.sql.
 --
 -- Une suppression dans l'appli ne fait que cacher la ligne (marque « supprimé »), le temps que tous les
@@ -112,8 +112,8 @@ grant execute on function public.hb_purge_deleted(int, text[]) to authenticated;
 -- Tâche de nuit (3 h 27), après l'expiration RGPD (3 h 17).
 do $$
 begin
-  perform cron.unschedule('handbase-purge') where exists (select 1 from cron.job where jobname = 'handbase-purge');
-  perform cron.schedule('handbase-purge', '27 3 * * *', 'select public.hb_purge_deleted()');
+  perform cron.unschedule('nextar-purge') where exists (select 1 from cron.job where jobname = 'nextar-purge');
+  perform cron.schedule('nextar-purge', '27 3 * * *', 'select public.hb_purge_deleted()');
 exception when others then
   raise notice 'pg_cron indisponible (%) : effacement à lancer à la main.', sqlerrm;
 end $$;

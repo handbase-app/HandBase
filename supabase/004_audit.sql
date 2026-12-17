@@ -1,4 +1,4 @@
--- HandBase : journal d'activité (qui a fait quoi, quand) et signature des lignes.
+-- Nextar : journal d'activité (qui a fait quoi, quand) et signature des lignes.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 003_events_staff.sql.
 --
 -- Tout est fait par des déclencheurs de la base : chaque écriture est tracée, qu'elle vienne de

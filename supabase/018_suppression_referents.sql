@@ -1,4 +1,4 @@
--- HandBase : suppression des adultes référents.
+-- Nextar : suppression des adultes référents.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 017_groupes_prives.sql.
 --
 -- Les adultes référents (parents, professeurs d'EPS…, avec leurs coordonnées) sont retirés de l'appli :

@@ -1,4 +1,4 @@
--- HandBase : alertes (filtres enregistrés qui préviennent quand un joueur y entre).
+-- Nextar : alertes (filtres enregistrés qui préviennent quand un joueur y entre).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 021_avis_hors_liste.sql.
 --
 -- Une alerte = un nom et des conditions (sexe, années, latéralité, postes, taille, taille adulte prédite,

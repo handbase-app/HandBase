@@ -1,4 +1,4 @@
--- HandBase : noms des joueurs affichés « NOM Prénom » dans le journal d'activité (comme dans l'appli).
+-- Nextar : noms des joueurs affichés « NOM Prénom » dans le journal d'activité (comme dans l'appli).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 024_participants_evenements.sql.
 -- Les nouvelles lignes du journal sont écrites « NOM Prénom » ; les lignes déjà écrites sur les fiches
 -- joueur sont remises au même format. (Les autres lignes déjà écrites gardent leur texte d'origine.)

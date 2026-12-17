@@ -1,4 +1,4 @@
--- HandBase : remise à zéro des données de test.
+-- Nextar : remise à zéro des données de test.
 -- À coller dans Supabase > SQL Editor, puis « Run ». Tout est fait d'un bloc : si une étape échoue, rien n'est modifié.
 --
 -- GARDE :

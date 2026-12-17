@@ -1,4 +1,4 @@
--- HandBase : groupes de joueurs (Intercomités 83, Pôle, Sport-études…).
+-- Nextar : groupes de joueurs (Intercomités 83, Pôle, Sport-études…).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 012_expiration_rgpd.sql.
 --
 -- Un groupe = un nom, une description et une liste de joueurs (playerIds), réutilisable pour filtrer,

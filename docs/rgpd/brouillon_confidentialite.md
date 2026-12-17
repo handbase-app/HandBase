@@ -1,4 +1,4 @@
-# HandBase — Brouillon de notice de confidentialité
+# Nextar — Brouillon de notice de confidentialité
 
 > Brouillon à faire valider par le DPO. Les crochets sont à remplir une fois les décisions prises
 > (voir `questions_dpo.md`). Partie A : notice complète (staff), destinée à remplacer le texte de la page
@@ -8,8 +8,8 @@
 
 ## Partie A — Notice complète
 
-### 1. À quoi sert HandBase ?
-HandBase est l'outil du staff de détection de [À COMPLÉTER : Fédération / Ligue / Comité] pour repérer et suivre
+### 1. À quoi sert Nextar ?
+Nextar est l'outil du staff de détection de [À COMPLÉTER : Fédération / Ligue / Comité] pour repérer et suivre
 les jeunes joueuses et joueurs de handball : mesures et tests physiques, avis des observateurs, groupes,
 rassemblements et sélections. Les données ne servent qu'à cela : ni vente, ni publicité, ni décision automatique
 (les calculs de l'appli aident le staff, ils ne décident pas à sa place).
@@ -103,9 +103,9 @@ d'un appareil, prévenir tout de suite un administrateur, qui coupe l'accès.
 
 ## Partie B — Notice courte pour les joueurs et les parents
 
-### Tes données dans HandBase
+### Tes données dans Nextar
 
-**C'est quoi ?** HandBase est l'application des entraîneurs et observateurs de la détection de
+**C'est quoi ?** Nextar est l'application des entraîneurs et observateurs de la détection de
 [À COMPLÉTER : structure]. Ils s'en servent pour repérer les jeunes handballeuses et handballeurs, suivre leurs
 progrès et organiser les stages et les sélections.
 

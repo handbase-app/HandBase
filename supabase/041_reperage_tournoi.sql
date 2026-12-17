@@ -1,4 +1,4 @@
--- HandBase : repérage en tournoi : « vu » par observateur, « à revoir », répartition des équipes d'un tournoi.
+-- Nextar : repérage en tournoi : « vu » par observateur, « à revoir », répartition des équipes d'un tournoi.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 040_durcissement.sql (base de test d'abord, puis la réelle).
 -- Peut être relancé sans risque.
 --

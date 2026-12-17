@@ -1,4 +1,4 @@
--- HandBase : groupes « Équipe » (visibles seulement par leur créateur et leurs participants).
+-- Nextar : groupes « Équipe » (visibles seulement par leur créateur et leurs participants).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 030_connexions.sql.
 -- Peut être relancé sans risque.
 --

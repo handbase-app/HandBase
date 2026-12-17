@@ -1,4 +1,4 @@
--- HandBase : compteurs de la fonction « transcrire » (dictée Voxtral, Mistral AI), pour plafonner la dépense.
+-- Nextar : compteurs de la fonction « transcrire » (dictée Voxtral, Mistral AI), pour plafonner la dépense.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 041_reperage_tournoi.sql, sur la base qui reçoit la
 -- fonction (base de test d'abord). Peut être relancé sans risque.
 --

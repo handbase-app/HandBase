@@ -1,4 +1,4 @@
--- HandBase : liens vidéo sur les joueurs et les événements (détection à distance).
+-- Nextar : liens vidéo sur les joueurs et les événements (détection à distance).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 035_voir_comme.sql.
 -- Peut être relancé sans risque.
 --

@@ -1,4 +1,4 @@
--- HandBase : participants d'un groupe.
+-- Nextar : participants d'un groupe.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 022_alertes.sql.
 --
 -- Le créateur d'un groupe partagé (ou un administrateur) peut désigner des participants parmi les

@@ -1,4 +1,4 @@
--- HandBase : notifications « Joueurs suivis » (nouvelles mesures et nouveaux avis).
+-- Nextar : notifications « Joueurs suivis » (nouvelles mesures et nouveaux avis).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 032_suivis.sql,
 -- puis redéployer la fonction d'envoi (supabase/functions/notify/index.ts, nouvelle version : résumé des suivis).
 -- Peut être relancé sans risque.

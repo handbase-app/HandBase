@@ -1,4 +1,4 @@
--- HandBase : signer les fiches de l'import Gest'Hand du 2 octobre 2026 (faites avant la signature des lignes,
+-- Nextar : signer les fiches de l'import Gest'Hand du 2 octobre 2026 (faites avant la signature des lignes,
 -- supabase/004_audit.sql) : « créé par » = le compte qui a fait l'import, « créé le » = le 2 octobre au soir.
 -- Concerne les fiches joueurs et les tailles « déclarées à la licence » qui n'ont pas encore d'auteur.
 -- Les imports suivants sont signés automatiquement (compte connecté).

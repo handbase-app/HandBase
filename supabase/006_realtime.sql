@@ -1,4 +1,4 @@
--- HandBase : synchronisation en direct (Supabase Realtime).
+-- Nextar : synchronisation en direct (Supabase Realtime).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 005_avis_evenement.sql.
 --
 -- Ajoute les tables de l'appli à la diffusion temps réel : chaque appareil connecté est prévenu

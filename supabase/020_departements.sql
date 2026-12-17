@@ -1,4 +1,4 @@
--- HandBase : noms des départements modifiables (comme les régions, 019_listes_regions.sql).
+-- Nextar : noms des départements modifiables (comme les régions, 019_listes_regions.sql).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 019_listes_regions.sql.
 --
 -- Les noms des départements ne sont plus écrits dans l'appli : ils sont dans hb_lists (kind = 'department'),

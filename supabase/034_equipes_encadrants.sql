@@ -1,4 +1,4 @@
--- HandBase : staffs (équipes d'encadrants enregistrées et réutilisables : « ETD Var », « Staff Pôle Sud »…).
+-- Nextar : staffs (équipes d'encadrants enregistrées et réutilisables : « ETD Var », « Staff Pôle Sud »…).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 033_notifications_suivis.sql.
 -- Peut être relancé sans risque.
 --
