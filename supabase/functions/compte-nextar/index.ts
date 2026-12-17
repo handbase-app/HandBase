@@ -2,7 +2,8 @@
 // demander l'accès (17/12, maquette 70). Règles et contrat : coeur.ts (pur, testé par npx jiti tools/test-compte-club.ts).
 //
 // - POST { jeton, action: 'entrer' | 'demander' } ; le jeton est celui du compte Nextar (serveur des comptes de la pile
-//   hand-démo, reçu par l'appli au retour de la porte), vérifié HORS LIGNE (clé publique en réglage).
+//   hand-démo, reçu par l'appli au retour de la porte), vérifié HORS LIGNE (ES256, clé publique en réglage) ou EN LIGNE
+//   (HS256 : le serveur des comptes confirme lui-même le jeton, GET …/user ; son secret ne quitte jamais sa pile).
 // - 'entrer' : compte de la base relié (ou même adresse e-mail) → session de la base hand : lien magique créé par
 //   l'administration du service des comptes de la pile (réseau interne), puis vérifié ici (token_hash) : rien n'est envoyé
 //   par e-mail ; la session est rendue à l'appli, qui la pose (setSession). Sinon { statut: 'pas_acces', … }.
@@ -13,12 +14,14 @@
 //
 // Réglages (environnement des fonctions de la pile club, .env de la VM, posés par club/poser-compte-club.sh) :
 //   CLUB_COMPTE_JWKS        clés publiques du serveur des comptes (JSON du JWKS ; seules les clés EC P-256 sont lues)
+//   CLUB_COMPTE_USER_URL    adresse du service des comptes pour la vérification en ligne (ex. https://…/auth/v1)
+//   CLUB_COMPTE_APIKEY      sa clé PUBLIQUE (anon) ; avec CLUB_COMPTE_USER_URL, ou CLUB_COMPTE_JWKS, ou les deux
 //   CLUB_COMPTE_ISS         émetteur des jetons (ex. https://<serveur des comptes>/auth/v1)
 //   CLUB_COMPTE_CLIENT_ID   identifiant de l'appli hand sur le serveur des comptes (comptes-nextar/applis-inscrites.txt)
 //   CLUB_COMPTE_RESPONSABLE prénom affiché dans « Demander l'accès à … » (facultatif)
 // SUPABASE_URL, SUPABASE_ANON_KEY et SUPABASE_SERVICE_ROLE_KEY sont fournis par Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { lireReglages, traiter, type Base, type Entree } from './coeur.ts'
+import { lireReglages, traiter, type Base, type Confirmer, type Entree } from './coeur.ts'
 
 // Mêmes origines que « video-club » et « transcrire » : localhost, réseau de la maison, Tailscale (.ts.net). L'appli appelle
 // la fonction depuis sa propre origine (même adresse que l'API) : ces en-têtes ne servent qu'aux essais.
@@ -39,10 +42,28 @@ function cors(req: Request): Record<string, string> {
 
 const sansSession = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 
+/** Vérification en ligne : le service des comptes reconnaît-il ce jeton ? (8 s au plus ; rien n'est journalisé.) */
+const confirmer: Confirmer = async (enLigne, jeton) => {
+  try {
+    const res = await fetch(`${enLigne.url}/user`, {
+      headers: { Authorization: `Bearer ${jeton}`, apikey: enLigne.apikey },
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    })
+    if (res.status === 401 || res.status === 403) return 'refuse'
+    if (!res.ok) return 'injoignable'
+    const u = (await res.json()) as { id?: unknown; email?: unknown }
+    return typeof u?.id === 'string' && typeof u.email === 'string' ? { id: u.id, email: u.email } : 'refuse'
+  } catch {
+    return 'injoignable'
+  }
+}
+
 function base(): Base {
   const url = Deno.env.get('SUPABASE_URL')!
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, sansSession)
   return {
+    confirmer,
     async entrer(c) {
       const { data, error } = await db.rpc('hb_compte_nextar_entrer', { p_sub: c.sub, p_email: c.email, p_nom: c.nom || null })
       if (error) throw new Error('entrer')

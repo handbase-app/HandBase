@@ -4,12 +4,15 @@
 //
 // Le compte Nextar vit sur un AUTRE serveur des comptes (GoTrue de la pile hand-démo, serveur OAuth 2.1 : la « porte
 // unique », partage/compte-nextar/porte.js). L'appli y envoie la personne, reçoit au retour le jeton d'accès de son compte
-// Nextar et le remet ici. Les conteneurs de la pile club ne joignent pas ce serveur : le jeton est vérifié HORS LIGNE, avec
-// sa clé publique posée en réglage (CLUB_COMPTE_JWKS).
+// Nextar et le remet ici. Deux façons de le vérifier (au moins une réglée) :
+//   - HORS LIGNE (ES256) : signature contrôlée avec la clé publique du serveur des comptes (CLUB_COMPTE_JWKS) ;
+//   - EN LIGNE (HS256, le cas de la pile hand le 17/12 : ses jetons sont signés avec son secret, qui ne quitte JAMAIS sa
+//     pile) : le serveur des comptes lui-même confirme le jeton (GET <CLUB_COMPTE_USER_URL>/user avec le jeton et sa clé
+//     publique CLUB_COMPTE_APIKEY, comme Training) ; son compte doit être celui du jeton (même id, même adresse).
 //
 // Vérification du jeton (verifierJeton) :
-//   - ES256 SEULEMENT (jamais HS256 ni « none » : un jeton signé avec un secret partagé ne prouve rien ici) ; clé choisie
-//     par « kid » parmi les clés publiques EC P-256 du réglage (sans « kid » : acceptée s'il n'y a qu'une clé) ;
+//   - ES256 avec une clé du réglage, ou HS256 confirmé en ligne ; rien d'autre (« none », RS256… refusés) ; clé ES256
+//     choisie par « kid » parmi les clés publiques EC P-256 du réglage (sans « kid » : acceptée s'il n'y a qu'une clé) ;
 //   - exp dépassé : refusé ; nbf dans le futur (plus d'une minute) : refusé ;
 //   - iss = CLUB_COMPTE_ISS (barre finale ignorée) ; aud contient « authenticated », role = « authenticated » ;
 //     compte anonyme refusé ;
@@ -40,7 +43,10 @@ export interface ClePublique {
 }
 
 export interface Reglages {
+  /** Clés publiques ES256 (vérification hors ligne) ; vide : seulement en ligne. */
   cles: ClePublique[]
+  /** Vérification en ligne des jetons HS256 : adresse du service des comptes (…/auth/v1) et sa clé publique (anon). */
+  enLigne: { url: string; apikey: string } | null
   /** Émetteur attendu (iss), sans barre finale. */
   iss: string
   /** Identifiant de l'appli hand sur le serveur des comptes (client OAuth). */
@@ -70,6 +76,8 @@ export type Raison =
   | 'client'
   | 'sans_compte'
   | 'sans_adresse'
+  /** Le serveur des comptes n'a pas répondu (vérification en ligne) : ni oui ni non. */
+  | 'injoignable'
 
 export type Verification = { ok: true; compte: Compte } | { ok: false; raison: Raison }
 
@@ -118,22 +126,47 @@ export function clesPubliques(texte: unknown): ClePublique[] {
   return cles
 }
 
+/** Adresse du service des comptes pour la vérification en ligne : https, ou http vers une adresse interne (nom simple,
+ *  localhost, réseau privé) ; sans barre finale ; '' sinon. */
+export function adresseEnLigne(v: unknown): string {
+  try {
+    const u = new URL(String(v ?? '').trim())
+    if (u.username || u.password || u.search || u.hash) return ''
+    const interne = /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+|[a-z0-9_-]+)$/i.test(u.hostname)
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && interne)) return ''
+    return (u.origin + u.pathname).replace(/\/+$/, '')
+  } catch {
+    return ''
+  }
+}
+
 /** Réglages lus dans l'environnement ; null tant qu'il en manque un (la fonction répond alors 503 « non_configure »). */
 export function lireReglages(env: (cle: string) => string | undefined): Reglages | null {
   const cles = clesPubliques(env('CLUB_COMPTE_JWKS') ?? '')
   const iss = emetteur(env('CLUB_COMPTE_ISS'))
   const client = (env('CLUB_COMPTE_CLIENT_ID') ?? '').trim().toLowerCase()
-  if (!cles.length || !iss || !UUID.test(client)) return null
+  const url = adresseEnLigne(env('CLUB_COMPTE_USER_URL'))
+  const apikey = (env('CLUB_COMPTE_APIKEY') ?? '').trim()
+  const enLigne = url && /^[A-Za-z0-9._-]{20,4096}$/.test(apikey) ? { url, apikey } : null
+  if ((!cles.length && !enLigne) || !iss || !UUID.test(client)) return null
   const responsable = (env('CLUB_COMPTE_RESPONSABLE') ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, 40)
-  return { cles, iss, client, responsable }
+  return { cles, enLigne, iss, client, responsable }
 }
+
+/** Réponse du service des comptes à GET /user (vérification en ligne). */
+export type Confirmation = { id: string; email: string } | 'refuse' | 'injoignable'
+/** Demande la confirmation au service des comptes (index.ts : fetch ; faux dans le test). */
+export type Confirmer = (enLigne: { url: string; apikey: string }, jeton: string) => Promise<Confirmation>
 
 /** Texte court sans caractères de contrôle (nom affiché). */
 const propre = (v: unknown, max: number) =>
   typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : ''
 
-/** Jeton d'accès d'un compte Nextar → le compte (sub, adresse, nom), ou la raison du refus. `maintenant` : secondes Unix. */
-export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: number): Promise<Verification> {
+/**
+ * Jeton d'accès d'un compte Nextar → le compte (sub, adresse, nom), ou la raison du refus. `maintenant` : secondes Unix.
+ * `confirmer` : vérification en ligne des jetons HS256 (sans elle, ou sans réglage en ligne : HS256 refusé).
+ */
+export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: number, confirmer?: Confirmer): Promise<Verification> {
   const non = (raison: Raison): Verification => ({ ok: false, raison })
   if (typeof jeton !== 'string' || !jeton || jeton.length > JETON_MAX) return non('illisible')
   const parts = jeton.split('.')
@@ -147,19 +180,29 @@ export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: num
     return non('illisible')
   }
   if (!objet(tete) || !objet(corps)) return non('illisible')
-  if (tete.alg !== 'ES256') return non('algorithme')
-  const kid = typeof tete.kid === 'string' ? tete.kid : ''
-  const cle = kid ? r.cles.find((k) => k.kid === kid) : r.cles.length === 1 ? r.cles[0] : undefined
-  if (!cle) return non('cle_inconnue')
-  if (sig.length !== 64) return non('signature')
-  let bon = false
-  try {
-    const k = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: cle.x, y: cle.y, ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
-    bon = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, sig, new TextEncoder().encode(`${parts[0]}.${parts[1]}`))
-  } catch {
-    bon = false
+  // Confirmation en ligne : demandée seulement APRÈS les contrôles du contenu (un jeton expiré ou d'une autre appli ne
+  // part pas au serveur des comptes).
+  let enLigne = false
+  if (tete.alg === 'ES256' && r.cles.length) {
+    const kid = typeof tete.kid === 'string' ? tete.kid : ''
+    const cle = kid ? r.cles.find((k) => k.kid === kid) : r.cles.length === 1 ? r.cles[0] : undefined
+    if (!cle) return non('cle_inconnue')
+    if (sig.length !== 64) return non('signature')
+    let bon = false
+    try {
+      const k = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: cle.x, y: cle.y, ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+      bon = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, sig, new TextEncoder().encode(`${parts[0]}.${parts[1]}`))
+    } catch {
+      bon = false
+    }
+    if (!bon) return non('signature')
+  } else if (tete.alg === 'HS256' && r.enLigne && confirmer) {
+    enLigne = true
+  } else if (tete.alg === 'ES256') {
+    return non('cle_inconnue')
+  } else {
+    return non('algorithme')
   }
-  if (!bon) return non('signature')
 
   if (typeof corps.exp !== 'number' || !Number.isFinite(corps.exp) || corps.exp <= maintenant) return non('expire')
   if (corps.nbf !== undefined && (typeof corps.nbf !== 'number' || corps.nbf > maintenant + DECALAGE)) return non('pas_encore')
@@ -175,6 +218,11 @@ export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: num
   if (!EMAIL.test(email) || email.length > 254) return non('sans_adresse')
   const meta = objet(corps.user_metadata) ? corps.user_metadata : {}
   const nom = propre(meta.full_name, NOM_MAX) || propre(meta.name, NOM_MAX)
+  if (enLigne) {
+    const c = await confirmer!(r.enLigne!, jeton)
+    if (c === 'injoignable') return non('injoignable')
+    if (c === 'refuse' || c.id.trim().toLowerCase() !== sub || c.email.trim().toLowerCase() !== email) return non('signature')
+  }
   return { ok: true, compte: { sub, email, nom, client } }
 }
 
@@ -198,6 +246,8 @@ export interface Base {
   demander(c: Compte): Promise<'demande_envoyee' | 'deja_acces'>
   /** Session de la base hand pour ce compte (lien magique créé puis vérifié côté serveur) ; null : refusée. */
   ouvrirSession(email: string): Promise<{ access_token: string; refresh_token: string } | null>
+  /** Vérification en ligne des jetons HS256 (service des comptes, GET /user). */
+  confirmer?: Confirmer
 }
 
 export type Reponse = { status: number; body: Record<string, unknown> }
@@ -207,7 +257,8 @@ export async function traiter(corps: unknown, r: Reglages | null, base: Base, ma
   const d = lireDemande(corps)
   if (!d) return { status: 400, body: { error: 'demande' } }
   if (!r) return { status: 503, body: { error: 'non_configure' } }
-  const v = await verifierJeton(d.jeton, r, maintenant)
+  const v = await verifierJeton(d.jeton, r, maintenant, base.confirmer)
+  if (!v.ok && v.raison === 'injoignable') return { status: 502, body: { error: 'comptes' } }
   if (!v.ok) return { status: 401, body: { error: 'jeton', raison: v.raison } }
   const responsable = r.responsable ? { responsable: r.responsable } : {}
   if (d.action === 'demander') {

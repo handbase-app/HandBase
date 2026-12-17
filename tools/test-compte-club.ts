@@ -1,12 +1,13 @@
 // Test du cœur de la fonction « compte-nextar » de la vraie base hand (supabase/functions/compte-nextar/coeur.ts, 17/12) :
-// jeton du compte Nextar vérifié HORS LIGNE (ES256 contre les clés publiques du réglage) : bon, expiré, mauvaise signature,
+// jeton du compte Nextar vérifié HORS LIGNE (ES256 contre les clés publiques du réglage) ou EN LIGNE (HS256 confirmé par le
+// serveur des comptes, faux ici : jamais demandé pour un jeton déjà refusé) : bon, expiré, mauvaise signature,
 // mauvais émetteur, mauvais client, et les autres refus (HS256, « none », clé inconnue, anonyme, sans adresse…) ; clés du
 // réglage (la clé symétrique HS256 et toute partie privée sont écartées) ; parcours « entrer » / « demander » avec une base
 // factice. Clés tirées au hasard à chaque essai ; adresses en exemple.test seulement.
 //
 //   npx jiti tools/test-compte-club.ts
 import assert from 'node:assert/strict'
-import { clesPubliques, lireDemande, lireReglages, traiter, verifierJeton, type Base, type Compte, type Reglages } from '../supabase/functions/compte-nextar/coeur'
+import { adresseEnLigne, clesPubliques, lireDemande, lireReglages, traiter, verifierJeton, type Base, type Compte, type Confirmation, type Confirmer, type Reglages } from '../supabase/functions/compte-nextar/coeur'
 
 let n = 0
 const t = async (nom: string, f: () => Promise<void> | void) => {
@@ -168,6 +169,65 @@ await t('autres refus : usage, anonyme, sans compte, sans adresse, illisible', a
   for (const j of [undefined, '', 'a.b', 'a.b.c.d', 'é.b.c', 'x'.repeat(9000), 42]) {
     assert.deepEqual(await verifierJeton(j, R, MAINTENANT), { ok: false, raison: 'illisible' })
   }
+})
+
+// ---------- Vérification en ligne (HS256, le cas de la pile hand) ----------
+
+const APIKEY = 'cle.publique-anon_du-serveur-des-comptes'
+const envLigne: Record<string, string> = { ...env, CLUB_COMPTE_JWKS: '', CLUB_COMPTE_USER_URL: ISS + '/', CLUB_COMPTE_APIKEY: APIKEY }
+const RL = lireReglages((k) => envLigne[k]) as Reglages
+const hs = (x: Record<string, unknown> = {}) => `${b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${b64(JSON.stringify(corpsBon(x)))}.${b64('signature-du-secret-de-la-pile')}`
+function fauxServeur(reponse: Confirmation) {
+  const vus: string[] = []
+  const f: Confirmer = async (enLigne, jeton) => {
+    assert.deepEqual(enLigne, { url: ISS, apikey: APIKEY })
+    vus.push(jeton)
+    return reponse
+  }
+  return { f, vus }
+}
+
+await t('réglages en ligne : adresse du service des comptes + clé publique, sans JWKS', () => {
+  assert.ok(RL && RL.cles.length === 0 && RL.enLigne?.url === ISS)
+  assert.equal(lireReglages((k) => (k === 'CLUB_COMPTE_APIKEY' ? '' : envLigne[k])), null, 'sans clé')
+  assert.equal(lireReglages((k) => (k === 'CLUB_COMPTE_USER_URL' ? 'ftp://x' : envLigne[k])), null, 'adresse douteuse')
+  assert.equal(adresseEnLigne('http://kong:8000/auth/v1/'), 'http://kong:8000/auth/v1')
+  assert.equal(adresseEnLigne('http://172.17.0.1:8000/auth/v1'), 'http://172.17.0.1:8000/auth/v1')
+  assert.equal(adresseEnLigne('http://comptes.exemple.test/auth/v1'), '', 'http vers Internet refusé')
+  assert.equal(adresseEnLigne('https://x:y@comptes.exemple.test/auth/v1'), '')
+})
+
+await t('HS256 confirmé par le serveur des comptes (même id, même adresse) : accepté', async () => {
+  const s = fauxServeur({ id: SUB.toUpperCase(), email: 'camille.essai@exemple.test' })
+  const v = await verifierJeton(hs(), RL, MAINTENANT, s.f)
+  assert.deepEqual(v, { ok: true, compte: { sub: SUB, email: 'camille.essai@exemple.test', nom: 'Camille Essai', client: CLIENT } })
+  assert.equal(s.vus.length, 1)
+})
+
+await t('HS256 refusé par le serveur, ou compte différent : signature ; serveur muet : injoignable (502)', async () => {
+  assert.deepEqual(await verifierJeton(hs(), RL, MAINTENANT, fauxServeur('refuse').f), { ok: false, raison: 'signature' })
+  assert.deepEqual(await verifierJeton(hs(), RL, MAINTENANT, fauxServeur({ id: '99999999-2222-4333-8444-555555555555', email: 'camille.essai@exemple.test' }).f), { ok: false, raison: 'signature' })
+  assert.deepEqual(await verifierJeton(hs(), RL, MAINTENANT, fauxServeur({ id: SUB, email: 'autre@exemple.test' }).f), { ok: false, raison: 'signature' })
+  assert.deepEqual(await verifierJeton(hs(), RL, MAINTENANT, fauxServeur('injoignable').f), { ok: false, raison: 'injoignable' })
+  const f = fausseBase({ lie: true })
+  assert.deepEqual(await traiter({ jeton: hs(), action: 'entrer' }, RL, { ...f.b, confirmer: fauxServeur('injoignable').f }, MAINTENANT), { status: 502, body: { error: 'comptes' } })
+  assert.deepEqual(f.appels, [])
+})
+
+await t('HS256 expiré, autre appli, autre émetteur : refusé SANS rien demander au serveur des comptes', async () => {
+  const s = fauxServeur({ id: SUB, email: 'camille.essai@exemple.test' })
+  assert.deepEqual(await verifierJeton(hs({ exp: MAINTENANT - 1 }), RL, MAINTENANT, s.f), { ok: false, raison: 'expire' })
+  assert.deepEqual(await verifierJeton(hs({ client_id: AUTRE_CLIENT }), RL, MAINTENANT, s.f), { ok: false, raison: 'client' })
+  assert.deepEqual(await verifierJeton(hs({ iss: 'https://autre.exemple.test/auth/v1' }), RL, MAINTENANT, s.f), { ok: false, raison: 'emetteur' })
+  assert.deepEqual(s.vus, [])
+})
+
+await t('HS256 sans réglage en ligne, ou ES256 sans clé : refusé', async () => {
+  const s = fauxServeur({ id: SUB, email: 'camille.essai@exemple.test' })
+  assert.deepEqual(await verifierJeton(hs(), R, MAINTENANT, s.f), { ok: false, raison: 'algorithme' })
+  assert.deepEqual(await verifierJeton(hs(), RL, MAINTENANT), { ok: false, raison: 'algorithme' })
+  assert.deepEqual(await verifierJeton(await signer(TETE, corpsBon()), RL, MAINTENANT, s.f), { ok: false, raison: 'cle_inconnue' })
+  assert.deepEqual(s.vus, [])
 })
 
 await t('demande : jeton et action entrer / demander seulement', () => {
