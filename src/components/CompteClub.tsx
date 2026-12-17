@@ -150,17 +150,19 @@ export function EntreeClub({ onAutre }: { onAutre: () => void }) {
   // Erreur (porte, réseau, jeton, serveur).
   const texte = etat.k === 'porte' ? etat.texte : etat.k === 'erreur' ? texteErreurClub(etat.genre, responsable) : texteErreurClub('serveur')
   const reessayer = etat.k === 'erreur' && (etat.genre === 'reseau' || etat.genre === 'session' || etat.genre === 'serveur') && jetonValable()
+  // Connecté à la porte par mot de passe : la porte fait quitter le compte puis propose Google ou le code par e-mail.
+  const preuve = etat.k === 'erreur' && etat.genre === 'preuve'
   return (
     <div className="card flex flex-col gap-3 p-5" data-testid="club-erreur">
-      <div className="text-sm font-extrabold">Connexion pas encore faite</div>
+      <div className="text-sm font-extrabold">{preuve ? 'Encore une étape' : 'Connexion pas encore faite'}</div>
       <p className="text-xs">{texte}</p>
       <button
         type="button"
         className="btn-primary min-h-11"
         disabled={busy}
-        onClick={() => (reessayer ? void verifier() : void partirVersLaPorte())}
+        onClick={() => (preuve ? changerDeCompte() : reessayer ? void verifier() : void partirVersLaPorte())}
       >
-        {reessayer ? 'Réessayer' : 'Continuer avec ton compte Nextar'}
+        {preuve ? 'Me reconnecter' : reessayer ? 'Réessayer' : 'Continuer avec ton compte Nextar'}
       </button>
       <button type="button" className="text-[11px] font-bold text-muted underline" onClick={onAutre}>
         Autres façons de se connecter

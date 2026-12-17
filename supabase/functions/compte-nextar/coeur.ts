@@ -4,11 +4,19 @@
 //
 // Le compte Nextar vit sur un AUTRE serveur des comptes (GoTrue de la pile hand-démo, serveur OAuth 2.1 : la « porte
 // unique », partage/compte-nextar/porte.js). L'appli y envoie la personne, reçoit au retour le jeton d'accès de son compte
-// Nextar et le remet ici. Deux façons de le vérifier (au moins une réglée) :
-//   - HORS LIGNE (ES256) : signature contrôlée avec la clé publique du serveur des comptes (CLUB_COMPTE_JWKS) ;
-//   - EN LIGNE (HS256, le cas de la pile hand le 17/12 : ses jetons sont signés avec son secret, qui ne quitte JAMAIS sa
-//     pile) : le serveur des comptes lui-même confirme le jeton (GET <CLUB_COMPTE_USER_URL>/user avec le jeton et sa clé
-//     publique CLUB_COMPTE_APIKEY, comme Training) ; son compte doit être celui du jeton (même id, même adresse).
+// Nextar et le remet ici. Le jeton est vérifié de deux façons (au moins une réglée ; les deux sur la VM) :
+//   - HORS LIGNE (ES256, ce que signe la pile hand) : signature contrôlée avec la clé publique du serveur des comptes
+//     (CLUB_COMPTE_JWKS) ;
+//   - EN LIGNE : le serveur des comptes lui-même confirme le jeton et que sa session n'est pas close (GET
+//     <CLUB_COMPTE_AUTH_INTERNE>/user, passage interne de la VM, ex. http://nextar-hand-auth:9999) ; son compte doit être
+//     celui du jeton (même id, même adresse). Un jeton HS256 n'est accepté que confirmé ainsi.
+// Puis la PREUVE DE LA BOÎTE MAIL (18/12, Geoffroy) : une adresse posée par un administrateur de hand-démo ne prouve rien.
+// La connexion en cours doit avoir prouvé la boîte : Google (même adresse, vérifiée par Google) ou code reçu par e-mail ;
+// jamais un simple mot de passe. Le jeton ne le dit pas (sa seule méthode amr est « oauth_provider/authorization_code ») :
+// la base du serveur des comptes le dit (hb_compte_preuve, supabase/088, appelée avec le jeton par
+// <CLUB_COMPTE_PREUVE_URL>/rpc/hb_compte_preuve et la clé publique CLUB_COMPTE_APIKEY). Sans preuve : 403
+// { error: 'preuve_requise' }, rien n'est rattaché ni demandé ; l'appli dit « Reconnecte-toi avec Google ou avec le code
+// reçu par e-mail ».
 //
 // Vérification du jeton (verifierJeton) :
 //   - ES256 avec une clé du réglage, ou HS256 confirmé en ligne ; rien d'autre (« none », RS256… refusés) ; clé ES256
@@ -45,8 +53,10 @@ export interface ClePublique {
 export interface Reglages {
   /** Clés publiques ES256 (vérification hors ligne) ; vide : seulement en ligne. */
   cles: ClePublique[]
-  /** Vérification en ligne des jetons HS256 : adresse du service des comptes (…/auth/v1) et sa clé publique (anon). */
-  enLigne: { url: string; apikey: string } | null
+  /** Service des comptes joint directement (GET /user, sans clé), ex. http://nextar-hand-auth:9999 ; '' : pas en ligne. */
+  authInterne: string
+  /** API de la base du serveur des comptes (…/rest/v1) et sa clé publique (anon) : preuve de la boîte mail. */
+  preuve: { url: string; apikey: string }
   /** Émetteur attendu (iss), sans barre finale. */
   iss: string
   /** Identifiant de l'appli hand sur le serveur des comptes (client OAuth). */
@@ -128,7 +138,7 @@ export function clesPubliques(texte: unknown): ClePublique[] {
 
 /** Adresse du service des comptes pour la vérification en ligne : https, ou http vers une adresse interne (nom simple,
  *  localhost, réseau privé) ; sans barre finale ; '' sinon. */
-export function adresseEnLigne(v: unknown): string {
+export function adresseInterne(v: unknown): string {
   try {
     const u = new URL(String(v ?? '').trim())
     if (u.username || u.password || u.search || u.hash) return ''
@@ -145,18 +155,26 @@ export function lireReglages(env: (cle: string) => string | undefined): Reglages
   const cles = clesPubliques(env('CLUB_COMPTE_JWKS') ?? '')
   const iss = emetteur(env('CLUB_COMPTE_ISS'))
   const client = (env('CLUB_COMPTE_CLIENT_ID') ?? '').trim().toLowerCase()
-  const url = adresseEnLigne(env('CLUB_COMPTE_USER_URL'))
+  const authInterne = adresseInterne(env('CLUB_COMPTE_AUTH_INTERNE'))
+  const url = adresseInterne(env('CLUB_COMPTE_PREUVE_URL'))
   const apikey = (env('CLUB_COMPTE_APIKEY') ?? '').trim()
-  const enLigne = url && /^[A-Za-z0-9._-]{20,4096}$/.test(apikey) ? { url, apikey } : null
-  if ((!cles.length && !enLigne) || !iss || !UUID.test(client)) return null
+  // Sans moyen de prouver la boîte mail, personne ne peut entrer : non réglé.
+  if (!url || !/^[A-Za-z0-9._-]{20,4096}$/.test(apikey)) return null
+  if ((!cles.length && !authInterne) || !iss || !UUID.test(client)) return null
   const responsable = (env('CLUB_COMPTE_RESPONSABLE') ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, 40)
-  return { cles, enLigne, iss, client, responsable }
+  return { cles, authInterne, preuve: { url, apikey }, iss, client, responsable }
 }
 
 /** Réponse du service des comptes à GET /user (vérification en ligne). */
 export type Confirmation = { id: string; email: string } | 'refuse' | 'injoignable'
 /** Demande la confirmation au service des comptes (index.ts : fetch ; faux dans le test). */
-export type Confirmer = (enLigne: { url: string; apikey: string }, jeton: string) => Promise<Confirmation>
+export type Confirmer = (authInterne: string, jeton: string) => Promise<Confirmation>
+
+/** Façon dont la connexion en cours a été faite à la porte (supabase/088). Seules « google » et « code » prouvent la boîte. */
+export type Preuve = 'google' | 'code' | 'mot_de_passe' | 'autre' | 'aucune'
+export const PREUVES_BOITE: readonly Preuve[] = ['google', 'code']
+/** Demande la preuve à la base du serveur des comptes, avec le jeton (index.ts : fetch ; faux dans le test). */
+export type Prouver = (preuve: { url: string; apikey: string }, jeton: string) => Promise<{ sub: string; preuve: Preuve } | 'injoignable'>
 
 /** Texte court sans caractères de contrôle (nom affiché). */
 const propre = (v: unknown, max: number) =>
@@ -164,7 +182,7 @@ const propre = (v: unknown, max: number) =>
 
 /**
  * Jeton d'accès d'un compte Nextar → le compte (sub, adresse, nom), ou la raison du refus. `maintenant` : secondes Unix.
- * `confirmer` : vérification en ligne des jetons HS256 (sans elle, ou sans réglage en ligne : HS256 refusé).
+ * `confirmer` : vérification en ligne (tous les jetons quand CLUB_COMPTE_AUTH_INTERNE est réglé ; HS256 refusé sans elle).
  */
 export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: number, confirmer?: Confirmer): Promise<Verification> {
   const non = (raison: Raison): Verification => ({ ok: false, raison })
@@ -182,7 +200,6 @@ export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: num
   if (!objet(tete) || !objet(corps)) return non('illisible')
   // Confirmation en ligne : demandée seulement APRÈS les contrôles du contenu (un jeton expiré ou d'une autre appli ne
   // part pas au serveur des comptes).
-  let enLigne = false
   if (tete.alg === 'ES256' && r.cles.length) {
     const kid = typeof tete.kid === 'string' ? tete.kid : ''
     const cle = kid ? r.cles.find((k) => k.kid === kid) : r.cles.length === 1 ? r.cles[0] : undefined
@@ -196,8 +213,8 @@ export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: num
       bon = false
     }
     if (!bon) return non('signature')
-  } else if (tete.alg === 'HS256' && r.enLigne && confirmer) {
-    enLigne = true
+  } else if (tete.alg === 'HS256' && r.authInterne && confirmer) {
+    // Signature vérifiée plus bas, par le serveur des comptes lui-même.
   } else if (tete.alg === 'ES256') {
     return non('cle_inconnue')
   } else {
@@ -218,8 +235,8 @@ export async function verifierJeton(jeton: unknown, r: Reglages, maintenant: num
   if (!EMAIL.test(email) || email.length > 254) return non('sans_adresse')
   const meta = objet(corps.user_metadata) ? corps.user_metadata : {}
   const nom = propre(meta.full_name, NOM_MAX) || propre(meta.name, NOM_MAX)
-  if (enLigne) {
-    const c = await confirmer!(r.enLigne!, jeton)
+  if (r.authInterne && confirmer) {
+    const c = await confirmer!(r.authInterne, jeton)
     if (c === 'injoignable') return non('injoignable')
     if (c === 'refuse' || c.id.trim().toLowerCase() !== sub || c.email.trim().toLowerCase() !== email) return non('signature')
   }
@@ -246,8 +263,10 @@ export interface Base {
   demander(c: Compte): Promise<'demande_envoyee' | 'deja_acces'>
   /** Session de la base hand pour ce compte (lien magique créé puis vérifié côté serveur) ; null : refusée. */
   ouvrirSession(email: string): Promise<{ access_token: string; refresh_token: string } | null>
-  /** Vérification en ligne des jetons HS256 (service des comptes, GET /user). */
+  /** Vérification en ligne (service des comptes, GET /user). */
   confirmer?: Confirmer
+  /** Preuve de la boîte mail (base du serveur des comptes, hb_compte_preuve). Absente : personne n'entre. */
+  prouver?: Prouver
 }
 
 export type Reponse = { status: number; body: Record<string, unknown> }
@@ -260,6 +279,12 @@ export async function traiter(corps: unknown, r: Reglages | null, base: Base, ma
   const v = await verifierJeton(d.jeton, r, maintenant, base.confirmer)
   if (!v.ok && v.raison === 'injoignable') return { status: 502, body: { error: 'comptes' } }
   if (!v.ok) return { status: 401, body: { error: 'jeton', raison: v.raison } }
+  // Preuve de la boîte mail AVANT tout rattachement ou demande.
+  const p = base.prouver ? await base.prouver(r.preuve, d.jeton) : 'injoignable'
+  if (p === 'injoignable') return { status: 502, body: { error: 'comptes' } }
+  const subPreuve = p.sub.trim().toLowerCase()
+  if (subPreuve && subPreuve !== v.compte.sub) return { status: 401, body: { error: 'jeton', raison: 'signature' } }
+  if (!subPreuve || !PREUVES_BOITE.includes(p.preuve)) return { status: 403, body: { error: 'preuve_requise' } }
   const responsable = r.responsable ? { responsable: r.responsable } : {}
   if (d.action === 'demander') {
     const s = await base.demander(v.compte)

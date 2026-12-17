@@ -2,8 +2,10 @@
 // demander l'accès (17/12, maquette 70). Règles et contrat : coeur.ts (pur, testé par npx jiti tools/test-compte-club.ts).
 //
 // - POST { jeton, action: 'entrer' | 'demander' } ; le jeton est celui du compte Nextar (serveur des comptes de la pile
-//   hand-démo, reçu par l'appli au retour de la porte), vérifié HORS LIGNE (ES256, clé publique en réglage) ou EN LIGNE
-//   (HS256 : le serveur des comptes confirme lui-même le jeton, GET …/user ; son secret ne quitte jamais sa pile).
+//   hand-démo, reçu par l'appli au retour de la porte), vérifié HORS LIGNE (ES256, clé publique en réglage) et EN LIGNE
+//   (le serveur des comptes confirme lui-même le jeton, GET /user par le passage interne de la VM) ; puis la connexion
+//   en cours doit avoir prouvé la boîte mail (Google ou code reçu par e-mail : hb_compte_preuve, supabase/088), sinon
+//   403 { error: 'preuve_requise' }.
 // - 'entrer' : compte de la base relié (ou même adresse e-mail) → session de la base hand : lien magique créé par
 //   l'administration du service des comptes de la pile (réseau interne), puis vérifié ici (token_hash) : rien n'est envoyé
 //   par e-mail ; la session est rendue à l'appli, qui la pose (setSession). Sinon { statut: 'pas_acces', … }.
@@ -14,14 +16,17 @@
 //
 // Réglages (environnement des fonctions de la pile club, .env de la VM, posés par club/poser-compte-club.sh) :
 //   CLUB_COMPTE_JWKS        clés publiques du serveur des comptes (JSON du JWKS ; seules les clés EC P-256 sont lues)
-//   CLUB_COMPTE_USER_URL    adresse du service des comptes pour la vérification en ligne (ex. https://…/auth/v1)
-//   CLUB_COMPTE_APIKEY      sa clé PUBLIQUE (anon) ; avec CLUB_COMPTE_USER_URL, ou CLUB_COMPTE_JWKS, ou les deux
+//   CLUB_COMPTE_AUTH_INTERNE service des comptes joint directement (réseau docker nextar-hand_default, sans clé), ex.
+//                           http://nextar-hand-auth:9999 (GET /user)
+//   CLUB_COMPTE_PREUVE_URL  API de la base du serveur des comptes par sa passerelle interne, ex.
+//                           http://nextar-hand-envoy:8000/rest/v1 (POST /rpc/hb_compte_preuve)
+//   CLUB_COMPTE_APIKEY      clé PUBLIQUE (anon) de la pile hand, pour cette passerelle
 //   CLUB_COMPTE_ISS         émetteur des jetons (ex. https://<serveur des comptes>/auth/v1)
 //   CLUB_COMPTE_CLIENT_ID   identifiant de l'appli hand sur le serveur des comptes (comptes-nextar/applis-inscrites.txt)
 //   CLUB_COMPTE_RESPONSABLE prénom affiché dans « Demander l'accès à … » (facultatif)
 // SUPABASE_URL, SUPABASE_ANON_KEY et SUPABASE_SERVICE_ROLE_KEY sont fournis par Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { lireReglages, traiter, type Base, type Confirmer, type Entree } from './coeur.ts'
+import { lireReglages, traiter, type Base, type Confirmer, type Entree, type Preuve, type Prouver } from './coeur.ts'
 
 // Mêmes origines que « video-club » et « transcrire » : localhost, réseau de la maison, Tailscale (.ts.net). L'appli appelle
 // la fonction depuis sa propre origine (même adresse que l'API) : ces en-têtes ne servent qu'aux essais.
@@ -43,10 +48,10 @@ function cors(req: Request): Record<string, string> {
 const sansSession = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 
 /** Vérification en ligne : le service des comptes reconnaît-il ce jeton ? (8 s au plus ; rien n'est journalisé.) */
-const confirmer: Confirmer = async (enLigne, jeton) => {
+const confirmer: Confirmer = async (authInterne, jeton) => {
   try {
-    const res = await fetch(`${enLigne.url}/user`, {
-      headers: { Authorization: `Bearer ${jeton}`, apikey: enLigne.apikey },
+    const res = await fetch(`${authInterne}/user`, {
+      headers: { Authorization: `Bearer ${jeton}` },
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
     })
@@ -59,11 +64,32 @@ const confirmer: Confirmer = async (enLigne, jeton) => {
   }
 }
 
+const PREUVES: readonly Preuve[] = ['google', 'code', 'mot_de_passe', 'autre', 'aucune']
+/** Preuve de la boîte mail : la base du serveur des comptes répond pour ce jeton (8 s au plus). */
+const prouver: Prouver = async (p, jeton) => {
+  try {
+    const res = await fetch(`${p.url}/rpc/hb_compte_preuve`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jeton}`, apikey: p.apikey, 'Content-Type': 'application/json' },
+      body: '{}',
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return 'injoignable'
+    const r = (await res.json()) as { sub?: unknown; preuve?: unknown }
+    const preuve = PREUVES.includes(r?.preuve as Preuve) ? (r.preuve as Preuve) : 'aucune'
+    return { sub: typeof r?.sub === 'string' ? r.sub : '', preuve }
+  } catch {
+    return 'injoignable'
+  }
+}
+
 function base(): Base {
   const url = Deno.env.get('SUPABASE_URL')!
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, sansSession)
   return {
     confirmer,
+    prouver,
     async entrer(c) {
       const { data, error } = await db.rpc('hb_compte_nextar_entrer', { p_sub: c.sub, p_email: c.email, p_nom: c.nom || null })
       if (error) throw new Error('entrer')

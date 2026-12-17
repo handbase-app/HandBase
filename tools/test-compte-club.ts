@@ -7,7 +7,7 @@
 //
 //   npx jiti tools/test-compte-club.ts
 import assert from 'node:assert/strict'
-import { adresseEnLigne, clesPubliques, lireDemande, lireReglages, traiter, verifierJeton, type Base, type Compte, type Confirmation, type Confirmer, type Reglages } from '../supabase/functions/compte-nextar/coeur'
+import { adresseInterne, clesPubliques, lireDemande, lireReglages, traiter, verifierJeton, type Base, type Compte, type Confirmation, type Confirmer, type Preuve, type Reglages } from '../supabase/functions/compte-nextar/coeur'
 
 let n = 0
 const t = async (nom: string, f: () => Promise<void> | void) => {
@@ -66,6 +66,8 @@ const env: Record<string, string> = {
   CLUB_COMPTE_ISS: ISS + '/',
   CLUB_COMPTE_CLIENT_ID: CLIENT.toUpperCase(),
   CLUB_COMPTE_RESPONSABLE: 'Prénom​',
+  CLUB_COMPTE_PREUVE_URL: 'http://nextar-hand-envoy:8000/rest/v1/',
+  CLUB_COMPTE_APIKEY: 'cle.publique-anon_du-serveur-des-comptes',
 }
 const R = lireReglages((k) => env[k]) as Reglages
 
@@ -79,7 +81,7 @@ await t('réglages : clés EC publiques seulement, émetteur sans barre finale, 
 })
 
 await t('réglages incomplets : null (la fonction répond 503 non_configure)', () => {
-  for (const manque of ['CLUB_COMPTE_JWKS', 'CLUB_COMPTE_ISS', 'CLUB_COMPTE_CLIENT_ID']) {
+  for (const manque of ['CLUB_COMPTE_JWKS', 'CLUB_COMPTE_ISS', 'CLUB_COMPTE_CLIENT_ID', 'CLUB_COMPTE_PREUVE_URL', 'CLUB_COMPTE_APIKEY']) {
     assert.equal(lireReglages((k) => (k === manque ? undefined : env[k])), null, manque)
   }
   assert.equal(lireReglages((k) => (k === 'CLUB_COMPTE_ISS' ? 'http://comptes.exemple.test/auth/v1' : env[k])), null, 'http refusé')
@@ -173,14 +175,15 @@ await t('autres refus : usage, anonyme, sans compte, sans adresse, illisible', a
 
 // ---------- Vérification en ligne (HS256, le cas de la pile hand) ----------
 
-const APIKEY = 'cle.publique-anon_du-serveur-des-comptes'
-const envLigne: Record<string, string> = { ...env, CLUB_COMPTE_JWKS: '', CLUB_COMPTE_USER_URL: ISS + '/', CLUB_COMPTE_APIKEY: APIKEY }
+const APIKEY = env.CLUB_COMPTE_APIKEY
+const AUTH_INTERNE = 'http://nextar-hand-auth:9999'
+const envLigne: Record<string, string> = { ...env, CLUB_COMPTE_JWKS: '', CLUB_COMPTE_AUTH_INTERNE: AUTH_INTERNE + '/', CLUB_COMPTE_APIKEY: APIKEY }
 const RL = lireReglages((k) => envLigne[k]) as Reglages
 const hs = (x: Record<string, unknown> = {}) => `${b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${b64(JSON.stringify(corpsBon(x)))}.${b64('signature-du-secret-de-la-pile')}`
 function fauxServeur(reponse: Confirmation) {
   const vus: string[] = []
   const f: Confirmer = async (enLigne, jeton) => {
-    assert.deepEqual(enLigne, { url: ISS, apikey: APIKEY })
+    assert.equal(enLigne, AUTH_INTERNE)
     vus.push(jeton)
     return reponse
   }
@@ -188,13 +191,13 @@ function fauxServeur(reponse: Confirmation) {
 }
 
 await t('réglages en ligne : adresse du service des comptes + clé publique, sans JWKS', () => {
-  assert.ok(RL && RL.cles.length === 0 && RL.enLigne?.url === ISS)
-  assert.equal(lireReglages((k) => (k === 'CLUB_COMPTE_APIKEY' ? '' : envLigne[k])), null, 'sans clé')
-  assert.equal(lireReglages((k) => (k === 'CLUB_COMPTE_USER_URL' ? 'ftp://x' : envLigne[k])), null, 'adresse douteuse')
-  assert.equal(adresseEnLigne('http://kong:8000/auth/v1/'), 'http://kong:8000/auth/v1')
-  assert.equal(adresseEnLigne('http://172.17.0.1:8000/auth/v1'), 'http://172.17.0.1:8000/auth/v1')
-  assert.equal(adresseEnLigne('http://comptes.exemple.test/auth/v1'), '', 'http vers Internet refusé')
-  assert.equal(adresseEnLigne('https://x:y@comptes.exemple.test/auth/v1'), '')
+  assert.ok(RL && RL.cles.length === 0 && RL.authInterne === AUTH_INTERNE)
+  assert.deepEqual(RL.preuve, { url: 'http://nextar-hand-envoy:8000/rest/v1', apikey: APIKEY })
+  assert.equal(lireReglages((k) => (k === 'CLUB_COMPTE_AUTH_INTERNE' ? 'ftp://x' : envLigne[k])), null, 'ni clé ni passage interne')
+  assert.equal(adresseInterne('http://nextar-hand-auth:9999/'), 'http://nextar-hand-auth:9999')
+  assert.equal(adresseInterne('http://172.17.0.1:8000/auth/v1'), 'http://172.17.0.1:8000/auth/v1')
+  assert.equal(adresseInterne('http://comptes.exemple.test/auth/v1'), '', 'http vers Internet refusé')
+  assert.equal(adresseInterne('https://x:y@comptes.exemple.test/auth/v1'), '')
 })
 
 await t('HS256 confirmé par le serveur des comptes (même id, même adresse) : accepté', async () => {
@@ -240,10 +243,17 @@ await t('demande : jeton et action entrer / demander seulement', () => {
 
 // ---------- Parcours avec une base factice ----------
 
-function fausseBase(etat: { lie?: boolean; demande?: boolean; session?: boolean }) {
+function fausseBase(etat: { lie?: boolean; demande?: boolean; session?: boolean; preuve?: Preuve | 'injoignable'; subPreuve?: string }) {
   const appels: string[] = []
   const vus: Compte[] = []
+  const preuves: string[] = []
   const b: Base = {
+    async prouver(p, jeton) {
+      assert.deepEqual(p, R.preuve)
+      preuves.push(jeton)
+      const v = etat.preuve ?? 'google'
+      return v === 'injoignable' ? v : { sub: etat.subPreuve ?? SUB, preuve: v }
+    },
     async entrer(c) {
       appels.push('entrer')
       vus.push(c)
@@ -261,7 +271,7 @@ function fausseBase(etat: { lie?: boolean; demande?: boolean; session?: boolean 
       return etat.session === false ? null : { access_token: 'acces-club', refresh_token: 'renouveau-club' }
     },
   }
-  return { b, appels, vus }
+  return { b, appels, vus, preuves }
 }
 
 await t('entrer avec accès : session de la base hand', async () => {
@@ -299,6 +309,54 @@ await t('refus : jeton invalide (401, rien demandé à la base), réglages absen
   assert.deepEqual(await traiter({ action: 'entrer' }, R, f.b, MAINTENANT), { status: 400, body: { error: 'demande' } })
   const g = fausseBase({ lie: true, session: false })
   assert.deepEqual(await traiter({ jeton: await signer(TETE, corpsBon()), action: 'entrer' }, R, g.b, MAINTENANT), { status: 502, body: { error: 'session' } })
+})
+
+await t('preuve de la boîte : Google et code ouvrent ; demander aussi', async () => {
+  for (const preuve of ['google', 'code'] as const) {
+    const f = fausseBase({ lie: true, preuve })
+    assert.equal((await traiter({ jeton: await signer(TETE, corpsBon()), action: 'entrer' }, R, f.b, MAINTENANT)).body.statut, 'ok', preuve)
+    const g = fausseBase({ preuve })
+    assert.equal((await traiter({ jeton: await signer(TETE, corpsBon()), action: 'demander' }, R, g.b, MAINTENANT)).body.statut, 'demande_envoyee', preuve)
+  }
+})
+
+await t('sans preuve (mot de passe, autre, aucune) : 403 preuve_requise, rien rattaché ni demandé', async () => {
+  for (const preuve of ['mot_de_passe', 'autre', 'aucune'] as const) {
+    for (const action of ['entrer', 'demander']) {
+      const f = fausseBase({ preuve })
+      assert.deepEqual(await traiter({ jeton: await signer(TETE, corpsBon()), action }, R, f.b, MAINTENANT), { status: 403, body: { error: 'preuve_requise' } }, `${preuve} ${action}`)
+      assert.deepEqual(f.appels, [])
+    }
+  }
+})
+
+await t('administrateur entré par mot de passe : refusé même si son compte existe (adresse posée par un administrateur)', async () => {
+  const f = fausseBase({ lie: true, preuve: 'mot_de_passe' })
+  const jeton = await signer(TETE, corpsBon({ email: 'admin@exemple.test', user_metadata: { full_name: 'Admin Fictif' } }))
+  assert.deepEqual(await traiter({ jeton, action: 'entrer' }, R, f.b, MAINTENANT), { status: 403, body: { error: 'preuve_requise' } })
+  assert.deepEqual(f.appels, [], 'ni rattachement ni session')
+})
+
+await t('preuve : serveur muet → 502 ; preuve d’un autre compte → 401 ; jeton refusé → preuve jamais demandée', async () => {
+  const f = fausseBase({ lie: true, preuve: 'injoignable' })
+  assert.deepEqual(await traiter({ jeton: await signer(TETE, corpsBon()), action: 'entrer' }, R, f.b, MAINTENANT), { status: 502, body: { error: 'comptes' } })
+  const g = fausseBase({ lie: true, subPreuve: '99999999-2222-4333-8444-555555555555' })
+  assert.deepEqual(await traiter({ jeton: await signer(TETE, corpsBon()), action: 'entrer' }, R, g.b, MAINTENANT), { status: 401, body: { error: 'jeton', raison: 'signature' } })
+  const h = fausseBase({ lie: true, subPreuve: '' })
+  assert.deepEqual(await traiter({ jeton: await signer(TETE, corpsBon()), action: 'entrer' }, R, h.b, MAINTENANT), { status: 403, body: { error: 'preuve_requise' } })
+  const k = fausseBase({ lie: true })
+  await traiter({ jeton: await signer(TETE, corpsBon({ exp: MAINTENANT - 1 })), action: 'entrer' }, R, k.b, MAINTENANT)
+  assert.deepEqual(k.preuves, [])
+  const { prouver: _sans, ...sansPreuve } = fausseBase({ lie: true }).b
+  assert.deepEqual(await traiter({ jeton: await signer(TETE, corpsBon()), action: 'entrer' }, R, sansPreuve, MAINTENANT), { status: 502, body: { error: 'comptes' } })
+})
+
+await t('ES256 avec passage interne : le serveur des comptes confirme aussi (session close → refusé)', async () => {
+  const RC = lireReglages((k) => (k === 'CLUB_COMPTE_AUTH_INTERNE' ? AUTH_INTERNE : env[k])) as Reglages
+  assert.ok(RC.cles.length === 1 && RC.authInterne === AUTH_INTERNE)
+  assert.ok((await verifierJeton(await signer(TETE, corpsBon()), RC, MAINTENANT, fauxServeur({ id: SUB, email: 'camille.essai@exemple.test' }).f)).ok)
+  assert.deepEqual(await verifierJeton(await signer(TETE, corpsBon()), RC, MAINTENANT, fauxServeur('refuse').f), { ok: false, raison: 'signature' })
+  assert.deepEqual(await verifierJeton(await signer(TETE, corpsBon(), B.prive), RC, MAINTENANT, fauxServeur({ id: SUB, email: 'camille.essai@exemple.test' }).f), { ok: false, raison: 'signature' })
 })
 
 await t('réponses : jamais l’adresse ni le nom du compte', async () => {

@@ -67,6 +67,9 @@ t('réponses de la fonction', () => {
   assert.deepEqual(lireReponseClub(200, { statut: 'deja_acces' }), { k: 'deja_acces' })
   assert.deepEqual(lireReponseClub(401, { error: 'jeton', raison: 'expire' }), { k: 'erreur', genre: 'jeton_perime' })
   assert.deepEqual(lireReponseClub(401, { error: 'jeton', raison: 'client' }), { k: 'erreur', genre: 'jeton' })
+  assert.deepEqual(lireReponseClub(403, { error: 'preuve_requise' }), { k: 'erreur', genre: 'preuve' })
+  assert.match(texteErreurClub('preuve'), /^Reconnecte-toi avec Google ou avec le code reçu par e-mail/)
+  assert.deepEqual(lireReponseClub(502, { error: 'comptes' }), { k: 'erreur', genre: 'serveur' })
   assert.deepEqual(lireReponseClub(503, { error: 'non_configure' }), { k: 'erreur', genre: 'non_configure' })
   assert.deepEqual(lireReponseClub(404, null), { k: 'erreur', genre: 'non_configure' })
   assert.deepEqual(lireReponseClub(502, { error: 'session' }), { k: 'erreur', genre: 'session' })
@@ -79,12 +82,12 @@ t('textes : tutoiement, responsable ou « un administrateur », jamais l’ancie
   assert.equal(libelleDemander(''), 'Demander l’accès')
   assert.match(texteErreurClub('session', 'Prénom'), /demande à Prénom/)
   assert.match(texteErreurClub('session'), /demande à un administrateur/)
-  const genres: GenreErreurClub[] = ['reseau', 'jeton_perime', 'jeton', 'non_configure', 'session', 'serveur']
+  const genres: GenreErreurClub[] = ['reseau', 'jeton_perime', 'jeton', 'preuve', 'non_configure', 'session', 'serveur']
   for (const g of genres) {
     assert.ok(texteErreurClub(g).length > 10)
     assert.doesNotMatch(texteErreurClub(g), /handbase|vous /i)
   }
-  for (const f of ['src/components/CompteClub.tsx', 'src/compteClub.ts', 'src/compteClubCore.ts', 'supabase/functions/compte-nextar/coeur.ts', 'supabase/087_compte_nextar_club.sql']) {
+  for (const f of ['src/components/CompteClub.tsx', 'src/compteClub.ts', 'src/compteClubCore.ts', 'supabase/functions/compte-nextar/coeur.ts', 'supabase/087_compte_nextar_club.sql', 'supabase/088_compte_nextar_preuve.sql']) {
     assert.doesNotMatch(readFileSync(f, 'utf8'), /handbase/i, f)
   }
 })

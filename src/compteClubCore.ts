@@ -64,7 +64,7 @@ export type ReponseClub =
   /** Erreur : genre pour le texte (texteErreurClub). */
   | { k: 'erreur'; genre: GenreErreurClub }
 
-export type GenreErreurClub = 'reseau' | 'jeton_perime' | 'jeton' | 'non_configure' | 'session' | 'serveur'
+export type GenreErreurClub = 'reseau' | 'jeton_perime' | 'jeton' | 'preuve' | 'non_configure' | 'session' | 'serveur'
 
 const texte = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, max) : '')
 
@@ -82,6 +82,8 @@ export function lireReponseClub(status: number, corps: unknown): ReponseClub {
     return { k: 'erreur', genre: 'serveur' }
   }
   if (status === 401) return { k: 'erreur', genre: b.raison === 'expire' ? 'jeton_perime' : 'jeton' }
+  // Connexion à la porte par simple mot de passe : la boîte mail n'est pas prouvée (supabase/088).
+  if (status === 403 && b.error === 'preuve_requise') return { k: 'erreur', genre: 'preuve' }
   if (status === 503 && b.error === 'non_configure') return { k: 'erreur', genre: 'non_configure' }
   // 404 : fonction pas encore posée sur le serveur ; même texte que « pas encore en service ».
   if (status === 404) return { k: 'erreur', genre: 'non_configure' }
@@ -99,6 +101,8 @@ export function texteErreurClub(genre: GenreErreurClub, responsable = ''): strin
       return 'Ta connexion au compte Nextar a expiré : reconnecte-toi.'
     case 'jeton':
       return 'Ce compte Nextar n’a pas pu être vérifié ici : reconnecte-toi, ou utilise une autre façon de te connecter.'
+    case 'preuve':
+      return 'Reconnecte-toi avec Google ou avec le code reçu par e-mail : c’est ce qui montre que l’adresse est bien la tienne.'
     case 'non_configure':
       return 'L’entrée par le compte Nextar n’est pas encore en service ici : utilise une autre façon de te connecter.'
     case 'session':
