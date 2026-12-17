@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react'
-import type { Player, Video } from '../db'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import type { Player } from '../db'
 import {
   actionLabel,
   isNew,
   matchLine,
   matchTitle,
   minuteOf,
+  momentsFor,
   playable,
   scoreAfter,
   scoreText,
   summary,
-  toVideo,
   visibleFor,
   type FilmedAction,
   type FilmedMatch,
@@ -18,18 +18,23 @@ import {
 import { filmedSource } from '../filmedMatchesApi'
 import { useRole } from '../roles'
 import { Icon, InfoButton } from './ui'
-import { closeVideo, openVideo, useDockOpen, useDockOwner, useDockPublish } from './VideoDock'
+import type { PlayMode } from '../simplePlayer'
+
+// Chargé au premier « ▶ » seulement.
+const SimplePlayer = lazy(() => import('./SimplePlayer'))
 
 /*
  * « Matchs filmés » en tête de l'onglet Vidéos d'une fiche joueur (maquette 14, direction A) : une carte par match (qui
  * contre qui, catégorie, date, score, résumé factuel, « Nouveau »), la plus récente ouverte ; dedans, ses actions dans
- * l'ordre du match (minute, type, score). Toucher une action la joue dans le lecteur de l'appli (VideoDock), « Tout
- * enchaîner » les enchaîne ; le lecteur garde ses pastilles par type, ⏮ ⏭ et « Voir les actions ».
+ * l'ordre du match (minute, type, score). Toucher une action la joue dans le lecteur simple posé en tête du match
+ * (maquette 62 v4 : ⏮ ⏭ et ralenti sur l'image, rien d'autre), « Tout enchaîner » les enchaîne, « Match entier » lit la
+ * vidéo d'un bout à l'autre (⏮ ⏭ sautent alors d'une action du joueur à l'autre).
  * Calculs et règles de visibilité : src/filmedMatches.ts ; source : src/filmedMatchesApi.ts (rien en installation réelle
  * tant que le service de lecture n'est pas en ligne : la section ne s'affiche pas).
  */
 
-type Opened = { video: Video; moment?: number; chain: boolean }
+/** Lecteur ouvert : match, adresse de la vidéo, action de départ, façon de lire ; n : ouverture (relance au même réglage). */
+type Opened = { code: string; url: string; fallback?: string; start: number; mode: PlayMode; n: number }
 
 /**
  * `focus` : match à ouvrir et à montrer (identifiant de l'événement, ?match=… : « ▶ » d'un match de l'onglet Matchs).
@@ -41,9 +46,8 @@ export function FilmedMatches({ player, focus }: { player: Player; focus?: strin
   const [busy, setBusy] = useState<string>()
   const [note, setNote] = useState('')
   const [opened, setOpened] = useState<Opened>()
-  const owner = `filmed:${player.id}`
-  useDockOwner(owner)
-  const playing = useDockOpen(owner)
+  // Action en cours dans le lecteur (ligne marquée dans la liste).
+  const [cur, setCur] = useState<number>()
 
   useEffect(() => {
     let live = true
@@ -56,14 +60,6 @@ export function FilmedMatches({ player, focus }: { player: Player; focus?: strin
       live = false
     }
   }, [player])
-
-  // Réglages du lecteur tant que la vidéo ouverte est la nôtre.
-  useDockPublish(
-    owner,
-    playing && opened && playing.v.id === opened.video.id
-      ? { video: opened.video, moment: opened.moment, onClose: closeVideo, chain: opened.chain }
-      : undefined,
-  )
 
   const shown = list ? visibleFor(role, list) : []
   const focused = focus && shown.some((m) => m.code === focus) ? focus : undefined
@@ -84,16 +80,15 @@ export function FilmedMatches({ player, focus }: { player: Player; focus?: strin
   // Par défaut, le match visé, sinon le plus récent, est ouvert ; null : tous fermés.
   const current = openCode === undefined ? (focused ?? shown[0].code) : openCode
 
-  const play = async (m: FilmedMatch, moment: number | undefined, chain: boolean) => {
+  const play = async (m: FilmedMatch, start: number, mode: PlayMode) => {
     if (!navigator.onLine) return setNote('Hors ligne : la vidéo pourra se lire une fois la connexion revenue.')
     setNote('')
     setBusy(m.code)
     try {
-      const url = await filmedSource.videoUrl(m.code)
-      if (!url) return setNote('Cette vidéo n’est pas lisible pour l’instant. Réessaie plus tard.')
-      const video = toVideo(m, player.id, url)
-      setOpened({ video, moment, chain })
-      openVideo(owner, video, moment)
+      const src = await filmedSource.videoUrl(m.code)
+      if (!src) return setNote('Cette vidéo n’est pas lisible pour l’instant. Réessaie plus tard.')
+      setCur(mode === 'whole' ? undefined : start)
+      setOpened((o) => ({ code: m.code, url: src.url, fallback: src.fallback, start, mode, n: (o?.n ?? 0) + 1 }))
     } catch {
       setNote('La vidéo n’a pas pu être ouverte (connexion ?). Réessaie plus tard.')
     } finally {
@@ -128,8 +123,15 @@ export function FilmedMatches({ player, focus }: { player: Player; focus?: strin
             open={current === m.code}
             busy={busy === m.code}
             canConfirm={role !== 'observateur'}
-            onToggle={() => setOpenCode(current === m.code ? null : m.code)}
-            onPlay={(i, chain) => play(m, i, chain)}
+            onToggle={() => {
+              // Fermer le match arrête son lecteur.
+              if (current === m.code && opened?.code === m.code) setOpened(undefined)
+              setOpenCode(current === m.code ? null : m.code)
+            }}
+            onPlay={(i, mode) => play(m, i, mode)}
+            player={opened?.code === m.code ? opened : undefined}
+            cur={opened?.code === m.code ? cur : undefined}
+            onIndex={setCur}
           />
         ))}
       </div>
@@ -149,15 +151,32 @@ function MatchCard({
   canConfirm,
   onToggle,
   onPlay,
+  player,
+  cur,
+  onIndex,
 }: {
   m: FilmedMatch
   open: boolean
   busy: boolean
   canConfirm: boolean
   onToggle: () => void
-  onPlay: (moment: number | undefined, chain: boolean) => void
+  onPlay: (start: number, mode: PlayMode) => void
+  /** Lecteur ouvert sur ce match. */
+  player?: Opened
+  cur?: number
+  onIndex: (i: number) => void
 }) {
   const actions = playable(m)
+  const moments = useMemo(() => momentsFor(m), [m])
+  // Ligne sous l'image : « Tir · 7′ · 3 – 3 » (mêmes mots que la liste).
+  const caption = (i: number) => {
+    const a = actions[i]
+    if (!a) return null
+    const min = minuteOf(a.temps)
+    const s = scoreText(scoreAfter(a))
+    // ’ plutôt que ′ : le ′ de Barlow laisse un blanc avant le « · » (même choix que la maquette 62).
+    return [actionLabel(a), min ? `${min}’` : '', s].filter(Boolean).join(' · ')
+  }
   const title = matchTitle(m)
   const fresh = isNew(m)
   const id = `filmed-${m.code}`
@@ -184,19 +203,30 @@ function MatchCard({
 
       {open && (
         <div id={id} className="border-t border-line px-2.5 pt-2 pb-2.5">
+          {player && (
+            <Suspense fallback={<div className="mb-2 aspect-video w-full rounded-md bg-black" />}>
+              <SimplePlayer key={player.n} url={player.url} fallback={player.fallback} moments={moments} start={player.start} mode={player.mode} caption={caption} onIndex={onIndex} />
+            </Suspense>
+          )}
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted">
+            <span className="text-[11px] whitespace-nowrap text-muted">
               {actions.length} action{actions.length > 1 ? 's' : ''}
             </span>
-            <button type="button" disabled={busy} onClick={() => onPlay(0, true)} className="btn btn-primary inline-flex shrink-0 items-center gap-1.5 px-3 py-1 text-xs whitespace-nowrap">
-              <Icon name="play" className="h-3.5 w-3.5" filled />
-              Tout enchaîner
-            </button>
+            <span className="flex shrink-0 items-center gap-1.5">
+              <button type="button" disabled={busy} onClick={() => onPlay(0, 'chain')} className="btn btn-primary inline-flex items-center gap-1.5 px-3 py-1 text-xs whitespace-nowrap">
+                <Icon name="play" className="h-3.5 w-3.5" filled />
+                Tout enchaîner
+              </button>
+              <button type="button" disabled={busy} onClick={() => onPlay(0, 'whole')} className="btn inline-flex items-center gap-1.5 px-3 py-1 text-xs whitespace-nowrap" title="Toute la vidéo du match, d’un bout à l’autre">
+                <Icon name="play" className="h-3.5 w-3.5" />
+                Match entier
+              </button>
+            </span>
           </div>
           <ol className="flex flex-col gap-1" aria-label={`Actions du match ${title}`}>
             {actions.map((a, i) => (
               <li key={i}>
-                <ActionRow a={a} disabled={busy} onPlay={() => onPlay(i, false)} />
+                <ActionRow a={a} disabled={busy} on={cur === i} onPlay={() => onPlay(i, 'one')} />
               </li>
             ))}
           </ol>
@@ -206,7 +236,7 @@ function MatchCard({
   )
 }
 
-function ActionRow({ a, disabled, onPlay }: { a: FilmedAction; disabled: boolean; onPlay: () => void }) {
+function ActionRow({ a, disabled, on, onPlay }: { a: FilmedAction; disabled: boolean; on: boolean; onPlay: () => void }) {
   const min = minuteOf(a.temps)
   const label = actionLabel(a)
   const s = scoreText(scoreAfter(a))
@@ -215,7 +245,8 @@ function ActionRow({ a, disabled, onPlay }: { a: FilmedAction; disabled: boolean
       type="button"
       disabled={disabled}
       onClick={onPlay}
-      className="flex min-h-[40px] w-full items-center gap-2.5 rounded border border-transparent bg-panel px-2 py-1.5 text-left text-xs hover:border-accent"
+      aria-current={on || undefined}
+      className={`flex min-h-[40px] w-full items-center gap-2.5 rounded border bg-panel px-2 py-1.5 text-left text-xs hover:border-accent ${on ? 'border-accent bg-accent/10' : 'border-transparent'}`}
       title={`${label}${min ? ` à la ${min}e minute` : ''} — jouer ce passage`}
     >
       <span className="w-9 shrink-0 text-right font-bold text-muted tabular-nums">{min ? `${min}′` : ''}</span>
