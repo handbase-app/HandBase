@@ -16,10 +16,11 @@
 //
 // Réglages (environnement des fonctions de la pile club, .env de la VM, posés par club/poser-compte-club.sh) :
 //   CLUB_COMPTE_JWKS        clés publiques du serveur des comptes (JSON du JWKS ; seules les clés EC P-256 sont lues)
-//   CLUB_COMPTE_AUTH_INTERNE service des comptes joint directement (réseau docker nextar-hand_default, sans clé), ex.
-//                           http://nextar-hand-auth:9999 (GET /user)
-//   CLUB_COMPTE_PREUVE_URL  API de la base du serveur des comptes par sa passerelle interne, ex.
-//                           http://nextar-hand-envoy:8000/rest/v1 (POST /rpc/hb_compte_preuve)
+//   CLUB_COMPTE_AUTH_INTERNE service des comptes joint sans passer par Internet (GET /user, sans clé) : sur la VM, le
+//                           relais http://nextar-club-relais-comptes:9999 (nextar-serveur, club/relais-comptes), qui
+//                           mène à nextar-hand-auth:9999 ; les fonctions du club ne sont pas sur le réseau de la pile hand
+//   CLUB_COMPTE_PREUVE_URL  API de la base du serveur des comptes (POST /rpc/hb_compte_preuve) : sur la VM,
+//                           http://nextar-club-relais-comptes:9999/rest/v1 (→ passerelle nextar-hand-envoy:8000)
 //   CLUB_COMPTE_APIKEY      clé PUBLIQUE (anon) de la pile hand, pour cette passerelle
 //   CLUB_COMPTE_ISS         émetteur des jetons (ex. https://<serveur des comptes>/auth/v1)
 //   CLUB_COMPTE_CLIENT_ID   identifiant de l'appli hand sur le serveur des comptes (comptes-nextar/applis-inscrites.txt)

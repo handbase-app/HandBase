@@ -53,7 +53,7 @@ export interface ClePublique {
 export interface Reglages {
   /** Clés publiques ES256 (vérification hors ligne) ; vide : seulement en ligne. */
   cles: ClePublique[]
-  /** Service des comptes joint directement (GET /user, sans clé), ex. http://nextar-hand-auth:9999 ; '' : pas en ligne. */
+  /** Service des comptes joint directement (GET /user, sans clé), ex. le relais http://nextar-club-relais-comptes:9999 ; '' : pas en ligne. */
   authInterne: string
   /** API de la base du serveur des comptes (…/rest/v1) et sa clé publique (anon) : preuve de la boîte mail. */
   preuve: { url: string; apikey: string }
