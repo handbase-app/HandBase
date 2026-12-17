@@ -2,6 +2,7 @@ import { db, DEMO, TRIAL, type Player } from './db'
 import type { FilmedAction, FilmedMatch, Side, StudioRole, StudioType } from './filmedMatches'
 import { filmedFromEvents, matchVideo } from './playerMatchStats'
 import { clubVideoUrl } from './clubVideo'
+import type { CutTable } from './videoCut'
 
 /*
  * Source des « Matchs filmés » (src/filmedMatches.ts).
@@ -21,9 +22,10 @@ import { clubVideoUrl } from './clubVideo'
  * À brancher plus tard : le catalogue de Studio dans Cloudflare D1 (liaison n° → fiche, identifiants seulement).
  */
 
-/** Vidéo à lire : `url` d'abord, `fallback` si elle ne se lit pas. */
+/** Vidéo à lire : `url` d'abord (copie coupée : `cut`), `fallback` (vidéo entière) si elle ne se lit pas. */
 export interface VideoSource {
   url: string
+  cut?: CutTable
   fallback?: string
 }
 
@@ -58,7 +60,7 @@ async function eventVideoUrl(code: string): Promise<VideoSource | undefined> {
   const link = matchVideo(ev, videos)?.url
   if (!link) return undefined
   const r2 = await clubVideoUrl(ev.matchSheet?.code)
-  return r2 ? { url: r2, fallback: link } : { url: link }
+  return r2 ? { ...r2, fallback: link } : { url: link }
 }
 
 const local: FilmedSource = {

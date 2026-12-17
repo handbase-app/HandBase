@@ -3,6 +3,7 @@ import type { VideoMoment } from '../db'
 import { embedOf } from '../videos'
 import { atEnd, boundsOf, counter, FADE_AFTER, finished, indexAt, nextIndex, nextRate, prevIndex, rateLabel, reached, type PlayMode } from '../simplePlayer'
 import { ADAPTERS, type Ctl } from './videoAdapters'
+import { cutControls, toCopy, type CutTable } from '../videoCut'
 import { Icon } from './ui'
 
 /*
@@ -16,6 +17,7 @@ import { Icon } from './ui'
 
 export default function SimplePlayer({
   url,
+  cut,
   fallback,
   moments,
   start,
@@ -25,6 +27,8 @@ export default function SimplePlayer({
 }: {
   /** Adresse de la vidéo (fichier direct, YouTube ou Vimeo). */
   url: string
+  /** Table de la copie coupée servie à `url` (instants convertis : src/videoCut.ts) ; jamais pour le secours. */
+  cut?: CutTable
   /** Adresse de secours si la vidéo ne se lit pas (copie Cloudflare absente : lien YouTube de l'événement). */
   fallback?: string
   /** Actions du joueur, triées par début (bornes : dur, sinon passage par défaut). */
@@ -80,7 +84,9 @@ export default function SimplePlayer({
   }
 
   // Prêt : l'action demandée (ou le début du match entier) se lance.
-  const onCtl = (c: Ctl) => {
+  const onCtl = (raw: Ctl) => {
+    // Copie coupée : le lecteur parle en secondes de la vidéo entière (celle du calage).
+    const c = cut && src === url ? cutControls(raw, cut) : raw
     setCtl(c)
     c.setRate(rate)
     // Après un passage au secours, on reprend où on en était.
@@ -89,6 +95,11 @@ export default function SimplePlayer({
       c.seek(i >= 0 ? boundsOf(moments, i).at : 0)
       c.play()
     } else go(i >= 0 ? i : start, c)
+  }
+  // Position de départ posée sur la vidéo elle-même (avant le premier saut) : dans la copie si elle est coupée.
+  const startAt = () => {
+    const t = mode === 'whole' ? 0 : (moments[start]?.at ?? 0)
+    return cut && src === url ? toCopy(cut, t) : t
   }
   const onFail = () => {
     if (fallback && src !== fallback) {
@@ -220,7 +231,7 @@ export default function SimplePlayer({
         onKeyDown={onKey}
       >
         {Adapter && !failed ? (
-          <Adapter key={src} embed={embed!} start={mode === 'whole' ? 0 : (moments[start]?.at ?? 0)} onCtl={onCtl} onFail={onFail} />
+          <Adapter key={src} embed={embed!} start={startAt()} onCtl={onCtl} onFail={onFail} />
         ) : (
           <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/80">La vidéo n’a pas pu être lue ici. Réessaie plus tard.</div>
         )}
