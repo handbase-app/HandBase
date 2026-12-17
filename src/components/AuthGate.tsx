@@ -19,6 +19,8 @@ import { parMotDePasse, terminerLiaison } from '../compteNextar'
 import { actionPorte, ligneConnexion, lireDemandePorte, prenomInitiale } from '../applisNextar'
 import { attentePorte, garderAttente } from '../passageNextar'
 import { PorteNextar } from './PorteNextar'
+import { BoutonCompteNextar, EntreeClub } from './CompteClub'
+import { retourClubEnAttente } from '../compteClub'
 
 /**
  * Lien d'accès envoyé par un administrateur : …/#acces=<e-mail>:<mot de passe provisoire>.
@@ -189,11 +191,24 @@ export function AuthGate({ children }: { children: ReactNode }) {
   // Demande d'un client qui n'est pas de la suite (Claude, client inconnu) : remise au parcours habituel.
   const [laisse, setLaisse] = useState('')
   const [, finPorte] = useReducer((n: number) => n + 1, 0)
+  // Retour de la porte du compte Nextar dans une base qui a son propre serveur des comptes (src/compteClub.ts) : écran
+  // d'entrée (« Connexion… », puis « Tu n'as pas encore accès ») au lieu de la connexion, jusqu'à « Autres façons ».
+  const [entreeClub, setEntreeClub] = useState(retourClubEnAttente)
+  // Une fois connecté, l'écran d'entrée a fini : une déconnexion plus tard ramène à la connexion habituelle.
+  useEffect(() => {
+    if (session) setEntreeClub(false)
+  }, [session])
 
   if (!supabase) return <>{children}</>
   if (session === undefined || !owned) return null
   // Connexion : écran du compte Nextar (Google, Apple, code par e-mail) ; le mot de passe reste en lien discret, et s'ouvre
   // directement quand un lien d'accès (#acces=…) n'a pas marché, avec son message, comme avant.
+  if (!session && entreeClub)
+    return (
+      <Shell>
+        <EntreeClub onAutre={() => setEntreeClub(false)} />
+      </Shell>
+    )
   if (!session) return <Login initialEmail={invite?.email} initialError={inviteErr} ligne={ligneConnexion(demande ?? attentePorte())} />
   // Porte unique : dès qu'un compte est connecté, AVANT les contrôles propres à l'appli Nextar (compte sans rôle, charte,
   // code joueur…) : la porte prouve seulement QUI est là, chaque appli décide ensuite elle-même de l'accès.
@@ -351,6 +366,8 @@ function Login({ initialEmail = '', initialError = '', ligne = '' }: { initialEm
   return (
     <Shell>
       <LignePorte texte={ligne} />
+      {/* Base qui a son propre serveur des comptes (vraie base hand) : le compte Nextar d'abord, les autres façons dessous. */}
+      <BoutonCompteNextar />
       <ConnexionNextar onMotDePasse={() => setMotDePasse(true)} />
       <p className="text-center text-[11px] text-muted">Une fois connecté, l'app fonctionne aussi hors ligne.</p>
       {/* Compte de test dont la session ne vaut plus (« Changer de compte ») : retour sur l'administrateur gardé. */}

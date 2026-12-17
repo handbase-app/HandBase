@@ -45,6 +45,7 @@ import { AppearanceSettings, appearanceSummary, InstallationStyle } from '../com
 import { appName } from '../appBrand'
 import { ConnectedApps } from '../components/ConnectedApps'
 import { FaconsConnexion } from '../components/ConnexionNextar'
+import { useNombreDemandes } from '../components/CompteClub'
 
 const SCALES: { value: CriterionScale; label: string }[] = [
   { value: 'score5', label: 'Note 1 à 5' },
@@ -63,6 +64,8 @@ export default function Settings() {
   const gestHand = useSportHas('licencesGestHand')
 
   const admin = can.manageRoles(role)
+  // Demandes d'accès par le compte Nextar en attente (vraie base hand) : dites dans le résumé de « Utilisateurs ».
+  const demandes = useNombreDemandes(admin)
   // Compte joueur (espace joueur) : apparence, déconnexion, confidentialité ; rien du staff.
   if (isPlayerRole(role)) return <PlayerSettings />
   return (
@@ -141,7 +144,12 @@ export default function Settings() {
         <div className="flex flex-col gap-3">
           <div className="mt-3 text-[10px] side:mt-1 font-extrabold tracking-wider text-muted uppercase">Administration</div>
           {supabase && (
-            <Fold id="membres" icon="users" title="Utilisateurs" summary="Comptes, rôles, secteurs">
+            <Fold
+              id="membres"
+              icon="users"
+              title="Utilisateurs"
+              summary={demandes ? `${demandes} demande${demandes > 1 ? 's' : ''} d’accès · comptes, rôles, secteurs` : 'Comptes, rôles, secteurs'}
+            >
               <p className="text-[11px] text-muted">
                 {STAFF.settingsHelp}{' '}
                 <Link to={STAFF.tabRoute} className="font-bold text-accent underline">
@@ -657,6 +665,10 @@ function BackArrowToggle() {
  */
 function Fold({ id, icon, title, summary, children }: { id: string; icon: IconName; title: string; summary?: string; children: ReactNode }) {
   const [open, setOpen] = useSessionState(`nextar.settings.${id}`, false)
+  // « ?ouvrir=<rubrique> » (lien d'une notification, ex. une demande d'accès) : la rubrique s'ouvre d'elle-même.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('ouvrir') === id) setOpen(true)
+  }, [id, setOpen])
   return (
     <div className={`card overflow-hidden ${open ? 'border-accent/50' : ''}`}>
       <button className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => setOpen(!open)}>

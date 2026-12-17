@@ -22,6 +22,8 @@ export const APPLIS_CONNUES: Readonly<Record<string, { nom: string; couleur: str
   live: { nom: 'LIVE', couleur: '#CC1D3B', lettre: 'L' }, // rouge
   partners: { nom: 'Partners', couleur: '#0E9AA7', lettre: 'P' }, // sarcelle
   mymove: { nom: 'MyMove', couleur: '#F07A00', lettre: 'M' }, // orange
+  // La vraie base hand (pile club, son propre serveur des comptes) : entre par la porte depuis le 17/12 (src/compteClub.ts).
+  hand: { nom: 'Nextar Hand', couleur: '#4CC3F5', lettre: 'N' }, // bleu ciel
 }
 
 /** Une appli de la suite inscrite sur le serveur des comptes. */
