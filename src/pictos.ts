@@ -90,7 +90,7 @@ export const NO_FACTS: PictoFacts = { videos: 0, avis: 0, recent: 0, groups: [] 
 
 /**
  * Faits de chaque joueur de `ids`, calculés en une passe sur les lignes déjà lues (une requête par table pour toute
- * la liste). Lignes supprimées ignorées ; vidéos des joueurs seulement ; mesures depuis `since` (recentSince).
+ * la liste). Lignes supprimées ignorées ; vidéos des joueurs et matchs filmés où ils sont reliés ; mesures depuis `since` (recentSince).
  */
 export function buildFacts(
   ids: readonly string[],
@@ -99,6 +99,7 @@ export function buildFacts(
     evals = [],
     measurements = [],
     groups = [],
+    filmed,
     since = '',
     isMine = () => false,
   }: {
@@ -106,6 +107,8 @@ export function buildFacts(
     evals?: readonly Evaluation[]
     measurements?: readonly Measurement[]
     groups?: readonly PlayerGroup[]
+    /** Matchs filmés par fiche (src/playerMatchStats.ts filmedCounts) : comptés avec les vidéos. */
+    filmed?: ReadonlyMap<string, number>
     since?: string
     isMine?: (g: PlayerGroup) => boolean
   },
@@ -113,6 +116,7 @@ export function buildFacts(
   const out = new Map<string, PictoFacts>()
   for (const id of ids) out.set(id, { videos: 0, avis: 0, recent: 0, groups: [] })
   for (const v of videos) if (!v.deleted && v.targetKind === 'player') out.get(v.targetId) && out.get(v.targetId)!.videos++
+  if (filmed) for (const [id, n] of filmed) out.get(id) && (out.get(id)!.videos += n)
   for (const e of evals) if (!e.deleted) out.get(e.playerId) && out.get(e.playerId)!.avis++
   for (const m of measurements) {
     const f = out.get(m.playerId)

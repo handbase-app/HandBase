@@ -4,6 +4,7 @@ import { useHref, useNavigate } from 'react-router-dom'
 import { db, poleStatus, poleSummary, type Evaluation, type Player, type PlayerGroup, type Rewatch, type Seen } from '../db'
 import { regionLabel } from '../lists'
 import { withPoleMembers } from '../poleMembers'
+import { filmedCounts } from '../playerMatchStats'
 import {
   buildFacts,
   ficheOnTab,
@@ -266,7 +267,15 @@ function usePictoData(ids: readonly string[], on: readonly PictoKind[]): Pick<Pi
         return big ? rows.filter((r) => set.has(r.playerId)) : rows
       }
       const since = recentSince(new Date().toLocaleDateString('sv'))
-      const [evals, seen, rewatch, videos, measurements, groups] = await Promise.all([
+      // Matchs filmés (fiche reliée à une feuille de match calée sur sa vidéo) : comptés avec les vidéos, comme l'onglet
+      // Vidéos de la fiche les montre (src/playerMatchStats.ts filmedCounts). Peu d'événements : lus en entier.
+      const filmedOf = async () => {
+        const events = await db.events.filter((e) => !e.deleted && !!e.matchSheet?.sync).toArray()
+        if (!events.length) return undefined
+        const evVideos = await db.videos.where('targetId').anyOf(events.map((e) => e.id)).toArray()
+        return filmedCounts(events, evVideos)
+      }
+      const [evals, seen, rewatch, videos, measurements, groups, filmed] = await Promise.all([
         need('vu') || need('avis') ? byPlayer<Evaluation>('evaluations') : [],
         need('vu') ? byPlayer<Seen>('seen') : [],
         need('revoir') ? byPlayer<Rewatch>('rewatch') : [],
@@ -275,11 +284,12 @@ function usePictoData(ids: readonly string[], on: readonly PictoKind[]): Pick<Pi
         need('mesures') ? db.measurements.where('date').aboveOrEqual(since).toArray() : [],
         // Groupe Pôle : membres en cours calculés depuis les fiches (src/poleMembers.ts ; copie jamais enregistrée).
         need('groupes') ? db.groups.toArray().then((gs) => withPoleMembers(gs)) : [],
+        need('videos') ? filmedOf() : undefined,
       ])
       const rw = new Map<string, Rewatch[]>()
       for (const r of rewatch) if (!r.deleted) rw.set(r.playerId, [...(rw.get(r.playerId) ?? []), r])
       return {
-        facts: buildFacts(ids, { videos, evals, measurements, groups, since, isMine: myGroup }),
+        facts: buildFacts(ids, { videos, evals, measurements, groups, filmed, since, isMine: myGroup }),
         sight: need('vu') ? sightings(seen, evals) : new Map<string, Sighting[]>(),
         rewatch: rw,
       }

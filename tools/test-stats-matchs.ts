@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import type { MatchSheet, StoredAction, StoredPlayer } from '../src/matchSheet'
 import {
   countStats,
+  filmedCounts,
   filmedFromEvent,
   filmedFromEvents,
   isKeeper,
@@ -254,6 +255,11 @@ const withVideo = playerMatchLines([synced, ...events.slice(1)], videos, 'p-ail'
 assert.equal(withVideo.find((l) => l.eventId === 'ev-1')!.filmed, true)
 assert.equal(withVideo.find((l) => l.eventId === 'ev-3')!.filmed, false)
 assert.equal(filmedFromEvents([synced, ...events.slice(1)], videos, 'p-ail').length, 1)
+// Pictogramme « vidéos » de la liste : les mêmes matchs, comptés par fiche (17/12) ; rien sans vidéo calée.
+const fc = filmedCounts([synced, ...events.slice(1)], videos)
+assert.equal(fc.get('p-ail'), 1)
+assert.equal(filmedCounts(events, videos).get('p-ail'), undefined)
+assert.equal(filmedCounts([synced], videos, (id) => (id === 'p-ail' ? 'p-neuf' : id)).get('p-neuf'), 1)
 
 // ---------- Poule fictive de la démonstration (src/demoMatches.ts) ----------
 const CLUBS = [A, 'Entente Fictive', B, C]

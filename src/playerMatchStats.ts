@@ -420,5 +420,21 @@ export function filmedFromEvent(ev: SheetEvent, videos: VideoLink[], playerId: s
 }
 
 /** Tous les matchs filmés d'une fiche d'après les événements de l'appareil (un par match). */
+/**
+ * Nombre de matchs filmés par fiche, pour le pictogramme « vidéos » de la liste (17/12, Geoffroy : « un gamin qui a des
+ * vidéos, ça ne l'affiche pas dans le picto ») : les mêmes matchs que la section « Matchs filmés » de sa fiche (événement
+ * gardé par sheetEvents, vidéo calée, fiche reliée à la feuille), comptés une fois par match. Les fiches fondues comptent
+ * pour leur fiche d'arrivée (`resolve`).
+ */
+export function filmedCounts(events: SheetEvent[], videos: VideoLink[], resolve: Resolve = same): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const e of sheetEvents(events, videos)) {
+    if (!matchVideo(e, videos)) continue
+    const ids = new Set(e.matchSheet!.players.flatMap((sp) => (sp.playerId ? [resolve(sp.playerId)] : [])))
+    for (const id of ids) out.set(id, (out.get(id) ?? 0) + 1)
+  }
+  return out
+}
+
 export const filmedFromEvents = (events: SheetEvent[], videos: VideoLink[], playerId: string, resolve: Resolve = same): FilmedMatch[] =>
   sheetEvents(events, videos).flatMap((e) => filmedFromEvent(e, videos, playerId, resolve) ?? [])
