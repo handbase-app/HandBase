@@ -98,13 +98,18 @@ import { isNameQuery } from '../src/playerQuery'
     }
   }
   // Elles changent avec la saison (début de saison : « pas encore vus » ; année d'âge des 15 ans).
-  const oct = suggestionsFor('joueurs', { today: '2026-10-19' })
-  const mar = suggestionsFor('joueurs', { today: '2027-03-15' })
+  // Sans stats de match (autre sport) : phrases de saison.
+  const oct = suggestionsFor('joueurs', { today: '2026-10-19', matchs: false })
+  const mar = suggestionsFor('joueurs', { today: '2027-03-15', matchs: false })
   assert.notDeepEqual(oct, mar)
   assert.ok(oct[0].includes('pas encore vus cette saison'))
   assert.ok(mar[0].includes('pas vus depuis 6 mois'))
   assert.ok(oct.some((x) => x.includes('2011')), 'saison 2026-2027 : les 2011')
-  assert.ok(suggestionsFor('joueurs', { today: '2027-09-10' }).some((x) => x.includes('2012')))
+  assert.ok(suggestionsFor('joueurs', { today: '2027-09-10', matchs: false }).some((x) => x.includes('2012')))
+  // Handball (maquette 72) : trois phrases sur les feuilles de match, et elles vont bien vers la liste Joueurs.
+  const hb = suggestionsFor('joueurs', { today: '2026-12-18', matchs: true })
+  assert.deepEqual(hb, ['Plus de 10 buts au dernier match', 'Les 5 meilleurs buteurs de la saison', 'Plus de 70 % au tir sur les 3 derniers matchs'])
+  for (const x of hb) assert.equal(routeAsk(x)[0]?.kind, 'players', x)
   // Tournures des exemples existants (tools/test-questions.ts, test-filtres-recette-pages.ts).
   assert.ok(suggestionsFor('evenements', { today: '2026-10-19' }).includes('Les tournois de cette saison'))
   assert.ok(suggestionsFor('evenements', { today: '2026-10-19' }).some((x) => /combien .* par mois \?/i.test(x)))

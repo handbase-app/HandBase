@@ -89,6 +89,9 @@ import { listOrigin, type RewatchOrigin } from '../rewatchCore'
 import { RewatchOptions } from './RewatchFilter'
 import { StickyQuery } from './StickyQuery'
 import { seasonOf } from '../coverage'
+import { matchFigure, matchRowsByPlayer, minTirsOf, type MatchFigure } from '../matchConditions'
+import { isHandball } from '../sportConfig'
+import { MatchBlock } from './MatchFilters'
 import { periodText, seasonBounds, selectionWantedText, stageWantedText, type SelectionWanted, type StageWanted } from '../selections'
 
 /*
@@ -122,7 +125,9 @@ const QUARTER_LABELS = ['Q1 · janv.–mars', 'Q2 · avril–juin', 'Q3 · juil.
  */
 const WINDOW_KEYS = new Set(['sex', 'years', 'quarter', 'positions', 'secondary', 'noPosition', 'hand', 'regions', 'depts', 'clubs', 'height', 'pole', 'video', 'followed', 'profiles', 'rewatch', 'groups', 'events', 'sort'])
 /** Filtres de la partie simple de la fenêtre (toujours visibles) ; les autres sont sous « Plus de filtres ». */
-const SIMPLE_KEYS = new Set<FilterKey>(['sex', 'years', 'groups', 'regions', 'depts'])
+const SIMPLE_KEYS = new Set<FilterKey>(['sex', 'years', 'groups', 'regions', 'depts', 'matchs'])
+/** Stats des feuilles de match dans la liste (maquette 72) : handball seulement (feuilles FFHB). */
+const MATCHS = () => isHandball()
 /**
  * Filtre « Sélections » de la fenêtre (src/selections.ts) : une valeur par choix du menu ; la saison choisie à côté s'y ajoute.
  * « any » : passés par une sélection ; « current » : sélectionnés en ce moment ; un niveau ; une catégorie France.
@@ -315,11 +320,20 @@ export function usePlayersQuery(
   // src/poleMembers.ts, pour le compteur et le filtre « Groupe »), événements : gardés en mémoire (src/playersCache.ts).
   const light = useListLight()
   const quick = full.quick
+  // Matchs de chaque fiche d'après les feuilles FFHB (maquette 72) : calculés ici, sur l'appareil ; fiches fondues comptées
+  // pour la fiche d'arrivée (comme l'onglet Matchs de la fiche).
+  const matchRows = useMemo(() => {
+    const evs = full.data?.events ?? light?.events
+    if (!MATCHS() || !players || !evs) return undefined
+    const merged = new Map<string, string>()
+    for (const p of players) for (const m of p.mergedFrom ?? []) merged.set(m.id, p.id)
+    return matchRowsByPlayer(evs, (id) => merged.get(id) ?? id)
+  }, [players, light, full.data])
   const index = useMemo(() => {
     if (!players || !light) return null
     const src = full.data
     // Mêmes données qu'au dernier passage (retour sur la liste : fiches, mesures et ensembles gardés en mémoire) : même index.
-    const key = [players, light, src, quick, today()]
+    const key = [players, light, src, quick, matchRows, today()]
     if (lastIndex && lastIndex.key.every((k, i) => k === key[i])) return lastIndex.ix
     const criteria = src?.criteria ?? light.criteria
     const styles = categoryStyles(criteria)
@@ -339,10 +353,11 @@ export function usePlayersQuery(
       videos: quick.videos,
       profileMembers: quick.profileMembers,
       rewatch: quick.rewatch,
+      matchRows,
     })
     lastIndex = { key, ix }
     return ix
-  }, [players, light, full.data, quick])
+  }, [players, light, full.data, quick, matchRows])
   const names = useRecipeNames(full.data ?? light, index?.clubNames, quick.profiles)
   const criteria = useMemo(() => full.data?.criteria ?? light?.criteria ?? [], [full.data, light])
   const rmodel: RecipeModel = { names, criteria, events: full.data?.events ?? light?.events }
@@ -379,6 +394,19 @@ export function usePlayersQuery(
     },
     [fromSql, sqlList, sorted, sel, sortRecipe, names],
   )
+  // Carte d'un joueur (maquette 72, H) : le chiffre trié en gros, l'autre sur la petite ligne ; seulement si une condition
+  // ou un tri de match est posé.
+  const matchOf = useCallback(
+    (p: Player): MatchFigure | undefined => {
+      const r = sortRecipe
+      const rules = (r.matchs ?? []).map((m) => ({ stat: m.stat, span: m.span, minTirs: minTirsOf(m) }))
+      const sortM = r.out.sort?.by === 'match' ? r.out.match : undefined
+      if (fromSql || (!rules.length && !sortM)) return undefined
+      const main = sortM ? { ...sortM, minTirs: rules.find((x) => x.stat === sortM.stat)?.minTirs } : rules[0]
+      return matchFigure(matchRows?.get(p.id), main, rules, today())
+    },
+    [sortRecipe, matchRows, fromSql],
+  )
 
   // Historique de la barre « Demander » : la page où la demande est faite (bilan : barre posée).
   const askPage = hosted ? 'bilan' : 'joueurs'
@@ -410,7 +438,7 @@ export function usePlayersQuery(
   // ---------- Phrase ----------
   const ctxReady = !!full.ctx && !!index
   const schema = useMemo(
-    () => buildQuestionSchema({ criteria, positions: POSITIONS, today: today(), regions: [], depts: [], clubs: [], groups: [], events: [] }),
+    () => buildQuestionSchema({ criteria, positions: POSITIONS, today: today(), regions: [], depts: [], clubs: [], groups: [], events: [], matchs: MATCHS() }),
     [criteria],
   )
 
@@ -491,7 +519,7 @@ export function usePlayersQuery(
     const p = pending
     setPending(null)
     // Latéralité seule, « en France », « licenciés » : complétés d'après la phrase (src/questionRescue.ts).
-    const it = rescueInterpretation(interpretRecipe(p.raw, p.nonGere, full.ctx), p.phrase, full.ctx, { scope: 'liste' })
+    const it = rescueInterpretation(interpretRecipe(p.raw, p.nonGere, { ...full.ctx, matchs: MATCHS() }), p.phrase, full.ctx, { scope: 'liste' })
     const action = decideAction(p.action, p.phrase)
     const remove: FilterKey[] = []
     const notes = [...it.notes]
@@ -659,7 +687,8 @@ export function usePlayersQuery(
   // « Plus de filtres » : ouvert ou fermé gardé pendant la session ; il s'ouvre de lui-même à l'ouverture de la fenêtre si un
   // de ses filtres est posé (et quand on touche sa pastille).
   const [advOpen, setAdvOpen] = useSessionState(`${pre}.avance`, false)
-  const advN = activeKeys(qy).filter((k) => !SIMPLE_KEYS.has(k) && k !== 'names' && k !== 'q' && !hosted?.hidden.has(k)).length
+  // Tri de match (maquette 72) : réglé dans le bloc « Matchs », pas sous « Plus de filtres ».
+  const advN = activeKeys(qy).filter((k) => !SIMPLE_KEYS.has(k) && k !== 'names' && k !== 'q' && !hosted?.hidden.has(k) && !(k === 'sort' && qy.recipe.out.sort?.by === 'match')).length
   useEffect(() => {
     if (open && advN > 0) setAdvOpen(true)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -736,6 +765,7 @@ export function usePlayersQuery(
           </FilterField>
         </div>
       )}
+      {MATCHS() && !hosted && <MatchBlock recipe={qy.recipe} onChange={setRecipe} />}
       {!hosted && <SavedOnList saved={saved} open={savedOpen} setOpen={setSavedOpen} onApply={applySaved} />}
       <div className="rounded-md border border-line">
         <button type="button" className="flex min-h-11 w-full items-center gap-2 px-2 text-left text-xs font-bold" aria-expanded={advOpen} onClick={() => setAdvOpen(!advOpen)}>
@@ -1080,6 +1110,8 @@ export function usePlayersQuery(
       quickRemove
       inWindow={(c) => WINDOW_KEYS.has(c.key) && !(c.key === 'height' && p.hMax) && !(c.key === 'sort' && hosted)}
       onOpenWindow={(c) => {
+        // Tri de match (pastille grise) : réglé dans le bloc « Matchs » de la fenêtre.
+        if (c.look === 'tri') return fw.openAt('matchs')
         // Filtre rangé sous « Plus de filtres » : déplié (« À revoir » de la page « À revoir » : en tête de la fenêtre).
         if (!SIMPLE_KEYS.has(c.key as FilterKey) && !(opts.rewatchTop && c.key === 'rewatch')) setAdvOpen(true)
         fw.openAt(c.key)
@@ -1256,6 +1288,7 @@ export function usePlayersQuery(
     signature,
     group: currentGroup,
     valueOf,
+    matchOf,
     loading: !sel && !fromSql,
     calculating: calculating && !fromSql,
     fromSql,
@@ -1313,6 +1346,8 @@ const SORTS: { value: SortBy | ''; label: string }[] = [
   { value: 'measure', label: 'Mesure' },
   { value: 'progress', label: 'Progression entre les deux derniers avis' },
   { value: 'priority', label: 'À voir en priorité' },
+  // Tri par stat de match : réglé dans le bloc « Matchs · feuilles FFHB » (maquette 72) ; montré ici quand il est posé.
+  { value: 'match', label: 'Stat de match (voir Matchs)' },
 ]
 
 /**
@@ -1348,9 +1383,10 @@ function SortPicker({ recipe, model, onChange, ctl }: { recipe: Recipe; model: R
           className={`${ctl} ${s ? 'border-accent font-bold' : ''}`}
           label="Trier par"
           value={s?.by ?? ''}
-          options={SORTS.filter((o) => o.value !== 'measure' || ms.length)}
+          options={SORTS.filter((o) => (o.value !== 'measure' || ms.length) && (o.value !== 'match' || s?.by === 'match'))}
           onChange={(by) => {
             if (!by) return onChange({ ...recipe, out: { type: 'list' } })
+            if (by === 'match') return
             set({ sort: { by, dir: by === 'name' ? 'asc' : 'desc' }, ...(by === 'measure' ? { measure: recipe.out.measure ?? recipe.measures[0]?.id ?? ms[0]?.id } : {}) })
           }}
         />

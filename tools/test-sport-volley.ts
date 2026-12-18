@@ -236,7 +236,9 @@ t('✦ en volley : suggestions et exemple sans poste du handball ; « passeurs �
   assert.equal(isNameQuery('centraux'), false)
   assert.equal(isNameQuery('Martin'), true)
   applySportConfig(resolveSportConfig([], 'handball'))
-  assert.equal(suggestionsFor('joueurs', { today: '2026-10-19' })[0], 'Les gardiens pas encore vus cette saison')
+  assert.equal(suggestionsFor('joueurs', { today: '2026-10-19', matchs: false })[0], 'Les gardiens pas encore vus cette saison')
+  // Handball : les suggestions de la liste Joueurs parlent des feuilles de match (maquette 72).
+  assert.equal(suggestionsFor('joueurs', { today: '2026-10-19' })[0], 'Plus de 10 buts au dernier match')
   assert.match(questionHint(), /combien de gardiens 2009/)
   // Handball inchangé : « pointu » reste un nom possible.
   assert.equal(isNameQuery('Pointu'), true)

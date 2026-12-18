@@ -103,9 +103,11 @@ export function seasonStart(today: string): number {
 /**
  * Trois suggestions pour une page, courtes, en français : elles changent selon la page et un peu avec la saison (début de
  * saison : « pas encore vus cette saison » ; ensuite : « pas vus depuis 6 mois ») ; l'année d'âge mise en avant est celle
- * des 15 ans de la saison.
+ * des 15 ans de la saison. Joueurs au handball (maquette 72, 18/12) : trois phrases sur les feuilles de match (`matchs`, par
+ * défaut au handball).
  */
-export function suggestionsFor(page: AskPage, ctx: { today: string }): string[] {
+export const MATCH_SUGGESTIONS = ['Plus de 10 buts au dernier match', 'Les 5 meilleurs buteurs de la saison', 'Plus de 70 % au tir sur les 3 derniers matchs']
+export function suggestionsFor(page: AskPage, ctx: { today: string; matchs?: boolean }): string[] {
   const start = seasonStart(ctx.today)
   const m = Number(ctx.today.slice(5, 7))
   const early = m >= 9 && m <= 12
@@ -115,6 +117,7 @@ export function suggestionsFor(page: AskPage, ctx: { today: string }): string[] 
   const pos = isHandball() || !first ? 'gardiens' : /[sx]$/.test(first) ? first : `${first}s`
   switch (page) {
     case 'joueurs':
+      if (ctx.matchs ?? isHandball()) return [...MATCH_SUGGESTIONS]
       return [early ? `Les ${pos} pas encore vus cette saison` : `Les ${pos} pas vus depuis 6 mois`, `Les ${y} de plus d’1 m 80`, 'Les gauchers vus cette saison, classés par taille']
     case 'evenements':
       return ['Les tournois de cette saison', 'Combien d’événements par mois ?', early ? 'Les événements à venir' : 'Les stages de cette saison']
@@ -166,7 +169,7 @@ const MAX_NAMED = 3
 
 // Mots qui disent de quoi parle la phrase. Les mots de joueurs l'emportent (« les joueurs du tournoi de Cannes » : Joueurs).
 const PLAYER_WORDS =
-  /\b(joueurs?|joueuses?|gardiens?|gardiennes?|pivots?|ailiers?|ailieres?|arrieres?|demi|demis|centres?|gauchers?|gaucheres?|droitiers?|droitieres?|ambidextres?|n(?:e|es|ee|ees) en|licencies?|licenciees?|garcons?|filles?|taille|mesurent|suivis|cm|metre|metres|fiche|fiches|(?:19|20)\d\d|revoir|grands?|grandes?|meilleurs?|meilleures?|rapides?|vus|vues|avis|selectionnes?|selectionnees?|passes par|passees par)\b/
+  /\b(joueurs?|joueuses?|gardiens?|gardiennes?|pivots?|ailiers?|ailieres?|arrieres?|demi|demis|centres?|gauchers?|gaucheres?|droitiers?|droitieres?|ambidextres?|n(?:e|es|ee|ees) en|licencies?|licenciees?|garcons?|filles?|taille|mesurent|suivis|cm|metre|metres|fiche|fiches|(?:19|20)\d\d|revoir|grands?|grandes?|meilleurs?|meilleures?|rapides?|vus|vues|avis|selectionnes?|selectionnees?|passes par|passees par|buts?|buteurs?|buteuses?|marque|marques|marquee|marquees|tirs?|arrets?|parades?)\b/
 /** Postes d'un autre sport (selon l'installation) : des mots de joueurs aussi (« les passeuses du stage CRE » : Joueurs). */
 const PLAYER_WORDS_SPORT: Record<string, RegExp> = {
   volley: /\b(passeurs?|passeuses?|central|centraux|centrales?|pointus?|pointues?|opposes?|opposees?|liberos?|receptionneurs?|receptionneuses?|attaquants?|attaquantes?|r4)\b/,

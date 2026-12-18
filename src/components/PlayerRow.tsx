@@ -215,6 +215,11 @@ type RowProps = {
   /** Entre le texte et les icônes : nombre d'avis, « revu ✓ »… */
   aside?: ReactNode
   /**
+   * Chiffre en gros à droite du nom, avant les pictogrammes et le « ⋮ » (liste Joueurs, stats de match : maquette 72) ;
+   * la grille prend une colonne de plus.
+   */
+  stat?: ReactNode
+  /**
    * Pictogrammes propres à la liste à la place des communs (œil d'un événement, horloge d'un groupe…) ; `false` ou
    * `null` : rien à cet endroit ; absent : le pictogramme commun (components/Pictos.tsx).
    */
@@ -276,6 +281,7 @@ function Row({
   height,
   lines,
   aside,
+  stat,
   seen,
   rewatch,
   follow,
@@ -344,16 +350,17 @@ function Row({
       )}
       {/* Grille : nom et texte à gauche ; pictogrammes (jusqu'à 4 par ligne, remplis dans l'ordre) puis « ⋮ » à droite,
           sur toute la hauteur du texte. data-ptop reste un repère (mesure des noms) sans boîte à lui. */}
-      <div data-pcol className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_auto] items-center">
+      <div data-pcol className={`grid min-w-0 flex-1 items-center ${stat ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]' : 'grid-cols-[minmax(0,1fr)_auto_auto]'}`}>
         <div data-ptop className="contents">
           {main}
+          {stat && <span data-pstat className="pointer-events-none col-start-2 row-span-2 row-start-1 flex shrink-0 flex-col items-end self-center pl-2 leading-none">{stat}</span>}
           {/* En sélection : pictogrammes inertes (affichés, mais ni lien ni bouton) ; les toucher coche / décoche la
               ligne comme le reste, et rien n'ouvre la fiche (la sélection serait perdue au retour). */}
-          <span data-pics inert={!!sel} className={`col-start-2 row-span-2 row-start-1 grid shrink-0 [grid-template-columns:repeat(4,auto)] items-center justify-items-center gap-y-1.5 self-center empty:hidden ${sel ? 'pointer-events-none' : 'relative z-[1]'}`}>
+          <span data-pics inert={!!sel} className={`${stat ? 'col-start-3' : 'col-start-2'} row-span-2 row-start-1 grid shrink-0 [grid-template-columns:repeat(4,auto)] items-center justify-items-center gap-y-1.5 self-center empty:hidden ${sel ? 'pointer-events-none' : 'relative z-[1]'}`}>
             {pictos && <RowPictos p={p} fiche={fiche} seen={seen} rewatch={rewatch} follow={follow} />}
           </span>
           {!compact && (
-            <span data-pmenu className="relative z-[1] col-start-3 row-span-2 row-start-1 flex shrink-0 self-center">
+            <span data-pmenu className={`relative z-[1] ${stat ? 'col-start-4' : 'col-start-3'} row-span-2 row-start-1 flex shrink-0 self-center`}>
               <MenuButton small onOpen={menu.open} open={!!menu.anchor} label={`Actions pour ${p.lastName.toUpperCase()} ${p.firstName}`} />
             </span>
           )}
@@ -365,7 +372,7 @@ function Row({
         )}
         {lines && (
           // Le texte laisse passer le clic vers le lien ; les boutons qu'il contient restent touchables.
-          <div data-plines className="pointer-events-none relative z-[1] col-span-3 row-start-3 flex min-w-0 flex-col [&_:is(a,button,input,label,select,[role=button])]:pointer-events-auto">{lines}</div>
+          <div data-plines className={`pointer-events-none relative z-[1] ${stat ? 'col-span-4' : 'col-span-3'} row-start-3 flex min-w-0 flex-col [&_:is(a,button,input,label,select,[role=button])]:pointer-events-auto`}>{lines}</div>
         )}
       </div>
     </div>

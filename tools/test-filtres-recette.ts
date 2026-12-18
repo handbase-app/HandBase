@@ -150,6 +150,8 @@ const ctx: QuestionContext = {
   events: [{ id: 'ev0', name: 'Stage de rentrée', date: '2026-09-01' }],
   criteria: CRITERIA,
   today: TODAY,
+  // Liste Joueurs : stats des feuilles de match comprises (maquette 72).
+  matchs: true,
   profiles: [{ id: 'a-1', name: 'Grands gauchers' }],
 }
 const names: Names = {
@@ -317,6 +319,25 @@ for (const s of ['nés en 2010', '2010', 'les gauchers', 'quelle est la taille m
     "ceux que j'ai mis à revoir au stage de rentrée, pas encore revus": (q, u) => (
       assert.deepEqual(q.recipe.pop, { sex: 'M', rewatch: { by: 'me', from: ['ev0'], state: 'open' } }), assert.deepEqual(u, [])
     ),
+    // Stats de match (maquette 72) : C (≥), G (tri posé avec la condition), F (« 3 derniers »), B (saison).
+    'plus de 10 buts au dernier match': (q, u) => (
+      assert.deepEqual(q.recipe.matchs, [{ stat: 'buts', span: { kind: 'last', n: 1 }, op: 'gte', n: 10 }]),
+      assert.deepEqual(q.recipe.out.sort, { by: 'match', dir: 'desc' }),
+      assert.deepEqual(u, [])
+    ),
+    'les 5 meilleurs buteurs de la saison': (q, u) => (
+      assert.deepEqual(q.recipe.pop, { years: [2011, 2011] }),
+      assert.equal(q.recipe.matchs, undefined),
+      assert.deepEqual([q.recipe.out.sort, q.recipe.out.match, q.recipe.out.limit], [{ by: 'match', dir: 'desc' }, { stat: 'buts', span: { kind: 'season' } }, 5]),
+      assert.deepEqual(u, [])
+    ),
+    'plus de 70 % au tir sur les 3 derniers matchs': (q, u) => (assert.deepEqual(q.recipe.matchs, [{ stat: 'pct', span: { kind: 'last', n: 3 }, op: 'gte', n: 70 }]), assert.deepEqual(u, [])),
+    'les gardiens classés par arrêts depuis novembre': (q, u) => (
+      assert.deepEqual(q.recipe.pop, { sex: 'M', positions: ['GB'] }),
+      assert.deepEqual(q.recipe.out.match, { stat: 'arrets', span: { kind: 'since', since: '2025-11-01' } }), // le 14/10 : novembre dernier
+      assert.deepEqual(u, [])
+    ),
+    'au moins 8 matchs joués cette saison': (q, u) => (assert.deepEqual(q.recipe.matchs, [{ stat: 'matchs', span: { kind: 'season' }, op: 'gte', n: 8 }]), assert.deepEqual(u, [])),
   }
   for (const [, actuels, said, json] of lines) {
     const ans = JSON.parse(json) as { action: string; recette: unknown; retirer: string[]; nonGere: string[] }

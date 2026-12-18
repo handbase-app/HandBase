@@ -40,6 +40,7 @@ import { searchByName } from './nameMatch'
 import { clubKey } from './coverage'
 import { inYears, putYears, yearsOf } from './birthYears'
 import type { FilterValues } from './voiceSearch'
+import { sameMeasure } from './matchConditions'
 
 export type JoueursQuery = {
   /** Filtres et tri de la liste (sortie toujours « liste »). */
@@ -70,6 +71,7 @@ export function listRecipe(r: Recipe): Recipe {
     if (o.measure) out.measure = o.measure
     if (o.period) out.period = o.period
     if (o.limit) out.limit = o.limit
+    if (o.match && o.sort?.by === 'match') out.match = o.match
   }
   return cleanRecipe({ ...r, out })
 }
@@ -124,6 +126,7 @@ export type FilterKey =
   | 'avis'
   | 'nbAvis'
   | 'measures'
+  | 'matchs'
   | 'sort'
   | 'q'
 
@@ -152,6 +155,7 @@ export const MODEL_KEYS: Record<FilterKey, string> = {
   avis: 'avis',
   nbAvis: 'nbAvis',
   measures: 'mesures',
+  matchs: 'matchs',
   sort: 'tri',
   q: 'recherche',
 }
@@ -181,6 +185,7 @@ export const KEY_LABEL: Record<FilterKey, string> = {
   avis: 'notes d’avis',
   nbAvis: 'nombre d’avis',
   measures: 'mesures',
+  matchs: 'stats de match',
   sort: 'tri',
   q: 'recherche par nom',
 }
@@ -211,6 +216,8 @@ const KEY_WORDS: Record<string, FilterKey[]> = {
   avis: ['avis'], notes: ['avis'], note: ['avis'], moyenne: ['avis'],
   nbavis: ['nbAvis'],
   mesures: ['measures'], mesure: ['measures'],
+  matchs: ['matchs'], match: ['matchs'], buts: ['matchs'], but: ['matchs'], tirs: ['matchs'], tir: ['matchs'], arrets: ['matchs'], arret: ['matchs'],
+  statsdematch: ['matchs'], stats: ['matchs'], feuilles: ['matchs'], feuillesdematch: ['matchs'],
   tri: ['sort'], ordre: ['sort'], classement: ['sort'],
 }
 
@@ -252,6 +259,7 @@ export function activeKeys(qy: JoueursQuery): FilterKey[] {
   if (r.avis.length) k.push('avis')
   if (r.nbAvis) k.push('nbAvis')
   if (r.measures.length) k.push('measures')
+  if (r.matchs?.length) k.push('matchs')
   if (r.out.sort) k.push('sort')
   if (qy.q.trim()) k.push('q')
   return k
@@ -297,6 +305,11 @@ export function removeKeys(qy: JoueursQuery, keys: Iterable<FilterKey>): Joueurs
         break
       case 'measures':
         r.measures = []
+        break
+      case 'matchs':
+        // Conditions de match et le tri de match posé avec elles (G).
+        delete r.matchs
+        if (r.out.sort?.by === 'match') r.out = { type: 'list' }
         break
       case 'sort':
         r.out = { type: 'list' }
@@ -493,10 +506,19 @@ export function mergeQuery(
     if (i >= 0) r.measures[i] = { ...m }
     else r.measures.push({ ...m })
   }
-  // Tri de la liste (« classés par taille », « les meilleurs défenseurs ») : remplace le tri d'avant.
-  if (inc.out.type === 'list' && (inc.out.sort || inc.out.limit)) {
+  // Conditions de match (maquette 72) : même chiffre sur la même période remplacé, sinon ajouté.
+  for (const m of inc.matchs ?? []) {
+    r.matchs ??= []
+    const i = r.matchs.findIndex((x) => sameMeasure(x, m))
+    if (i >= 0) r.matchs[i] = structuredClone(m)
+    else r.matchs.push(structuredClone(m))
+  }
+  // Tri de la liste (« classés par taille », « les meilleurs défenseurs ») : remplace le tri d'avant. Tri de match posé tout
+  // seul avec une condition (G) : seulement s'il n'y avait pas déjà un autre tri.
+  const autoSort = inc.out.sort?.by === 'match' && !!inc.matchs?.length && !!r.out.sort && r.out.sort.by !== 'match' && !inc.out.limit
+  if (inc.out.type === 'list' && (inc.out.sort || inc.out.limit) && !autoSort) {
     r.out = { type: 'list' }
-    for (const k of ['sort', 'avg', 'measure', 'period', 'limit'] as const) if (inc.out[k] !== undefined) (r.out as Record<string, unknown>)[k] = structuredClone(inc.out[k])
+    for (const k of ['sort', 'avg', 'measure', 'period', 'limit', 'match'] as const) if (inc.out[k] !== undefined) (r.out as Record<string, unknown>)[k] = structuredClone(inc.out[k])
   }
   const calc = calcOutput(inc.out) ?? base.calc
   return { recipe: listRecipe(r), q: base.q, ...(calc ? { calc } : {}) }
@@ -722,7 +744,7 @@ export function needsFullData(qy: JoueursQuery): boolean {
   if (r.seen || r.avis.length || r.nbAvis || r.pop.events || r.pop.stage || qy.calc) return true
   if (r.measures.some((m) => m.id !== 'taille' && m.id !== 'poids')) return true
   const by = r.out.sort?.by
-  return !!by && !['name', 'year', 'height'].includes(by)
+  return !!by && !['name', 'year', 'height', 'match'].includes(by)
 }
 
 /** Question enregistrée relancée sur la liste : ses filtres (et son tri), et son calcul s'il y en a un. */

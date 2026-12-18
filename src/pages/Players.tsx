@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { age, type Measurement, type Player } from '../db'
 import { Empty, fmtValue, Segmented } from '../components/ui'
 import { PlayerRow } from '../components/PlayerRow'
+import type { MatchFigure } from '../matchConditions'
 import { PlayerList } from '../components/Pictos'
 import { Windowed } from '../components/InfiniteList'
 import { BarActions, MoreActions } from '../components/PageHeader'
@@ -61,7 +62,7 @@ export default function Players() {
   const selected = useSelected('/joueurs')
   // Ordinateur, une fiche ouverte à droite : on passe à un autre joueur en gardant son onglet (Croissance…).
   const tabQuery = keepPlayerTab('', '/joueurs', useLocation().search)
-  const { filtered, ui, top, group, valueOf, loading, calculating, gender, plain, sex, rewatchOrigin } = usePlayersQuery(players, { display: true, count: true }) // même disposition partout : barre « Demander » en haut, « Filtres » dedans (fenêtre), le nombre de joueurs collé devant
+  const { filtered, ui, top, group, valueOf, matchOf, loading, calculating, gender, plain, sex, rewatchOrigin } = usePlayersQuery(players, { display: true, count: true }) // même disposition partout : barre « Demander » en haut, « Filtres » dedans (fenêtre), le nombre de joueurs collé devant
   // Premier passage (rien en mémoire) : les premières fiches tout de suite, lues par l'index, le temps que toute la base se lise
   // (liste sans filtre seulement ; un filtre posé ou tapé s'applique dès que tout est lu). Pas de sélection
   // pendant ce temps (« Tout » coche toute la liste filtrée).
@@ -129,7 +130,9 @@ export default function Players() {
           render={(p) => {
             const l = latest.get(p.id)
             // Liste triée (taille, note, priorité…) ou résultat du mode avancé : la valeur, en clair.
-            return <Row key={p.id} p={p} height={l?.get('taille')?.value} v={valueOf(p)} selected={selected === p.id} tabQuery={tabQuery} />
+            // Condition ou tri de match (maquette 72) : le chiffre en gros, la petite ligne dessous, la fiche sur l'onglet Matchs.
+            const m = matchOf(p)
+            return <Row key={p.id} p={p} height={l?.get('taille')?.value} v={m ? '' : valueOf(p)} m={m} selected={selected === p.id} tabQuery={m ? '?onglet=matchs' : tabQuery} />
           }}
         />
       )}
@@ -137,7 +140,7 @@ export default function Players() {
     ),
     // `win` : la liste se remet en page (cadre des deux colonnes, place des pictogrammes) quand d'autres lignes sont dessinées.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shownIds, allIds, loading, preview, gender, shown, latest, valueOf, selected, tabQuery, onRange, win],
+    [shownIds, allIds, loading, preview, gender, shown, latest, valueOf, matchOf, selected, tabQuery, onRange, win],
   )
 
   // Toutes les actions de la liste dans « ⋯ », au bout de la barre « Demander » : la création d'abord.
@@ -245,7 +248,7 @@ export default function Players() {
  * Ligne de la liste : redessinée seulement si sa fiche, sa taille, sa valeur ou son état changent (pas quand la
  * liste se recalcule avec les mêmes fiches : fin de la lecture de la base, suivis ou vidéos lus).
  */
-const Row = memo(function Row({ p, height, v, selected, tabQuery }: { p: Player; height?: number | string; v: string; selected: boolean; tabQuery: string }) {
+const Row = memo(function Row({ p, height, v, m, selected, tabQuery }: { p: Player; height?: number | string; v: string; m?: MatchFigure; selected: boolean; tabQuery: string }) {
   return (
     <PlayerRow
       p={p}
@@ -257,10 +260,36 @@ const Row = memo(function Row({ p, height, v, selected, tabQuery }: { p: Player;
       // Sous le nom : ce que chacun choisit (« Affichage », src/sousNom.ts) ; l'âge en plus sur une ligne large s'il n'est pas choisi.
       age={age(p.birthDate)}
       height={height !== undefined ? fmtValue(undefined, height) : undefined}
-      lines={v && <span className="truncate text-[10px] font-bold text-accent">{v}</span>}
+      lines={m ? <MatchLine m={m} /> : v && <span className="truncate text-[10px] font-bold text-accent">{v}</span>}
+      stat={m && <MatchBig m={m} />}
     />
   )
 })
+
+/** Chiffre trié en gros à droite (maquette 72, H) et son unité dessous ; « – » sans valeur. */
+function MatchBig({ m }: { m: MatchFigure }) {
+  return (
+    <>
+      <span className={`font-cond text-[22px] font-extrabold tabular-nums ${m.value === undefined ? 'text-muted' : 'text-marque-forte'}`}>{m.big}</span>
+      <span className="mt-0.5 text-[10px] font-semibold text-muted">{m.unit}</span>
+    </>
+  )
+}
+
+/** Petite ligne sous le nom : « dernier match sam. 13/12 · contre X · 13/16 au tir » ; date de plus de 10 jours en ambre (A). */
+function MatchLine({ m }: { m: MatchFigure }) {
+  if (!m.segs.length) return null
+  return (
+    <span className="truncate text-[11px] text-muted">
+      {m.segs.map((s, i) => (
+        <span key={i}>
+          {i > 0 && ' · '}
+          <span className={s.old ? 'font-semibold text-ambre' : undefined}>{s.t}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
 
 /** Premières fiches montrées pendant la lecture de la base. */
 const PAGE = 60

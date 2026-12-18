@@ -684,6 +684,9 @@ Réponds par : {"action":"…","recette":{…},"retirer":[…],"nonGere":[…]}
 - Tri (« classe-les par taille », « les mieux notés d'abord ») : sortie liste avec tri.
 - Un nom de personne dit (« Lucas », « les Martin ») → population noms.
 - « à revoir », « mis à revoir » → population aRevoir : par "moi" si c'est dit (« mes à revoir », « que j'ai mis à revoir »), sinon par le staff ; evenements = où ils ont été repérés (« repérés au tournoi de… », « mis à revoir au tournoi de… ») ; periode = quand ils ont été mis à revoir ; etat a_revoir (« pas encore revus ») ou revu.
+- Feuilles de match (seulement si le SCHÉMA a la clé "matchs") : buts, tirs, arrêts, matchs joués, d'après les feuilles FFHB. Une condition → recette "matchs" : [{compter, sur, nombre, depuis, op, valeur}] ; compter buts | pct_tir (« % au tir », « réussite au tir ») | arrets | pct_arrets (« % d'arrêts ») | matchs_joues ; « plus de 10 », « au moins 10 » → op ">=" valeur 10 ; « moins de 5 » → "<=" 5 ; pourcentage en nombre de 0 à 100 (« 70 % » → 70).
+- Période d'une stat de match : « au dernier match » → sur dernier_match ; « sur ses 3 derniers matchs » → sur derniers, nombre 3 (« ses derniers matchs » sans nombre : sur derniers, sans nombre) ; « cette saison », « de la saison » → saison ; « depuis novembre », « depuis le 1er décembre » → sur depuis + depuis ; rien de dit → omets sur.
+- Classement sur une stat de match (« les meilleurs buteurs », « classés par arrêts », « les plus adroits au tir ») → sortie liste, tri buts | pct_tir | arrets | pct_arrets | matchs_joues, sur / nombre / depuis comme ci-dessus, ordre decroissant ; « les 5 meilleurs » → limite 5. Une condition seule suffit : l'appli trie toute seule sur son chiffre.
 EXEMPLES (contexte joueurs)
 Actuels ["sexe"] ; « nés en 2010 de plus d'1 m 85 » → {"action":"ajouter","recette":{"population":{"annee":2010,"tailleMin":185}},"retirer":[],"nonGere":[]}
 Actuels ["sexe","annee"] ; « quelle est la taille moyenne ? » → {"action":"ajouter","recette":{"sortie":{"type":"nombre","valeur":"moyenne_mesure","mesure":"Taille"}},"retirer":[],"nonGere":[]}
@@ -694,7 +697,12 @@ Actuels ["annee"] ; « combien sont-ils par club ? » → {"action":"ajouter","r
 Actuels [] ; « les gauchers vus au moins deux fois, classés par taille » → {"action":"ajouter","recette":{"population":{"lateralite":"gaucher"},"vus":{"op":">=","n":2},"sortie":{"type":"liste","tri":"taille","ordre":"decroissant"}},"retirer":[],"nonGere":[]}
 Actuels ["postes"] ; « peu importe le poste, mais au Pôle » → {"action":"ajouter","recette":{"population":{"pole":"en_cours"}},"retirer":["postes"],"nonGere":[]}
 Actuels [] ; « mes à revoir du mois dernier » → {"action":"ajouter","recette":{"population":{"aRevoir":{"par":"moi","periode":"mois_dernier"}}},"retirer":[],"nonGere":[]}
-Actuels ["sexe"] ; « ceux que j'ai mis à revoir au stage de rentrée, pas encore revus » → {"action":"ajouter","recette":{"population":{"aRevoir":{"par":"moi","evenements":["stage de rentrée"],"etat":"a_revoir"}}},"retirer":[],"nonGere":[]}`
+Actuels ["sexe"] ; « ceux que j'ai mis à revoir au stage de rentrée, pas encore revus » → {"action":"ajouter","recette":{"population":{"aRevoir":{"par":"moi","evenements":["stage de rentrée"],"etat":"a_revoir"}}},"retirer":[],"nonGere":[]}
+Actuels [] ; « plus de 10 buts au dernier match » → {"action":"ajouter","recette":{"matchs":[{"compter":"buts","sur":"dernier_match","op":">=","valeur":10}]},"retirer":[],"nonGere":[]}
+Actuels ["annee"] ; « les 5 meilleurs buteurs de la saison » → {"action":"ajouter","recette":{"sortie":{"type":"liste","tri":"buts","sur":"saison","ordre":"decroissant","limite":5}},"retirer":[],"nonGere":[]}
+Actuels [] ; « plus de 70 % au tir sur les 3 derniers matchs » → {"action":"ajouter","recette":{"matchs":[{"compter":"pct_tir","sur":"derniers","nombre":3,"op":">=","valeur":70}]},"retirer":[],"nonGere":[]}
+Actuels ["sexe"] ; « les gardiens classés par arrêts depuis novembre » → {"action":"ajouter","recette":{"population":{"postes":["GB"]},"sortie":{"type":"liste","tri":"arrets","sur":"depuis","depuis":"novembre","ordre":"decroissant"}},"retirer":[],"nonGere":[]}
+Actuels [] ; « au moins 8 matchs joués cette saison » → {"action":"ajouter","recette":{"matchs":[{"compter":"matchs_joues","sur":"saison","op":">=","valeur":8}]},"retirer":[],"nonGere":[]}`
 
 // Contextes « evenements » et « groupes » : la phrase est dite sur la liste Événements ou Groupes, dont les filtres SONT une
 // recette propre à la page (description envoyée par l'appli : src/eventQuery.ts, src/groupQuery.ts). Même règle que la liste

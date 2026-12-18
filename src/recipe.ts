@@ -40,6 +40,28 @@ import {
   type SelectionWanted,
   type StageWanted,
 } from './selections'
+import {
+  cleanMatchMeasure,
+  cleanMatchRules,
+  DEFAULT_LAST,
+  isPct,
+  defaultRule,
+  matchBound,
+  matchOk,
+  matchStatOfWord,
+  matchValue,
+  MAX_LAST,
+  minTirsOf,
+  minTirsText,
+  ruleText,
+  sameMeasure,
+  sortText,
+  type MatchMeasure,
+  type MatchRow,
+  type MatchRule,
+  type MatchSpan,
+  type MatchStat,
+} from './matchConditions'
 
 // ---------- Recette ----------
 
@@ -60,10 +82,11 @@ export type AvisTarget = SimpleTarget | { on: 'mix'; parts: SimpleTarget[] }
 export type GroupBy = 'club' | 'dept' | 'region' | 'year' | 'position' | 'sex' | 'staff' | 'event'
 /**
  * Tri. Liste : nom, année, taille, vus, moyenne (ou score combiné), nombre d'avis, mesure, progression (écart entre les
- * deux derniers avis), priorité (« à voir en priorité », règle fixe expliquée à l'écran). Tableau : part (part vue, ou
+ * deux derniers avis), priorité (« à voir en priorité », règle fixe expliquée à l'écran), stat de match (`out.match` :
+ * buts, % au tir, arrêts… sur une période, src/matchConditions.ts ; liste Joueurs). Tableau : part (part vue, ou
  * part qui répond), nombre de joueurs qui répondent (« le club qui a le plus de… »), moyenne, vus et avis (staff).
  */
-export type SortBy = 'name' | 'year' | 'height' | 'seen' | 'avg' | 'nbAvis' | 'measure' | 'progress' | 'priority' | 'share' | 'count' | 'age'
+export type SortBy = 'name' | 'year' | 'height' | 'seen' | 'avg' | 'nbAvis' | 'measure' | 'progress' | 'priority' | 'share' | 'count' | 'age' | 'match'
 export type OutType = 'count' | 'list' | 'table' | 'map'
 export type PoleWanted = 'current' | 'past' | 'any'
 
@@ -209,6 +232,8 @@ export type Output = {
    * joueur vu né en 2011 »). Même population (sauf les années) et mêmes conditions (vu, avis, mesures).
    */
   noneYears?: number[]
+  /** Liste triée par une stat de match (tri « match ») : quoi et sur quels matchs (src/matchConditions.ts). */
+  match?: MatchMeasure
 }
 
 export type Recipe = {
@@ -217,6 +242,11 @@ export type Recipe = {
   avis: AvisRule[]
   nbAvis?: { op: Cmp; n: number }
   measures: MeasureRule[]
+  /**
+   * Conditions sur les feuilles de match FFHB (maquette 72, src/matchConditions.ts) : « ≥ 10 buts au dernier match ».
+   * Liste Joueurs seulement (données de QData.matchRows) ; absent : aucune.
+   */
+  matchs?: MatchRule[]
   out: Output
 }
 
@@ -249,6 +279,8 @@ export type QuestionContext = Places & {
   today: string
   /** Profils recherchés visibles par ce compte (retrouvés ici, jamais envoyés). */
   profiles?: { id: string; name: string }[]
+  /** Stats des feuilles de match comprises (liste Joueurs, handball) : clé « matchs » et tris de match dans la description. */
+  matchs?: boolean
 }
 
 const isScore = (scale: string) => scale === 'score5' || scale === 'score3' || scale === 'score2'
@@ -277,6 +309,7 @@ export function buildQuestionSchema(ctx: QuestionContext): Record<string, string
   const avis = avisCriteria(ctx.criteria)
   const mes = measureCriteria(ctx.criteria)
   const names = (cs: QCriterion[]) => (cs.length <= MAX_NAMES ? cs.map((c) => c.label).join(' | ') : 'nom tel que dit')
+  const matchs = !!ctx.matchs && isHandball()
   return {
     aujourdhui: `${ctx.today} (saison ${s.label} : du 1er septembre au 31 août)`,
     population:
@@ -291,7 +324,16 @@ export function buildQuestionSchema(ctx: QuestionContext): Record<string, string
     mesures: 'liste facultative : {critere (nom de mesure), op (>= | <=), valeur}',
     mesuresPossibles: names(mes) || 'aucune',
     sortie:
-      'objet : type (nombre | liste | tableau | carte) ; tableau : par (club | departement | region | annee | poste | sexe | staff | evenement), valeur (compte | part_vus | moyenne | moyenne_mesure | age_moyen), garder (certains | tous | aucun), tri (compte | part_vus | moyenne | mesure | age | vus | nbAvis), ordre, limite (1 à 500 : seulement les N premières lignes, après le tri ; « le club qui a le plus de… » : 1) ; nombre : valeur (moyenne | moyenne_mesure | age_moyen) facultative ; moyenne_mesure : avec mesure (nom) ; liste : tri (nom | annee | taille | vus | moyenne | nbAvis | mesure | progression | priorite), ordre (croissant | decroissant), limite (1 à 500) ; moyenne {sur, nom} (ou {sur:"combine", nom:[noms]}) et mesure (nom) pour le tri ou la colonne ; periode (de la part vue, du staff, de la priorité)',
+      'objet : type (nombre | liste | tableau | carte) ; tableau : par (club | departement | region | annee | poste | sexe | staff | evenement), valeur (compte | part_vus | moyenne | moyenne_mesure | age_moyen), garder (certains | tous | aucun), tri (compte | part_vus | moyenne | mesure | age | vus | nbAvis), ordre, limite (1 à 500 : seulement les N premières lignes, après le tri ; « le club qui a le plus de… » : 1) ; nombre : valeur (moyenne | moyenne_mesure | age_moyen) facultative ; moyenne_mesure : avec mesure (nom) ; liste : tri (nom | annee | taille | vus | moyenne | nbAvis | mesure | progression | priorite' +
+      (matchs ? ' | buts | pct_tir | arrets | pct_arrets | matchs_joues' : '') +
+      '), ordre (croissant | decroissant), limite (1 à 500) ; moyenne {sur, nom} (ou {sur:"combine", nom:[noms]}) et mesure (nom) pour le tri ou la colonne ; periode (de la part vue, du staff, de la priorité)' +
+      (matchs ? ' ; tri sur une stat de match : sur (dernier_match | derniers | saison | depuis ; omis si non dit), nombre (avec derniers), depuis (date AAAA-MM-JJ ou mois dit)' : ''),
+    ...(matchs
+      ? {
+          matchs:
+            'liste facultative de conditions sur les FEUILLES DE MATCH FFHB du joueur (faits seulement, 7 m compris) : {compter (buts | pct_tir | arrets | pct_arrets | matchs_joues), sur (dernier_match : son dernier match | derniers : ses N derniers matchs | saison | depuis ; omis si non dit), nombre (avec derniers : combien de matchs, 3 si non dit), depuis (date AAAA-MM-JJ ou mois dit), op (>= | <= | =), valeur (nombre ; pourcentage de 0 à 100)} ; « plus de 10 » → op >= valeur 10',
+        }
+      : {}),
   }
 }
 
@@ -397,7 +439,7 @@ export type Interpreted = {
   unsupported: string[]
 }
 
-const KNOWN_TOP = ['population', 'vus', 'avis', 'nbAvis', 'mesures', 'sortie', 'nonGere']
+const KNOWN_TOP = ['population', 'vus', 'avis', 'nbAvis', 'mesures', 'matchs', 'sortie', 'nonGere']
 const KNOWN_POP = [
   'noms', 'nom', 'prenom', 'prenoms', 'sexe', 'annee', 'annees', 'postes', 'poste', 'clubs', 'club', 'regions', 'region', 'departements', 'departement', 'tailleMin', 'tailleMax',
   'lateralite', 'groupes', 'groupe', 'evenements', 'evenement', 'pole', 'trimestre', 'postesSecondaires', 'sansPoste', 'suivis', 'avecVideo', 'profils', 'profil', 'pays',
@@ -408,7 +450,37 @@ const WHOLE_COUNTRY =
   /^(?:(?:en|dans|de|sur|a) )?(?:toute )?(?:la |l )?(?:france(?: entiere| metropolitaine)?|national|niveau national|au niveau national|pays|tout le pays|partout|federation(?: francaise)?(?: de (?:handball|volley(?: ball)?))?|ffhb|ffvb|base(?: de donnees)?|toute la base)$/
 export const isWholeCountry = (v: unknown) => WHOLE_COUNTRY.test(normalize(asText(v)))
 const KNOWN_SEEN = ['compter', 'op', 'n', 'periode', 'depuis']
-const KNOWN_OUT = ['type', 'par', 'valeur', 'garder', 'tri', 'ordre', 'moyenne', 'mesure', 'limite', 'periode']
+const KNOWN_OUT = ['type', 'par', 'valeur', 'garder', 'tri', 'ordre', 'moyenne', 'mesure', 'limite', 'periode', 'sur', 'nombre', 'depuis']
+const KNOWN_MATCH = ['compter', 'sur', 'nombre', 'depuis', 'op', 'valeur', 'tirsMin']
+
+/**
+ * Période d'une stat de match rendue par le modèle : sur (dernier_match | derniers | saison | depuis), nombre (derniers), depuis
+ * (date ou mois dit). undefined : rien de dit (B : la saison, ou celle de la condition).
+ */
+function readMatchSpan(sur: unknown, nombre: unknown, depuis: unknown, today: string, skip: (what: string, why: string) => void): MatchSpan | undefined {
+  const s = normalize(asText(sur))
+  if (!s && !present(depuis) && !present(nombre)) return undefined
+  const lastN = (raw: unknown, fallback: number): MatchSpan => {
+    const n = parseNumber(raw)
+    const k = n !== undefined && Number.isInteger(n) && n >= 1 ? Math.min(n, MAX_LAST) : fallback
+    return { kind: 'last', n: k }
+  }
+  const said = /^(\d+) (?:derniers?|dern)/.exec(s)
+  if (said) return lastN(said[1], DEFAULT_LAST)
+  if (/^(?:son |le |leur )?dernier(?: match)?$/.test(s)) return { kind: 'last', n: 1 }
+  if (/^(?:ses |les |leurs )?derniers/.test(s) || (!s && present(nombre) && !present(depuis))) return lastN(nombre, DEFAULT_LAST)
+  if (/^(?:la |cette )?saison|^en cours/.test(s)) return { kind: 'season' }
+  if (/^depuis/.test(s) || (!s && present(depuis))) {
+    const d = parseSince(present(depuis) ? depuis : asText(sur).replace(/^depuis[\s_]*(le\s*)?/i, ''), today)
+    if (d) return { kind: 'since', since: d }
+    skip(`depuis ${quote(depuis ?? sur)}`, 'date illisible : saison en cours')
+    return { kind: 'season' }
+  }
+  const d = parseSince(sur, today)
+  if (d) return { kind: 'since', since: d }
+  skip(`période ${quote(sur)}`, 'valeur inconnue : saison en cours')
+  return { kind: 'season' }
+}
 
 function matchPositionOf(v: unknown, ctx: QuestionContext): Position | undefined {
   const s = asText(v)
@@ -775,6 +847,38 @@ export function interpretRecipe(raw: unknown, nonGere: unknown, ctx: QuestionCon
       } else r.measures.push({ id, op: o.op as 'gte' | 'lte', value: Math.round(value * 1000) / 1000 })
     }
   }
+  // Conditions sur les feuilles de match (maquette 72, src/matchConditions.ts) : seulement si la description les propose.
+  if (present(top.matchs) && !ctx.matchs) skip('matchs', 'stats de match : seulement dans la liste Joueurs')
+  else
+    for (const m of asList(top.matchs)) {
+      if (!isObj(m)) {
+        skip(`condition de match ${quote(m)}`, 'condition illisible')
+        continue
+      }
+      unknown(m, KNOWN_MATCH, 'matchs ')
+      const stat = matchStatOfWord(m.compter)
+      if (!stat) {
+        skip(`compter ${quote(m.compter)}`, 'buts, % au tir, arrêts, % d’arrêts ou matchs joués')
+        continue
+      }
+      const span = readMatchSpan(m.sur, m.nombre, m.depuis, ctx.today, skip) ?? { kind: 'season' }
+      // C : « plus de 10 » garde 10 (≥), comme la taille ; « aucun » : = 0.
+      const o = present(m.op) ? parseOp(m.op) : { op: 'gte' as Cmp }
+      let v = o?.none ? 0 : parseNumber(m.valeur)
+      // Pourcentage rendu entre 0 et 1 (« 0,7 ») : 70 %.
+      if (v !== undefined && isPct(stat) && v > 0 && v < 1) v = v * 100
+      if (!o) skip(`opérateur ${quote(m.op)}`, 'valeur inconnue')
+      else if (v === undefined || v < 0 || v > matchBound(stat)) skip(`${quote(m.compter)} ${quote(m.valeur)}`, isPct(stat) ? 'pourcentage de 0 à 100' : 'nombre entier')
+      else {
+        const rule: MatchRule = { stat, span, op: o.op, n: Math.round(v) }
+        const t = parseNumber(m.tirsMin)
+        if (stat === 'pct' && t !== undefined && Number.isInteger(t) && t >= 0 && t <= 200) rule.minTirs = t
+        r.matchs ??= []
+        const i = r.matchs.findIndex((x) => sameMeasure(x, rule) && x.op === rule.op)
+        if (i >= 0) r.matchs[i] = rule
+        else if (r.matchs.length < 6) r.matchs.push(rule)
+      }
+    }
 
   // Sortie.
   const s = isObj(top.sortie) ? top.sortie : {}
@@ -826,7 +930,14 @@ export function interpretRecipe(raw: unknown, nonGere: unknown, ctx: QuestionCon
   }
   // Tri inconnu : pas de tri par défaut à la place (jamais une liste triée par nom qui n'a rien à voir) ; dit à l'écran.
   let sortUnknown = false
-  if (present(s.tri) && !NO_SORT.test(normalize(asText(s.tri)))) {
+  // Tri sur une stat de match (« les meilleurs buteurs de la saison ») : sa période dite, sinon celle d'une condition sur le
+  // même chiffre, sinon la saison (B).
+  const matchSort = ctx.matchs && present(s.tri) ? matchStatOfWord(s.tri) : undefined
+  if (matchSort) {
+    const span = readMatchSpan(s.sur, s.nombre, s.depuis, ctx.today, skip) ?? r.matchs?.find((x) => x.stat === matchSort)?.span ?? { kind: 'season' as const }
+    r.out.sort = { by: 'match', dir: 'desc' }
+    r.out.match = { stat: matchSort, span }
+  } else if (present(s.tri) && !NO_SORT.test(normalize(asText(s.tri)))) {
     const by = SORT_WORDS[normalize(asText(s.tri))]
     if (by) r.out.sort = { by, dir: by === 'name' ? 'asc' : 'desc' }
     else {
@@ -850,6 +961,8 @@ export function interpretRecipe(raw: unknown, nonGere: unknown, ctx: QuestionCon
     else skip(`limite ${quote(s.limite)}`, `de ${LIMITS.limit[0]} à ${LIMITS.limit[1]}`)
   }
   if (r.out.limit && r.out.type !== 'list' && r.out.type !== 'table') delete r.out.limit
+  // G : une condition de match sans tri demandé trie la liste sur son chiffre, du plus au moins (puce grise, retirable).
+  if (r.out.type === 'list' && r.matchs?.length && !r.out.sort && !r.avis.length) autoMatchSort(r)
   const recipe = settle(r, notes)
   // Grandeur demandée que la recette ne calcule pas (remplacée par autre chose, ou oubliée) : dite, jamais approximée.
   if (phrase) for (const x of checkQuantities(phrase, recipe, ctx)) if (!unsupported.includes(x)) unsupported.push(x)
@@ -905,16 +1018,68 @@ export function checkQuantities(phrase: string, r: Recipe, ctx: QuestionContext)
   const text = words.join(' ')
   const each = /\b(jamais|toujours)( (?!vus?\b|vues?\b)[a-z]+)? (plus de|au dessus de|au dela de|moins de|en dessous de|au moins|superieure?s? a|inferieure?s? a|sous)\b/.exec(text)
   if (each && r.avis.some((a) => !a.agg)) out.push(`« ${each[0]} » : note par note, pas une moyenne`)
+  // Buts, arrêts : stats des feuilles de match (liste Joueurs) ; dits sans condition ni tri de match : pas dans la recette.
+  if (ctx.matchs && words.some((w) => /^(buts?|buteurs?|buteuses?|arrets?)$/.test(w)) && !r.matchs?.length && r.out.sort?.by !== 'match')
+    out.push('stats de match : pas dans la recette')
   return out
 }
 
 /** Tris possibles d'une liste et d'un tableau. */
-const LIST_SORTS: readonly SortBy[] = ['name', 'year', 'height', 'seen', 'avg', 'nbAvis', 'measure', 'progress', 'priority']
+const LIST_SORTS: readonly SortBy[] = ['name', 'year', 'height', 'seen', 'avg', 'nbAvis', 'measure', 'progress', 'priority', 'match']
 const TABLE_SORTS: readonly SortBy[] = ['share', 'avg', 'count', 'measure', 'age']
 const STAFF_SORTS: readonly SortBy[] = ['seen', 'nbAvis']
 
-export const hasConditions = (r: Recipe) => !!(r.seen || r.avis.length || r.nbAvis || r.measures.length)
+export const hasConditions = (r: Recipe) => !!(r.seen || r.avis.length || r.nbAvis || r.measures.length || r.matchs?.length)
+
+/**
+ * G : tri automatique posé avec une condition de match (du plus au moins, sur la dernière condition posée) ; « ≤ » : du
+ * moins au plus. La puce du tri (grise) se retire d'un ×.
+ */
+export function autoMatchSort(r: Recipe): void {
+  const m = r.matchs?.at(-1)
+  if (!m) return
+  r.out.sort = { by: 'match', dir: m.op === 'lte' ? 'asc' : 'desc' }
+  r.out.match = { stat: m.stat, span: m.span }
+}
 export const hasPopulation = (r: Recipe) => Object.keys(r.pop).length > 0
+
+// ---------- Conditions de match réglées à la main (fenêtre Filtres, bulle d'une pastille : maquette 72) ----------
+
+/** Change une condition : stat (seuil remis à sa valeur courante si l'échelle change), période, sens, nombre, seuil de tirs. */
+export function patchMatchRule(r: Recipe, i: number, patch: Partial<MatchRule>): Recipe {
+  const x: Recipe = structuredClone(r)
+  const cur = x.matchs?.[i]
+  if (!cur) return x
+  const next: MatchRule = { ...cur, ...patch }
+  if (patch.stat && isPct(patch.stat) !== isPct(cur.stat)) next.n = defaultRule(patch.stat).n
+  if (next.stat !== 'pct') delete next.minTirs
+  next.n = Math.min(next.n, matchBound(next.stat))
+  // Le tri posé avec la condition (même chiffre, même période) la suit.
+  if (x.out.sort?.by === 'match' && x.out.match && sameMeasure(x.out.match, cur)) x.out.match = { stat: next.stat, span: next.span }
+  x.matchs![i] = next
+  return x
+}
+
+/** Nouvelle condition (Filtres) : posée avec son tri si la liste n'en a pas (G). */
+export function addMatchRule(r: Recipe, stat: MatchStat): Recipe {
+  const x: Recipe = structuredClone(r)
+  x.matchs = [...(x.matchs ?? []), defaultRule(stat)]
+  if (!x.out.sort || x.out.type !== 'list') {
+    x.out = { ...x.out, type: 'list' }
+    autoMatchSort(x)
+  }
+  return x
+}
+
+/** Retire une condition (et le tri posé avec elle). */
+export function removeMatchRule(r: Recipe, i: number): Recipe {
+  const x: Recipe = structuredClone(r)
+  const [m] = x.matchs?.splice(i, 1) ?? []
+  if (m && x.out.sort?.by === 'match' && x.out.match && sameMeasure(x.out.match, m) && !x.matchs?.some((y) => sameMeasure(y, m))) x.out = { type: 'list' }
+  if (!x.matchs?.length) delete x.matchs
+  return x
+}
+
 
 /**
  * Recette qui ne répond à rien d'utile : ni population, ni condition, et une liste sans tri parlant (tous les joueurs
@@ -973,6 +1138,13 @@ function settle(r: Recipe, notes?: string[]): Recipe {
   if (out.type === 'table' && out.groupBy === 'event' && out.value === 'seen') delete out.value
   if (out.type === 'table' && out.groupBy !== 'staff' && out.value === 'measure' && !out.measure) delete out.value
   if (out.type === 'list' && out.sort && !LIST_SORTS.includes(out.sort.by)) delete out.sort
+  // Tri par stat de match : son chiffre (sinon celui de la première condition de match) ; sans rien : pas de tri.
+  if (out.sort?.by === 'match') {
+    out.match ??= r.matchs?.[0] ? { stat: r.matchs[0].stat, span: r.matchs[0].span } : undefined
+    if (!out.match || out.type !== 'list') delete out.sort
+  }
+  if (out.sort?.by !== 'match') delete out.match
+  if (r.matchs && !r.matchs.length) delete r.matchs
   if (out.type === 'count' && out.value === 'measure' && !out.measure) delete out.value
   if (out.type !== 'list') {
     if (out.type !== 'table') delete out.limit
@@ -1084,6 +1256,8 @@ export function cleanRecipe(v: unknown): Recipe {
     const value = isObj(m) ? num(m.value, LIMITS.measure) : undefined
     if (isObj(m) && okId(m.id) && op && value !== undefined) r.measures.push({ id: m.id, op, value })
   }
+  const matchs = cleanMatchRules(o.matchs)
+  if (matchs.length) r.matchs = matchs
   const out = isObj(o.out) ? o.out : {}
   const groupBy = oneOf(out.groupBy, ['club', 'dept', 'region', 'year', 'position', 'sex', 'staff', 'event'] as const)
   if (r.out.type === 'table') r.out.groupBy = groupBy ?? 'club'
@@ -1092,13 +1266,15 @@ export function cleanRecipe(v: unknown): Recipe {
   const keep = oneOf(out.keep, ['some', 'all', 'none'] as const)
   if (keep && keep !== 'some') r.out.keep = keep
   if (isObj(out.sort)) {
-    const by = oneOf(out.sort.by, ['name', 'year', 'height', 'seen', 'avg', 'nbAvis', 'measure', 'progress', 'priority', 'share', 'count', 'age'] as const)
+    const by = oneOf(out.sort.by, ['name', 'year', 'height', 'seen', 'avg', 'nbAvis', 'measure', 'progress', 'priority', 'share', 'count', 'age', 'match'] as const)
     const dir = oneOf(out.sort.dir, ['asc', 'desc'] as const)
     if (by && dir) r.out.sort = { by, dir }
   }
   const avg = cleanTarget(out.avg)
   if (avg) r.out.avg = avg
   if (okId(out.measure)) r.out.measure = out.measure
+  const match = cleanMatchMeasure(out.match)
+  if (match) r.out.match = match
   const per = cleanPeriod(out.period)
   if (per) r.out.period = per
   const limit = int(out.limit, LIMITS.limit)
@@ -1153,6 +1329,8 @@ export type QData<P extends QPlayer> = {
   rewatch?: ReadonlyMap<string, readonly RewatchFact[]>
   /** Garder les fiches hors cadre (liste Joueurs, onglet « Hors cadre ») ; sinon écartées. */
   includeRefused?: boolean
+  /** Matchs de chaque fiche d'après les feuilles FFHB (src/matchConditions.ts matchRowsByPlayer) : conditions et tri de match. */
+  matchRows?: ReadonlyMap<string, readonly MatchRow[]>
 }
 
 /** `name` : nom puis prénom repliés (sans accents, minuscules) pour trier vite par nom. */
@@ -1551,6 +1729,8 @@ export function runRecipe<P extends QPlayer>(ix: QIndex<P>, r: Recipe, opts: { a
       const v = ix.last.get(m.id)?.get(p.id)
       if (v === undefined || !(m.op === 'gte' ? v >= m.value : v <= m.value)) return false
     }
+    // I : sans feuille, pas de valeur : hors de la liste dès qu'une condition de match est posée.
+    for (const m of r.matchs ?? []) if (!matchOk(m, matchValue(ix.data.matchRows?.get(p.id), { ...m, minTirs: minTirsOf(m) }, today).value)) return false
     return true
   })
   const matchIds = new Set(match.map((p) => p.id))
@@ -1596,6 +1776,8 @@ export function runRecipe<P extends QPlayer>(ix: QIndex<P>, r: Recipe, opts: { a
             return measure ? (ix.last.get(measure)?.get(p.id) ?? null) : null
           case 'progress':
             return progressOf(ix, p.id, avgTarget)
+          case 'match':
+            return matchSortValue(ix, r, p.id)
           default:
             return undefined
         }
@@ -1716,6 +1898,17 @@ export function topWithTies<T>(rows: readonly T[], n: number, value: (x: T) => n
   return rows.slice(0, end)
 }
 
+/**
+ * Valeur du tri par stat de match (null : pas de valeur, en fin de liste, I) ; % au tir : seuil de tirs de la condition
+ * sur le même chiffre, sinon 10 (D).
+ */
+export function matchSortValue<P extends QPlayer>(ix: QIndex<P>, r: Recipe, pid: string): number | null {
+  const m = r.out.match
+  if (!m) return null
+  const same = r.matchs?.find((x) => x.stat === m.stat)
+  return matchValue(ix.data.matchRows?.get(pid), { ...m, minTirs: same ? minTirsOf(same) : undefined }, ix.data.today).value ?? null
+}
+
 /** Tri effectif d'une liste : celui de la recette, sinon moyenne (s'il y a une moyenne en jeu), sinon nom. */
 export function defaultSort(r: Recipe): { by: SortBy; dir: 'asc' | 'desc' } {
   return r.out.sort ?? (r.avis.length || r.out.avg ? { by: 'avg', dir: 'desc' } : { by: 'name', dir: 'asc' })
@@ -1810,8 +2003,12 @@ export type Names = {
 }
 
 /** Ce qu'on peut changer d'un toucher sur une pastille (en plus de la retirer). */
-export type ChipEdit = 'sex' | 'years' | 'height' | 'seen' | 'period' | 'avis' | 'nbAvis' | 'measure' | 'out' | 'sort' | 'limit' | 'value' | 'outPeriod'
-export type Chip = { key: string; label: string; edit?: ChipEdit; removable: boolean }
+export type ChipEdit = 'sex' | 'years' | 'height' | 'seen' | 'period' | 'avis' | 'nbAvis' | 'measure' | 'out' | 'sort' | 'limit' | 'value' | 'outPeriod' | 'match'
+/**
+ * `look` (maquette 72) : « stat » pastille d'une condition de match (icône barres) ; « tri » pastille grise d'un tri de
+ * match ; « auto » pastille pointillée d'un réglage posé tout seul (seuil de tirs du % au tir).
+ */
+export type Chip = { key: string; label: string; edit?: ChipEdit; removable: boolean; look?: 'stat' | 'tri' | 'auto' }
 
 const fr = (n: number, d = 2) => n.toLocaleString('fr-FR', { maximumFractionDigits: d })
 const fmtDay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
@@ -1945,6 +2142,12 @@ export function recipeChips(r: Recipe, names: Names): Chip[] {
     const u = names.unit?.(m.id)
     c.push({ key: `measure.${i}`, label: `${names.criterion(m.id)} ${OP_TEXT[m.op]} ${fr(m.value, 3)}${u ? ` ${u}` : ''}`, edit: 'measure', removable: true })
   })
+  // Conditions de match (maquette 72) ; % au tir : la puce pointillée de son seuil de tirs (D).
+  r.matchs?.forEach((m, i) => {
+    c.push({ key: `match.${i}`, label: ruleText(m), edit: 'match', removable: true, look: 'stat' })
+    const k = minTirsOf(m)
+    if (k > 0) c.push({ key: `matchMin.${i}`, label: minTirsText(k), edit: 'match', removable: false, look: 'auto' })
+  })
   const o = r.out
   c.push({
     key: 'out',
@@ -2003,8 +2206,12 @@ export function recipeChips(r: Recipe, names: Names): Chip[] {
       share: 'part',
       count: 'nombre',
       age: 'âge',
+      match: '',
     }
-    c.push({ key: 'sort', label: s.by === 'priority' ? `tri : ${what.priority}` : `tri : ${what[s.by]} ${arrow(s.dir)}`, edit: 'sort', removable: !!o.sort })
+    // Tri de match : pastille grise « buts, du plus au moins » (la période dite si aucune condition ne la donne déjà).
+    if (s.by === 'match' && o.match)
+      c.push({ key: 'sort', label: sortText(o.match, s.dir, !r.matchs?.some((m) => sameMeasure(m, o.match!))), edit: 'sort', removable: true, look: 'tri' })
+    else c.push({ key: 'sort', label: s.by === 'priority' ? `tri : ${what.priority}` : `tri : ${what[s.by]} ${arrow(s.dir)}`, edit: 'sort', removable: !!o.sort })
     c.push({ key: 'limit', label: `${o.limit ?? DEFAULT_LIMIT} premiers`, edit: 'limit', removable: false })
   }
   return c
@@ -2029,6 +2236,14 @@ export function removeChip(r: Recipe, key: string): Recipe {
   else if (k === 'seen') delete x.seen
   else if (k === 'avis') x.avis.splice(Number(i), 1)
   else if (k === 'measure') x.measures.splice(Number(i), 1)
+  else if (k === 'match' && x.matchs) {
+    // Retirer une condition de match retire aussi le tri posé avec elle (même chiffre, même période ; G).
+    const [m] = x.matchs.splice(Number(i), 1)
+    if (m && x.out.sort?.by === 'match' && x.out.match && sameMeasure(x.out.match, m) && !x.matchs.some((y) => sameMeasure(y, m))) {
+      delete x.out.sort
+      delete x.out.match
+    }
+  } else if (k === 'matchMin' && x.matchs?.[Number(i)]) x.matchs[Number(i)].minTirs = 0
   else if (k === 'nbAvis') delete x.nbAvis
   else if (k === 'value') delete x.out.value
   else if (k === 'keep') delete x.out.keep

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { today, type Position } from '../db'
 import { SEX_LABELS } from '../gender'
 import { seasonOf } from '../coverage'
@@ -34,6 +34,8 @@ import {
 import { renameQuestion, saveQuestion, savedOnAccount } from '../savedQuestions'
 import { Icon, Segmented } from './ui'
 import { YearPicker } from './YearPicker'
+import { BarsIcon, MatchRuleBubble, SortIcon } from './MatchFilters'
+import type { AxisAnchor } from './ZoneRadar'
 import { putYears, recentYears, yearsOf } from '../birthYears'
 
 /*
@@ -59,24 +61,57 @@ export const chipCls = (on: boolean) =>
  * (barres « Demander » des listes : les filtres posés restent visibles sous la barre, fenêtre « Filtres » fermée).
  * `opensWindow` : le toucher ouvre la fenêtre « Filtres » sur le réglage de ce filtre (src/components/FilterWindow.tsx).
  */
-export function FilterChip({ label, open, edit, onToggle, onRemove, opensWindow = false }: { label: string; open: boolean; edit: boolean; onToggle: () => void; onRemove?: () => void; opensWindow?: boolean }) {
+export function FilterChip({
+  label,
+  open,
+  edit,
+  onToggle,
+  onRemove,
+  opensWindow = false,
+  look,
+}: {
+  label: string
+  open: boolean
+  edit: boolean
+  onToggle: (ev: MouseEvent<HTMLButtonElement>) => void
+  onRemove?: () => void
+  opensWindow?: boolean
+  /** Maquette 72 : « stat » condition de match (barres), « tri » tri de match (gris), « auto » réglage posé tout seul (pointillé). */
+  look?: Chip['look']
+}) {
   const tap = opensWindow
     ? { 'data-opens-filters': '', 'aria-haspopup': 'dialog' as const, title: 'Régler dans les filtres' }
     : { 'aria-expanded': open }
+  const icon = look === 'stat' ? <BarsIcon className="h-3.5 w-3.5" /> : look === 'tri' ? <SortIcon className="h-3.5 w-3.5" /> : null
   if (!onRemove)
     return (
-      <button type="button" className={chipCls(open)} {...tap} onClick={onToggle}>
+      <button
+        type="button"
+        className={
+          look === 'auto'
+            ? `flex min-h-8 max-w-full items-center gap-1 rounded-[12px] border border-dashed px-2.5 py-1 text-left text-[12.5px] font-semibold transition ${open ? 'border-marque bg-marque text-sur-marque' : 'border-line text-muted hover:border-marque/50'}`
+            : chipCls(open)
+        }
+        {...tap}
+        onClick={onToggle}
+      >
+        {icon}
         <span className="min-w-0 truncate">{label}</span>
-        {edit && <span className="shrink-0 text-[10px] opacity-60">▾</span>}
+        {edit && look !== 'auto' && <span className="shrink-0 text-[10px] opacity-60">▾</span>}
       </button>
     )
   return (
     <span
       className={`flex min-h-8 max-w-full items-stretch rounded-[12px] border text-[12.5px] font-semibold transition ${
-        open ? 'border-marque bg-marque text-sur-marque' : 'border-transparent bg-marque-douce text-marque-forte hover:border-marque/50'
+        open
+          ? 'border-marque bg-marque text-sur-marque'
+          : look === 'tri'
+            ? 'border-line bg-panel-2 text-muted hover:border-marque/50'
+            : 'border-transparent bg-marque-douce text-marque-forte hover:border-marque/50'
       }`}
     >
       <button type="button" className="flex min-w-0 items-center gap-1 rounded-l-[12px] py-1 pr-1 pl-2.5 text-left" {...tap} onClick={onToggle}>
+        {icon}
         <span className="min-w-0 truncate">{label}</span>
         {edit && <span className="shrink-0 text-[10px] opacity-60">▾</span>}
       </button>
@@ -129,7 +164,9 @@ export function RecipeChips({
   const open = openProp !== undefined ? openProp : openState
   const setOpen = setOpenProp ?? setOpenState
   const chips = recipeChips(recipe, names).filter((c) => !keep || keep(c))
-  const chip = chips.find((c) => c.key === open)
+  const chip = chips.find((c) => c.key === open && c.edit !== 'match')
+  // Condition de match (maquette 72) : son réglage dans une bulle sous la pastille touchée, fond flouté.
+  const [bubble, setBubble] = useState<{ i: number; at: AxisAnchor } | null>(null)
   if (!chips.length && !after && !before) return null
   return (
     <div className="flex flex-col gap-2">
@@ -144,7 +181,13 @@ export function RecipeChips({
               open={c.key === open}
               edit={!!(c.edit || c.removable)}
               opensWindow={win}
-              onToggle={() => {
+              look={c.look}
+              onToggle={(ev) => {
+                if (c.edit === 'match') {
+                  const r = ev.currentTarget.getBoundingClientRect()
+                  setOpen(null)
+                  return setBubble({ i: Number(c.key.split('.')[1]), at: { x: ev.clientX || r.left + r.width / 2, top: r.top, bottom: r.bottom } })
+                }
                 if (!win) return setOpen(c.key === open ? null : c.key)
                 setOpen(null)
                 onOpenWindow!(c)
@@ -163,6 +206,7 @@ export function RecipeChips({
         {after}
       </div>
       {chip && <ChipEditor key={chip.key} chip={chip} recipe={recipe} model={model} onChange={onChange} onClose={() => setOpen(null)} />}
+      {bubble && recipe.matchs?.[bubble.i] && <MatchRuleBubble at={bubble.at} recipe={recipe} index={bubble.i} onChange={onChange} onClose={() => setBubble(null)} />}
     </div>
   )
 }
