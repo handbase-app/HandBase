@@ -56,7 +56,13 @@ SORTIE=$($P < "$D/essais.sql" 2>&1) || { echo "$SORTIE" | grep -E 'NOTICE|ERROR|
 echo "$SORTIE" | grep -E 'NOTICE|ERROR|ÉCHEC' | sed 's/^psql:[^ ]* NOTICE:  /  /'
 echo "  $(echo "$SORTIE" | grep -c 'NOTICE:  ok') vérifications passées"
 echo "--- retour arrière ---"
-sed -n '/^-- update public.hb_assignments set data = data/,$p' "$REPO/supabase/089_acces_equipes.sql" | sed 's/^-- //' | $P >/dev/null
+sed -n '/^-- create temporary table t089_retour/,$p' "$REPO/supabase/089_acces_equipes.sql" | sed 's/^-- //' | $P >/dev/null
 R2=$($P -tA -c "$REGLES")
 [ "$R1" = "$R2" ] && echo "ok : règles de lecture d'avant retrouvées à l'identique" || { echo "ÉCHEC : règles différentes après retour arrière"; exit 1; }
-echo "ok : affectations avec équipes après retour arrière : $($P -tA -c "select count(*) from public.hb_assignments where public.hb_affectation_equipes(data)")"
+N=$($P -tA -c "select count(*) from public.hb_assignments where not deleted and public.hb_affectation_equipes(data)")
+[ "$N" = 0 ] && echo "ok : affectations avec équipes après retour arrière : supprimées (aucune encore active)" || { echo "ÉCHEC : $N affectations avec équipes encore actives"; exit 1; }
+# Jamais élargi : le compte limité ne voit plus rien (pas « tout le club »), et ses affectations ont une heure serveur relevée.
+V=$($P -tA -c "select essai.vu((select user_id::text from public.hb_profiles where email = 'nouveau@exemple.test'), 'select count(*)::text from public.hb_players')")
+[ "$V" = 0 ] && echo "ok : retour arrière : le compte limité ne voit plus aucun joueur (jamais tout le club)" || { echo "ÉCHEC : le compte limité voit $V joueurs après retour arrière"; exit 1; }
+H=$($P -tA -c "select bool_and(server_updated_at > now() - interval '1 minute') from public.hb_assignments where deleted and public.hb_affectation_equipes(data)")
+[ "$H" = t ] && echo "ok : retour arrière : heure serveur relevée (les appareils relisent)" || { echo "ÉCHEC : heure serveur non relevée"; exit 1; }

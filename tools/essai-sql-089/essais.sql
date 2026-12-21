@@ -60,6 +60,47 @@ select essai.attendu('limité : modifier la fiche d''un joueur de N1 : acceptée
 select essai.attendu('limité : créer une fiche (elle reste la sienne) : acceptée',
   essai.vu('limite', $q$select public.hb_upsert('players', '[{"id":"j-neuf","data":{"id":"j-neuf","firstName":"Lima","lastName":"Fictif","clubCode":"6383999","updatedAt":5},"updated_at_client":5,"deleted":false}]')::text$q$), '[]');
 select essai.attendu('… et il la voit', essai.vu('limite', $q$select count(*)::text from public.hb_players where id = 'j-neuf'$q$), '1');
+select essai.attendu('limité : créer une fiche dans un autre club (hors de ses équipes) : refusée',
+  essai.vu('limite', $q$select public.hb_upsert('players', '[{"id":"j-ailleurs","data":{"id":"j-ailleurs","firstName":"Oscar","lastName":"Fictif","clubCode":"6306001","updatedAt":5},"updated_at_client":5,"deleted":false}]')::text$q$), '["j-ailleurs"]');
+select essai.attendu('limité : créer une fiche dans un autre département, sans club : refusée',
+  essai.vu('limite', $q$select public.hb_upsert('players', '[{"id":"j-ailleurs2","data":{"id":"j-ailleurs2","firstName":"Papa","lastName":"Fictif","department":"13","updatedAt":5},"updated_at_client":5,"deleted":false}]')::text$q$), '["j-ailleurs2"]');
+
+-- ---------- Il n'élargit jamais ce qu'il voit par ses propres écritures (B1) ----------
+select essai.attendu('limité : il crée un « match » avec un joueur de N1 et des U18 / un adversaire : accepté',
+  essai.vu('limite', $q$select public.hb_upsert('events', '[{"id":"e-lim","data":{"id":"e-lim","name":"Match inventé","type":"match","date":"2026-10-10","playerIds":["j-n1","j-u1","j-u2","j-p1"],"updatedAt":5},"updated_at_client":5,"deleted":false}]')::text$q$), '[]');
+select essai.attendu('… il voit son événement, mais aucun des joueurs U18 ou adversaires qu''il y a mis',
+  essai.vu('limite', $q$select (select count(*) from public.hb_events where id = 'e-lim') || ' ' || (select count(*) from public.hb_players where id in ('j-u1', 'j-u2', 'j-p1'))$q$), '1 0');
+select essai.attendu('… et ses joueurs restent ceux d''avant', essai.ids('limite', 'players'), 'j-d,j-n1,j-n2,j-n3,j-neuf,j-o1,j-o2');
+delete from public.hb_events where id = 'e-lim'; -- essai fini : ligne retirée (les essais suivants comptent les événements)
+-- Participant du groupe de la N1 (désigné par l'administrateur) : il y ajoute un U18.
+update public.hb_groups set data = data || jsonb_build_object('editors', jsonb_build_array(essai.uid('limite'))) where id = 'g-n1';
+select essai.attendu('limité, participant du groupe N1 : il y ajoute un U18 : accepté',
+  essai.vu('limite', $q$select public.hb_upsert('groups', jsonb_build_array(jsonb_build_object('id', 'g-n1', 'data',
+     (select data from public.hb_groups where id = 'g-n1') || '{"playerIds": ["j-n1", "j-n2", "j-n3", "j-d", "j-u3"], "updatedAt": 60}'::jsonb,
+     'updated_at_client', 60, 'deleted', false)))::text$q$), '[]');
+select essai.attendu('… le serveur note qu''il l''a ajouté', (select data -> 'addedBy' ->> 'j-u3' from public.hb_groups where id = 'g-n1'), essai.uid('limite'));
+select essai.attendu('… et il ne le voit pas (ses ajouts ne comptent pas)', essai.vu('limite', $q$select count(*)::text from public.hb_players where id = 'j-u3'$q$), '0');
+select essai.attendu('… ses joueurs restent ceux d''avant', essai.ids('limite', 'players'), 'j-d,j-n1,j-n2,j-n3,j-neuf,j-o1,j-o2');
+update public.hb_groups set data = (data - 'editors') || '{"playerIds": ["j-n1", "j-n2", "j-n3", "j-d"]}'::jsonb
+         || jsonb_build_object('addedBy', (data -> 'addedBy') - 'j-u3') where id = 'g-n1';
+
+-- ---------- Valeur mal formée sur un groupe (C2) ----------
+-- (posé sans les déclencheurs : le journal hb_log refuse déjà cette valeur à l'écriture ; on vérifie le calcul quand même)
+set session_replication_role = replica;
+update public.hb_groups set data = data || '{"archived": "oui", "private": "oui", "team": "oui"}' where id = 'g-faux';
+set session_replication_role = origin;
+select essai.attendu('« archived »/« private » mal formés sur le groupe d''un encadrant : le compte limité lit sans erreur',
+  essai.ids('limite', 'players'), 'j-d,j-n1,j-n2,j-n3,j-neuf,j-o1,j-o2');
+set session_replication_role = replica;
+update public.hb_groups set data = data - 'archived' - 'private' - 'team' where id = 'g-faux';
+set session_replication_role = origin;
+
+-- ---------- Avis « hors liste » sur un match de N1, pour un joueur absent de la feuille ----------
+select essai.ligne('tout', 'evaluations', 'av-u2-hors-liste', '{"playerId":"j-u2","eventId":"e-n1","observer":"Encadrant Club","observerId":"00000000-0000-0000-0000-0000000000f1","date":"2026-10-03","scores":{}}');
+select essai.attendu('avis hors liste (U18 absent de la feuille) au match de N1 : caché au compte limité',
+  essai.vu('limite', $q$select count(*)::text from public.hb_evaluations where id = 'av-u2-hors-liste'$q$), '0');
+select essai.attendu('… lu par l''encadrant « tout le club »',
+  essai.vu('tout', $q$select count(*)::text from public.hb_evaluations where id = 'av-u2-hors-liste'$q$), '1');
 
 -- ---------- Comptes « tout le club » et administrateur : rien de caché ----------
 select essai.attendu('tout le club : tous les joueurs du club (pas les adversaires d''autres clubs)',
@@ -104,6 +145,13 @@ select essai.attendu('accepter sans équipes (appel d''avant, 4 paramètres) : t
 select essai.attendu('… affectation sans équipes',
   (select coalesce(a.data ->> 'equipes', 'aucune') from public.hb_assignments a
      join public.hb_profiles p on p.user_id::text = a.data ->> 'userId' where p.email = 'club@exemple.test'), 'aucune');
+insert into public.hb_demandes_acces (id, sub, email, nom) values
+  ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', 'tout@exemple.test', 'Encadrant Club');
+select essai.attendu('accepter avec des équipes la demande d''un compte qui existe déjà : refusé (jamais « tout le club » en silence)',
+  left(essai.vu('admin', $q$select public.hb_accepter_demande('20000000-0000-4000-8000-000000000003', 'preparateur', '{}', '{}', null, array['N1 Club Fictif'])::text$q$), 9), 'ERR P0001');
+select essai.attendu('… la demande reste à traiter, ses affectations ne changent pas',
+  (select statut from public.hb_demandes_acces where id = '20000000-0000-4000-8000-000000000003') || ' '
+  || (select count(*) from public.hb_assignments where data ->> 'userId' = essai.uid('tout') and public.hb_affectation_equipes(data)), 'en_attente 0');
 select essai.attendu('accepter avec une liste d''équipes vide : refusé',
   left(essai.vu('admin', $q$select public.hb_accepter_demande(gen_random_uuid(), 'preparateur', '{}', '{}', null, array[]::text[])::text$q$), 9), 'ERR P0001');
 

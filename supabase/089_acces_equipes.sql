@@ -29,14 +29,18 @@
 --      - joueurs : ceux de ses équipes, et tous les joueurs des matchs et événements de ses équipes (les adversaires de ses
 --        matchs, et seulement ceux-là : proposition 4) ; plus les fiches qu'il a créées (comme avant) ;
 --      - mesures, « vu », « à revoir » (règle de 041 en plus), vidéos d'un joueur : celles de ces joueurs, plus les siennes ;
---      - AVIS : les siens, plus ceux écrits sur un match ou un événement de ses équipes. Les autres (avis d'un match U18, avis
---        spontanés des autres encadrants) restent cachés. Ses avis à lui sont lus par les administrateurs (ils voient tout) et
+--      - AVIS : les siens, plus ceux écrits sur un match ou un événement de ses équipes ET sur un joueur qu'il voit (un avis
+--        « hors liste » sur un joueur absent de la feuille reste caché). Les autres (avis d'un match U18, avis spontanés des
+--        autres encadrants) restent cachés. Ses avis à lui sont lus par les administrateurs (ils voient tout) et
 --        par les encadrants qui voient le joueur, comme avant (proposition 2) ;
---      - événements : ceux de ses équipes, ceux qu'il a créés, ceux dont il est participant ; plus les événements « sans
---        organisateur » visibles de tout le staff ; vidéos d'un événement : celles des événements de ses équipes (et les siennes) ;
+--      - événements : ceux de ses équipes, ceux qu'il a créés, ceux dont il est participant ; PAS les événements « sans
+--        organisateur » que voit tout le staff ; vidéos d'un événement : celles des événements de ses équipes (et les siennes) ;
 --      - groupes : ceux de ses équipes, les siens, ceux dont il est participant.
 --    Écritures (déclencheur hb_scope, 046/051) : un avis, une mesure, un « vu »… sur un joueur qu'il voit ; une fiche créée
---    par lui (elle reste la sienne). Notifications : celles qui mènent à une fiche ne lui partent pas (hb_scope_has, inchangé).
+--    par lui (elle reste la sienne), seulement dans un club (ou, sans club, un département) des joueurs de ses équipes.
+--    IL N'ÉLARGIT JAMAIS CE QU'IL VOIT PAR SES PROPRES ÉCRITURES : dans le calcul de ce qu'il voit, les joueurs qu'il a
+--    lui-même ajoutés à un groupe ou à un événement (addedBy, posé par le serveur) ne comptent pas, et les événements qu'il a
+--    créés ne comptent que pour les joueurs déjà dans ses équipes. Notifications : celles qui mènent à une fiche ne lui partent pas (hb_scope_has, inchangé).
 -- 5) MÊMES RÈGLES PARTOUT : hb_scope_of (046/047) ignore les affectations avec équipes : canaux du direct (hb_mes_canaux : pas
 --    de canal du club pour un compte limité, il ne reçoit jamais une ligne d'un joueur U18 en direct), lecture par
 --    périmètre (hb_lire_perimetre : compte avec équipes = lecture directe sous les règles), notifications, filet et registre
@@ -137,17 +141,22 @@ $$;
 
 -- ---------- 3. Ce que donnent les équipes d'un compte ----------
 
--- Groupes qui comptent comme équipes (voir 2 de l'en-tête) : identifiant, clé, membres.
+-- Groupes qui comptent comme équipes (voir 2 de l'en-tête) : identifiant, clé, membres, et qui a ajouté chaque membre
+-- (addedBy, posé par le serveur : 023, 054). Forme changée en cours d'écriture de ce script : supprimée d'abord (rejouable).
+drop function if exists public.hb_groupes_equipes();
 create or replace function public.hb_groupes_equipes()
-returns table (id text, cle text, joueurs text[])
+returns table (id text, cle text, joueurs text[], ajouts jsonb)
 language sql stable security definer set search_path = public as $$
   select g.id, public.hb_equipe_cle(g.data ->> 'name'),
-         array(select distinct j from jsonb_array_elements_text(public.hb_arr(g.data -> 'playerIds')) j)
+         array(select distinct j from jsonb_array_elements_text(public.hb_arr(g.data -> 'playerIds')) j),
+         case when jsonb_typeof(g.data -> 'addedBy') = 'object' then g.data -> 'addedBy' else '{}'::jsonb end
     from public.hb_groups g
    where not g.deleted
-     and not coalesce((g.data ->> 'archived')::boolean, false)
-     and not coalesce((g.data ->> 'private')::boolean, false)
-     and not coalesce((g.data ->> 'team')::boolean, false)
+     -- Comparaisons sur le JSON (et non « ::boolean ») : une valeur mal formée (« "archived": "oui" », écrite par n'importe
+     -- quel encadrant sur son groupe) ne fait jamais échouer le calcul de tous les comptes limités.
+     and not coalesce(g.data -> 'archived' = 'true'::jsonb, false)
+     and not coalesce(g.data -> 'private' = 'true'::jsonb, false)
+     and not coalesce(g.data -> 'team' = 'true'::jsonb, false)
      and coalesce(g.data ->> 'poleUnitId', '') = ''
      and coalesce(jsonb_typeof(g.data -> 'selection'), 'null') = 'null'
      and public.hb_equipe_cle(g.data ->> 'name') is not null
@@ -165,6 +174,8 @@ declare
   v_joueurs text[];
   v_evts text[];
   v_grps text[];
+  v_clubs text[];
+  v_depts text[];
 begin
   if p_uid is null or exists (select 1 from public.hb_profiles where user_id = p_uid and role = 'admin') then
     return jsonb_build_object('cles', null, 'limite', false);
@@ -183,20 +194,28 @@ begin
                           cross join lateral (select case when jsonb_typeof(e.v) = 'string' then e.v #>> '{}' end) s(x)) kk
    where not a.deleted and a.data ->> 'userId' = p_uid::text and public.hb_affectation_equipes(a.data);
 
+  -- Ses propres écritures ne comptent pas (B1) : un joueur qu'il a ajouté (addedBy = lui) n'est membre de rien et ne compte
+  -- sur aucun événement ; sur un événement qu'il a créé, seuls comptent les joueurs déjà dans ses équipes.
   with g as materialized (select * from public.hb_groupes_equipes()),
-  mes as (select * from g where g.cle = any (v_cles)),
-  membres as (select distinct j from mes cross join unnest(mes.joueurs) j),
-  appart as (select distinct g.cle, j from g cross join unnest(g.joueurs) j),
+  gj as materialized (
+    select g.id, g.cle, j from g cross join unnest(g.joueurs) j
+     where coalesce(g.ajouts ->> j, '') is distinct from p_uid::text),
+  mes as (select g.id from g where g.cle = any (v_cles)),
+  membres as (select distinct gj.j from gj where gj.cle = any (v_cles)),
+  appart as (select distinct gj.cle, gj.j from gj),
   -- Événements candidats : au moins un joueur de ses équipes (index GIN hb_events_player_ids).
   cand as (
     select e.id, e.data from public.hb_events e
      where not e.deleted and (e.data -> 'playerIds') ?| coalesce((select array_agg(j) from membres), '{}'::text[])),
-  cpt as (
-    select c.id, a.cle, count(distinct p.j) as n
-      from cand c
+  evj as materialized (
+    select c.id, p.j from cand c
       cross join lateral jsonb_array_elements_text(public.hb_arr(c.data -> 'playerIds')) p(j)
-      join appart a on a.j = p.j
-     group by c.id, a.cle),
+     where coalesce(c.data -> 'addedBy' ->> p.j, '') is distinct from p_uid::text
+       and (coalesce(c.data ->> 'createdBy', '') is distinct from p_uid::text or p.j in (select j from membres))),
+  cpt as (
+    select evj.id, a.cle, count(distinct evj.j) as n
+      from evj join appart a on a.j = evj.j
+     group by evj.id, a.cle),
   dom as (
     select distinct c.id from cpt c
      where c.cle = any (v_cles) and c.n = (select max(c2.n) from cpt c2 where c2.id = c.id))
@@ -204,15 +223,20 @@ begin
     coalesce((select array_agg(x order by x) from (
        select j as x from membres
        union
-       select p.j from dom d join public.hb_events e on e.id = d.id
-         cross join lateral jsonb_array_elements_text(public.hb_arr(e.data -> 'playerIds')) p(j)) s), '{}'::text[]),
+       select evj.j from evj join dom d on d.id = evj.id) s), '{}'::text[]),
     coalesce((select array_agg(id order by id) from dom), '{}'::text[]),
-    coalesce((select array_agg(id order by id) from mes), '{}'::text[])
-    into v_joueurs, v_evts, v_grps;
+    coalesce((select array_agg(id order by id) from mes), '{}'::text[]),
+    -- D2 : clubs et départements des joueurs de ses équipes (fiches qu'il peut créer).
+    coalesce((select array_agg(distinct p.scope_club order by p.scope_club) from public.hb_players p
+               where p.id in (select j from membres) and not p.deleted and p.scope_club is not null), '{}'::text[]),
+    coalesce((select array_agg(distinct p.scope_dept order by p.scope_dept) from public.hb_players p
+               where p.id in (select j from membres) and not p.deleted and p.scope_dept is not null), '{}'::text[])
+    into v_joueurs, v_evts, v_grps, v_clubs, v_depts;
 
   return jsonb_build_object(
     'cles', to_jsonb(v_cles), 'limite', not v_sans,
     'joueurs', to_jsonb(v_joueurs), 'evenements', to_jsonb(v_evts), 'groupes', to_jsonb(v_grps),
+    'clubs', to_jsonb(v_clubs), 'depts', to_jsonb(v_depts),
     'sig', md5(array_to_string(v_cles, ',') || '|' || array_to_string(v_joueurs, ',') || '|' || array_to_string(v_evts, ',')
                || '|' || array_to_string(v_grps, ',')));
 end $$;
@@ -289,6 +313,8 @@ declare
   v_only text[];
   v_exists boolean;
   v_equipe boolean;
+  v_eq_clubs text[];
+  v_eq_depts text[];
 begin
   -- a) Département et club de la ligne.
   if tg_table_name = 'hb_players' then
@@ -334,8 +360,26 @@ begin
   if tg_table_name = 'hb_players' then
     if tg_op = 'INSERT' then
       if v_in_new then return new; end if;
-      -- 089 : compte limité à ses équipes : une fiche qu'il crée reste la sienne (il la voit, les administrateurs aussi).
-      if public.hb_scope_limite() then return new; end if;
+      -- 089 : compte limité à ses équipes : une fiche qu'il crée reste la sienne (il la voit, les administrateurs aussi), mais
+      -- seulement dans un club des joueurs de ses équipes, ou, sans club, dans un de leurs départements (département inconnu :
+      -- posé s'il n'y en a qu'un). Ailleurs : refusée.
+      if public.hb_scope_limite() then
+        v_eq_clubs := array(select jsonb_array_elements_text(public.hb_arr(public.hb_mes_equipes() -> 'clubs')));
+        v_eq_depts := array(select jsonb_array_elements_text(public.hb_arr(public.hb_mes_equipes() -> 'depts')));
+        if new.scope_club is not null then
+          if new.scope_club = any (v_eq_clubs) then return new; end if;
+          return null;
+        end if;
+        if new.scope_dept is null then
+          if cardinality(v_eq_depts) = 1 then
+            new.data := new.data || jsonb_build_object('department', v_eq_depts[1]);
+            new.scope_dept := v_eq_depts[1];
+          end if;
+          return new;
+        end if;
+        if new.scope_dept = any (v_eq_depts) then return new; end if;
+        return null;
+      end if;
       -- Fiche SANS club ni licence (joueur repéré en tournoi, fiche proposée) : acceptée si son département est couvert par
       -- le périmètre (départements de ses clubs compris : un compte de club propose dans son département). Département
       -- inconnu aussi : alors, s'il n'y a qu'un département couvert, il est posé sur la fiche.
@@ -414,6 +458,11 @@ begin
 
   -- Un compte existe déjà (relié, ou à cette adresse) : rien n'est changé sur lui ; la demande est servie et reliée.
   v_id := public.hb_compte_nextar_compte(d.sub, d.email);
+  -- 089 : avec des équipes, refusé (jamais « tout le club » en silence) : on règle ce qu'il voit sur son compte existant.
+  if v_id is not null and v_equipes is not null then
+    raise exception 'Ce compte existe déjà : règle « Ce qu’il voit » sur sa carte (Réglages → Utilisateurs), puis accepte avec « Tout le club » pour relier la demande'
+      using errcode = 'P0001', hint = 'compte_existe';
+  end if;
   if v_id is not null then
     perform public.hb_compte_nextar_lier(d.sub, v_id);
     update public.hb_demandes_acces
@@ -575,10 +624,12 @@ begin
   execute format('drop policy if exists "staff_read" on public.hb_seen;
     create policy "staff_read" on public.hb_seen for select to authenticated using (
       (select public.hb_has_role()) and %1$s or data ->> ''playerId'' = any (%2$s)));', v_scope, v_eq);
-  -- Avis : ceux d'un match ou d'un événement de ses équipes (pas tous ceux de ses joueurs : C de la maquette).
+  -- Avis : ceux d'un match ou d'un événement de ses équipes (pas tous ceux de ses joueurs : C de la maquette), et sur un
+  -- joueur qu'il voit (un avis « hors liste » sur un joueur absent de la feuille reste caché).
   execute format('drop policy if exists "staff_read" on public.hb_evaluations;
     create policy "staff_read" on public.hb_evaluations for select to authenticated using (
-      (select public.hb_has_role()) and %1$s or data ->> ''eventId'' = any ((select public.hb_equipes_evenements())::text[])));', v_scope);
+      (select public.hb_has_role()) and %1$s or (data ->> ''eventId'' = any ((select public.hb_equipes_evenements())::text[])
+        and data ->> ''playerId'' = any (%2$s))));', v_scope, v_eq);
   -- « À revoir » : en plus, la règle de 041 (son auteur, son staff, les administrateurs).
   execute format('drop policy if exists "staff_read" on public.hb_rewatch;
     create policy "staff_read" on public.hb_rewatch for select to authenticated using (
@@ -644,6 +695,9 @@ begin
   if to_regprocedure('public.hb_droits_invalider()') is not null then perform public.hb_droits_invalider(); end if;
 end $$;
 
+-- Le serveur d'API relit le schéma (nouvelle signature de hb_accepter_demande), comme 076.
+notify pgrst, 'reload schema';
+
 -- ---------- Vérification ----------
 select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace
           and proname in ('hb_equipe_cle', 'hb_groupes_equipes', 'hb_equipes_portee', 'hb_mes_equipes', 'hb_scope_limite',
@@ -662,10 +716,18 @@ select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace
 --        'evenements', jsonb_array_length(e -> 'evenements')) from (select public.hb_equipes_portee('<uuid>') as e) s;
 
 -- ---------- RETOUR ARRIÈRE (à décommenter) ----------
--- D'abord retirer les équipes des affectations (Réglages → Utilisateurs → « Tout le club », ou en SQL ci-dessous) : sans
--- équipes, les fonctions de ce script rendent exactement ce que rendaient celles d'avant (hb_scope_of, hb_scope_row,
+-- JAMAIS « retirer les équipes » (data - 'equipes') : chaque compte limité deviendrait « Tout le club ». Les affectations
+-- avec équipes sont SUPPRIMÉES (le compte limité ne voit plus rien, jusqu'à ce qu'un administrateur lui redonne un accès),
+-- puis, dans une SECONDE transaction, leur heure serveur est relevée pour que les appareils relisent (078b). Sans affectation
+-- avec équipes, les fonctions de ce script rendent exactement ce que rendaient celles d'avant (hb_scope_of, hb_scope_row,
 -- hb_lire_perimetre, hb_my_perimeter, hb_accepter_demande gardent leur nouvelle forme, sans effet). Puis les règles d'avant.
--- update public.hb_assignments set data = data - 'equipes' where public.hb_affectation_equipes(data);
+-- create temporary table t089_retour on commit preserve rows as
+--   select id from public.hb_assignments where not deleted and public.hb_affectation_equipes(data);
+-- update public.hb_assignments a
+--    set deleted = true, data = a.data || jsonb_build_object('deleted', true, 'updatedAt', (extract(epoch from clock_timestamp()) * 1000)::bigint)
+--  where a.id in (select id from t089_retour);
+-- -- seconde transaction :
+-- update public.hb_assignments a set server_updated_at = clock_timestamp() where a.id in (select id from t089_retour);
 -- do $$
 -- declare
 --   t text;
