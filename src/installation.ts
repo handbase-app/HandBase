@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { alive, db, type Assignment, type ConfigItem, type Level, type Unit } from './db'
-import { perimeterOf, type Perimeter } from './perimeter'
+import { accessLine, perimeterOf, teamAccess, teamMembersOnDevice, type Perimeter } from './perimeter'
 import { currentUserId, useRole } from './roles'
 import { spyTarget } from './spy'
 import { setViewAsScope } from './viewAsFilter'
@@ -74,11 +74,39 @@ export function usePerimeter(): Perimeter | undefined {
 }
 
 /**
+ * Compte limité à certaines équipes (supabase/089, maquette 74, écran B) : « Ton accès : N1 · 20 joueurs », en haut de la
+ * liste des joueurs. null pour tous les autres comptes.
+ */
+export function useAccessLine(): string | null {
+  const per = usePerimeter()
+  const limited = !!per?.limited
+  const n = useLiveQuery(
+    async () => {
+      if (!limited) return 0
+      const known = new Set((await db.players.toCollection().primaryKeys()) as string[])
+      return teamMembersOnDevice(per!.teams, await db.groups.toArray(), known)
+    },
+    [limited, per?.teams.join('|')],
+    0,
+  )
+  return per ? accessLine(per, n) : null
+}
+
+/**
  * « Voir comme… » : calcule le périmètre du membre simulé et le pose sous tous les écrans (src/viewAsFilter.ts), avant le
  * premier affichage (main.tsx). Suit ensuite la base : joueurs reçus (leurs lignes rattachées deviennent visibles avec
  * eux) ; structure ou affectations changées au point de changer le périmètre : l'appli est rechargée (tous les écrans
  * relisent). Sans simulation : rien.
  */
+/** Administrateurs (créateurs des groupes qui comptent comme équipes) ; vide hors ligne. */
+async function adminIds(): Promise<Set<string>> {
+  const { supabase } = await import('./sync')
+  if (!supabase) return new Set()
+  const { data, error } = await supabase.rpc('hb_members')
+  if (error) return new Set()
+  return new Set(((data ?? []) as { user_id: string; role: string | null }[]).filter((p) => p.role === 'admin').map((p) => p.user_id))
+}
+
 export async function startViewAs(): Promise<void> {
   const t = spyTarget()
   if (!t) return
@@ -99,9 +127,16 @@ export async function startViewAs(): Promise<void> {
     error: () => {},
   })
   if (per.all) return setViewAsScope(null)
+  // Membre avec équipes (089) : joueurs de ses équipes et de leurs matchs, calculés comme le serveur (l'appareil de
+  // l'administrateur a tous les groupes et événements ; administrateurs lus une fois).
+  let teamPlayers: Set<string> | undefined
+  if (per.teams.length) {
+    const admins = await adminIds()
+    teamPlayers = teamAccess(per.teams, await db.groups.toArray(), await db.events.toArray(), admins, t.uid).players
+  }
   // Joueurs d'abord, filtrés sur le seul périmètre (aucune ligne rattachée n'est lue ici).
-  setViewAsScope({ per, uid: t.uid, players: new Set() })
+  setViewAsScope({ per, uid: t.uid, players: new Set(), teamPlayers })
   const ids = async () => new Set((await db.players.toCollection().primaryKeys()) as string[])
-  setViewAsScope({ per, uid: t.uid, players: await ids() })
-  liveQuery(ids).subscribe({ next: (players) => setViewAsScope({ per, uid: t.uid, players }), error: () => {} })
+  setViewAsScope({ per, uid: t.uid, players: await ids(), teamPlayers })
+  liveQuery(ids).subscribe({ next: (players) => setViewAsScope({ per, uid: t.uid, players, teamPlayers }), error: () => {} })
 }

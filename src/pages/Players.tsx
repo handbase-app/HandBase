@@ -16,7 +16,8 @@ import { TabBackButton } from '../backNav'
 import { AddToGroupDialog, GroupNotice } from '../components/Groups'
 import { can, useRole } from '../roles'
 import { useSelected } from '../components/MasterDetail'
-import { usePerimeter } from '../installation'
+import { useAccessLine, usePerimeter } from '../installation'
+import { LigneAcces } from '../components/AccesEquipes'
 import { hasPerimeter } from '../perimeter'
 import { spyTarget } from '../spy'
 import { keepPlayerTab } from '../tabQuery'
@@ -32,6 +33,8 @@ export default function Players() {
   const role = useRole()
   // « Voir comme… » un membre sans affectation : liste vide, expliquée.
   const per = usePerimeter()
+  // Compte limité à certaines équipes (maquette 74, écran B) : « Ton accès : N1 · 20 joueurs ».
+  const accessLine = useAccessLine()
   // Fiches et mesures gardées en mémoire (src/playersCache.ts) : au retour sur la liste, tout est là.
   const all = usePlayersByName()
   const measures = useListMeasures()
@@ -204,6 +207,7 @@ export default function Players() {
       <StickyQuery>
         <BarActions actions={actions}>{ui}</BarActions>
       </StickyQuery>
+      {accessLine && <LigneAcces text={accessLine} />}
       <div className="mb-2 flex flex-col gap-2 empty:hidden">{top}</div>
       {group && (
         <div className="mb-2 text-[11px] text-muted">

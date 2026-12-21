@@ -9,6 +9,7 @@ import { ZonePicker } from './ZonePicker'
 import { appName } from '../appBrand'
 import { LoadMore } from './InfiniteList'
 import { DemandesAcces } from './CompteClub'
+import { AccessBadge, FenetreAcces, useAccessBadge } from './AccesEquipes'
 
 /*
  * Membres du staff (administrateurs) : créer, modifier, supprimer des observateurs et des encadrants,
@@ -224,6 +225,9 @@ export function Members() {
   const [seen, setSeen] = useState<Record<string, number> | null>(null)
   // Comptes joueurs (espace joueur) : à part, repliés (un pôle entier, c'est des centaines de comptes).
   const [showPlayers, setShowPlayers] = useState(false)
+  // Ce que voit chacun (maquette 74, écran D) : « Tout le club », « N1 seulement ».
+  const badge = useAccessBadge()
+  const [accesInfo, setAccesInfo] = useState('')
 
   async function load() {
     setErr('')
@@ -301,6 +305,7 @@ export function Members() {
         Membres du staff
       </SectionTitle>
       {err && <p className="text-[11px] text-red-300">{err}</p>}
+      {accesInfo && <p className="text-[11px] text-emerald-300">{accesInfo}</p>}
 
       {/* Demandes d'accès par le compte Nextar (vraie base hand, supabase/087) : en haut ; rien sans elles. */}
       <DemandesAcces onChange={() => void load()} />
@@ -354,6 +359,8 @@ export function Members() {
               <div key={p.user_id} className="flex flex-col gap-2 p-2">
                 <MemberForm
                   member={p}
+                  acces={badge(p.user_id, false)}
+                  onAcces={setAccesInfo}
                   onDone={async (res) => {
                     setOpen(null)
                     if (res) setAccess(res)
@@ -376,6 +383,7 @@ export function Members() {
                     {p.phone && ` · ${p.phone}`}
                     {(p.departments ?? []).length > 0 && ` · secteur ${(p.departments ?? []).join(', ')}`}
                   </div>
+                  {p.role !== 'joueur' && badge(p.user_id, false) && <AccessBadge text={badge(p.user_id, false)!} />}
                 </div>
                 <span className="flex shrink-0 items-center gap-2 text-[11px]">
                   <Seen t={seenOf(p.user_id)} />
@@ -398,6 +406,7 @@ export function Members() {
                     {p.full_name || p.email} {p.user_id === me && <span className="text-muted">— toi</span>}
                   </div>
                   <div className="truncate text-[10px] text-muted">{p.email}</div>
+                  <AccessBadge text={badge(p.user_id, true)!} />
                 </div>
                 <span className="flex shrink-0 items-center gap-2 text-[11px] text-muted" title="Géré uniquement depuis Supabase (SQL Editor)">
                   <Seen t={seenOf(p.user_id)} />
@@ -418,8 +427,19 @@ export function Members() {
   )
 }
 
-/** Création (sans `member`) ou modification d'un membre. */
-function MemberForm({ member, onDone }: { member?: Profile; onDone: (access?: Access) => void }) {
+/** Création (sans `member`) ou modification d'un membre. `acces` : ce qu'il voit (pastille) ; onAcces : réglage changé. */
+function MemberForm({
+  member,
+  onDone,
+  acces,
+  onAcces,
+}: {
+  member?: Profile
+  onDone: (access?: Access) => void
+  acces?: string | null
+  onAcces?: (texte: string) => void
+}) {
+  const [accesOuvert, setAccesOuvert] = useState(false)
   const [name, setName] = useState(member?.full_name ?? '')
   const [email, setEmail] = useState(member?.email ?? '')
   const [phone, setPhone] = useState(member?.phone ?? '')
@@ -535,6 +555,26 @@ function MemberForm({ member, onDone }: { member?: Profile; onDone: (access?: Ac
         />
         {role === 'joueur' && <p className="mt-1 text-[11px] text-muted">Compte d’un jeune (ou de sa famille) : il ne verra que sa fiche, une fois relié par le code donné depuis la fiche (carte « Espace joueur »).</p>}
       </div>
+      {member && (member.role === 'preparateur' || member.role === 'observateur') && role !== 'joueur' && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="ce-qu-il-voit-membre">
+          <span className="label mb-0">Ce qu’il voit</span>
+          <span className="min-w-0 flex-1 truncate text-xs font-bold">{acces ?? 'Rien pour l’instant (aucune affectation)'}</span>
+          <button type="button" className="btn-ghost min-h-11 px-3 text-xs" onClick={() => setAccesOuvert(true)}>
+            Modifier
+          </button>
+          {accesOuvert && (
+            <FenetreAcces
+              userId={member.user_id}
+              name={member.full_name || member.email || 'ce compte'}
+              role={member.role}
+              onClose={(texte) => {
+                setAccesOuvert(false)
+                if (texte) onAcces?.(texte)
+              }}
+            />
+          )}
+        </div>
+      )}
       {role !== 'joueur' && (
       <div>
         <ZonePicker

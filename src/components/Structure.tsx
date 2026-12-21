@@ -28,6 +28,7 @@ import { useOnline } from './TransferGroup'
 import { SectionTitle } from './ui'
 import { isPoleUnit } from '../poleSeason'
 import { POLE_PROGRAMMES } from '../db'
+import { teamLimitedUsers, wideningWarning } from '../perimeter'
 import { LoadMore } from './InfiniteList'
 
 /*
@@ -757,6 +758,10 @@ function AssignmentsEditor({ unit, people, members }: { unit: Unit; people: Assi
   const [limit, setLimit] = useState(STEP)
   const shown = found.slice(0, limit)
   const picked = chosen.map((id) => known.get(id)).filter((m): m is Member => !!m)
+  // Comptes limités à certaines équipes (089) : une affectation simple leur rend toute l'unité ; on le dit avant.
+  const all = useAssignments()
+  const limited = useMemo(() => teamLimitedUsers(all), [all])
+  const widening = wideningWarning(picked.filter((m) => limited.has(m.user_id)).map(memberName), unit.name)
   const unpick = (id: string) => setChosen((c) => c.filter((x) => x !== id))
   const pick = (m: Member) => {
     setChosen((c) => (c.includes(m.user_id) ? c : [...c, m.user_id]))
@@ -767,6 +772,7 @@ function AssignmentsEditor({ unit, people, members }: { unit: Unit; people: Assi
   }
   async function add() {
     if (!picked.length) return
+    if (widening && !(await ask(`${widening} Continuer ?`, { ok: 'Oui, ajouter', danger: false }))) return
     await saveMany<Assignment>(
       'assignments',
       picked.map((m) => ({ id: newId(), userId: m.user_id, unitId: unit.id, role, userName: memberName(m) })),
@@ -827,6 +833,7 @@ function AssignmentsEditor({ unit, people, members }: { unit: Unit; people: Assi
               ))}
             </div>
           )}
+          {widening && <p className="text-[11px] text-amber-300">{widening}</p>}
           <div className="relative">
             <input
               className="field min-h-11 w-full py-1 text-xs"

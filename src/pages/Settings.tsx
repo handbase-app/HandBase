@@ -708,6 +708,10 @@ function PerimeterInfo() {
               affecté (Structure et sport) et de leurs sous-unités. Les fiches que tu as créées restent toujours visibles.
             </p>
             <p>Événements et groupes restent communs à tout le staff : un joueur hors de ton périmètre y est compté, sans son nom.</p>
+            <p>
+              Accès limité à certaines équipes (« N1 seulement ») : les joueurs de ces équipes, leurs matchs et événements avec leurs vidéos, les
+              adversaires de ces matchs, et les avis donnés sur ces matchs (plus les tiens). L’accès suit l’équipe d’une saison à l’autre.
+            </p>
           </>
         }
       >

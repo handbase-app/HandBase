@@ -24,6 +24,21 @@ import {
   playerDepartment,
   SCOPED_TABLES,
   scopeSignature,
+  signatureHasTeams,
+  teamAccess,
+  teamKey,
+  teamLabel,
+  teamOptions,
+  accessBadge,
+  accessLine,
+  teamMembersOnDevice,
+  teamsSupported,
+  teamLimitedUsers,
+  wideningWarning,
+  assignmentHasTeams,
+  isTeamGroup,
+  type TeamEventRow,
+  type TeamGroupRow,
 } from '../src/perimeter'
 import type { AssignmentRow, LevelRow, UnitRow } from '../src/structureTree'
 
@@ -244,6 +259,204 @@ t('lignes rattachées à oublier : joueur absent, sauf les siennes et celles à 
 t('joueurs d’une liste hors périmètre : comptés', () => {
   assert.equal(hiddenCount(['p1', 'p2', 'p3'], new Set(['p2'])), 2)
   assert.equal(hiddenCount([], new Set()), 0)
+})
+
+// ---------- Équipes (supabase/089_acces_equipes.sql, maquette 74) ----------
+
+t('clé d’équipe : nom sans saison, minuscules (même règle que hb_equipe_cle)', () => {
+  assert.equal(teamKey('N1 Club Fictif 2026-2027'), 'n1 club fictif')
+  assert.equal(teamKey('N1  Club Fictif 2027-2028'), 'n1 club fictif')
+  assert.equal(teamKey('N1 Club Fictif (saison 2026/27)'), 'n1 club fictif')
+  assert.equal(teamKey('N1 Club Fictif (Saison 2026-2027)'), 'n1 club fictif')
+  assert.equal(teamKey('U15 Élite Club 2026-2027'), 'u15 élite club')
+  assert.equal(teamKey('U15 Élite Club'), 'u15 élite club') // accent décomposé : même clé
+  assert.equal(teamKey('Sélection Sud, Tournoi 2026'), 'sélection sud, tournoi 2026')
+  assert.equal(teamKey('  2026-2027 '), undefined)
+  assert.equal(teamKey(undefined), undefined)
+  assert.equal(teamLabel('N1 Club Fictif 2026-2027'), 'N1 Club Fictif')
+  assert.equal(teamLabel('U18 secteur 83 Club – 2026-2027'), 'U18 secteur 83 Club')
+  // Le serveur (089) et l'appli lisent la même expression de saison.
+  const sql = readFileSync(new URL('../supabase/089_acces_equipes.sql', import.meta.url), 'utf8')
+  assert.ok(sql.includes(String.raw`'\(?\s*(saison\s*)?(19|20)[0-9]{2}\s*[-/–]\s*((19|20)?[0-9]{2})\s*\)?'`))
+  assert.ok(sql.includes(String.raw`'^[\s,;:·–-]+|[\s,;:·–-]+$'`))
+})
+
+const ADM = new Set(['adm'])
+const G: TeamGroupRow[] = [
+  { id: 'g-n1', name: 'N1 Club 2026-2027', playerIds: ['n1', 'n2', 'n3', 'd'], createdBy: 'adm' },
+  { id: 'g-u18', name: 'U18 Club 2026-2027', playerIds: ['u1', 'u2', 'u3', 'd'], createdBy: 'adm' },
+  { id: 'g-old', name: 'N1 Club 2025-2026', playerIds: ['u3'], createdBy: 'adm', archived: true },
+  { id: 'g-faux', name: 'N1 Club (saison 2026-2027)', playerIds: ['u2'], createdBy: 'coach' },
+  { id: 'g-prive', name: 'N1 Club', playerIds: ['u1'], createdBy: 'adm', private: true },
+  { id: 'g-staff', name: 'N1 Club', playerIds: ['u1'], createdBy: 'adm', team: true },
+  { id: 'g-pole', name: 'Pôle', playerIds: [], createdBy: 'adm', poleUnitId: 'p' },
+  { id: 'g-sel', name: 'Sélection', playerIds: [], createdBy: 'adm', selection: { level: 'comite' } },
+  { id: 'g-supp', name: 'U13 Club 2026-2027', playerIds: ['x'], createdBy: 'adm', deleted: true },
+]
+const E: TeamEventRow[] = [
+  { id: 'e-n1', type: 'match', playerIds: ['n1', 'n2', 'n3', 'd', 'o1', 'o2'] },
+  { id: 'e-u18', type: 'match', playerIds: ['u1', 'u2', 'u3', 'd', 'p1'] },
+  { id: 'e-entr', type: 'entrainement', playerIds: ['u1', 'u2', 'n1'] },
+  { id: 'e-egal', type: 'match', playerIds: ['n1', 'u1'] },
+  { id: 'e-vide', playerIds: [] },
+  { id: 'e-supp', playerIds: ['n1', 'n2'], deleted: true },
+]
+t('groupes qui comptent comme équipes : créés par un administrateur, ni archivés, privés, « Mon staff », pôle, sélection', () => {
+  assert.deepEqual(G.filter((g) => isTeamGroup(g, ADM)).map((g) => g.id), ['g-n1', 'g-u18'])
+})
+t('équipes proposées (écran A) : nom sans saison et nombre de joueurs', () => {
+  assert.deepEqual(teamOptions(G, ADM), [
+    { key: 'n1 club', label: 'N1 Club', players: 4 },
+    { key: 'u18 club', label: 'U18 Club', players: 4 },
+  ])
+})
+t('accès N1 : ses joueurs, les adversaires de ses matchs, ses matchs (le plus de joueurs ; égalité : les deux)', () => {
+  const a = teamAccess(['N1 Club'], G, E, ADM)
+  assert.deepEqual([...a.members].sort(), ['d', 'n1', 'n2', 'n3'])
+  assert.deepEqual([...a.events].sort(), ['e-egal', 'e-n1'])
+  assert.deepEqual([...a.players].sort(), ['d', 'n1', 'n2', 'n3', 'o1', 'o2', 'u1'])
+  assert.deepEqual([...a.groups], ['g-n1'])
+  // Aucun joueur U18 seul par le match U18 ou l'entraînement U18.
+  assert.equal(a.players.has('u2') || a.players.has('p1'), false)
+})
+t('accès : nouvelle saison (ancien groupe archivé, nouveau groupe) : l’accès suit', () => {
+  const g2 = G.map((g) => (g.id === 'g-n1' ? { ...g, archived: true } : g)).concat({ id: 'g-n1b', name: 'N1 Club 2027-2028', playerIds: ['n1', 'n4'], createdBy: 'adm' })
+  const a = teamAccess(['N1 Club'], g2, E, ADM)
+  assert.deepEqual([...a.members].sort(), ['n1', 'n4'])
+  assert.deepEqual([...a.groups], ['g-n1b'])
+})
+t('périmètre d’un compte limité : pas d’unité, ses équipes, « limité » ; mixte : unité + équipes ; administrateur : tout', () => {
+  const lim: AssignmentRow[] = [{ id: 'l', userId: 'u', unitId: 'clA', role: 'preparateur', equipes: ['N1 Club', ' n1 club ', 'U18 Club'] }]
+  const p = per('u', lim)
+  assert.equal(p.limited, true)
+  assert.deepEqual(p.clubs, [])
+  assert.deepEqual(p.units, [])
+  assert.deepEqual(p.teams, ['N1 Club', 'U18 Club'])
+  assert.equal(hasPerimeter(p), true)
+  assert.equal(perimeterText(p), 'N1 Club · U18 Club seulement')
+  assert.equal(inPerimeter(p, { id: 'u1', clubCode: '6383001' }), false)
+  assert.equal(inPerimeter(p, { id: 'n1', clubCode: '6383001' }, null, new Set(['n1'])), true)
+  const mixte = per('u', [...lim, { id: 'm', userId: 'u', unitId: 'clB', role: 'preparateur' }])
+  assert.equal(mixte.limited, false)
+  assert.deepEqual(mixte.clubs, ['6306002'])
+  assert.equal(perimeterText(mixte), 'Club B (n° 6306002) ; N1 Club · U18 Club')
+  const vide = per('u', [{ id: 'v', userId: 'u', unitId: 'clA', role: 'preparateur', equipes: [] }])
+  assert.equal(vide.limited, true)
+  assert.equal(perimeterText(vide), 'Aucune équipe')
+  assert.equal(per('u', [{ id: 'n', userId: 'u', unitId: 'clA', role: 'preparateur', equipes: null }]).limited, false)
+  const adm = per('u', lim, true)
+  assert.equal(adm.all, true)
+  assert.deepEqual(adm.teams, [])
+  assert.equal(assignmentHasTeams({}), false)
+  assert.equal(assignmentHasTeams({ equipes: [] }), true)
+})
+t('ligne « Ton accès » (écran B) et carte d’un membre (écran D)', () => {
+  const p = per('u', [{ id: 'l', userId: 'u', unitId: 'clA', role: 'preparateur', equipes: ['N1 Club'] }])
+  assert.equal(accessLine(p, 20), 'Ton accès : N1 Club · 20 joueurs')
+  assert.equal(accessLine(p, 1), 'Ton accès : N1 Club · 1 joueur')
+  assert.equal(accessLine(per('u', as('u', 'clA')), 20), null)
+  // Joueurs de ses équipes reçus sur l'appareil (groupes archivés, privés : pas comptés ; joueur absent : pas compté). Le groupe
+  // d'un encadrant au même nom n'arrive pas sur son appareil (le serveur ne lui envoie que les groupes de ses équipes).
+  const recus = G.filter((g) => g.id !== 'g-faux')
+  assert.equal(teamMembersOnDevice(['N1 Club'], recus, new Set(['n1', 'n2', 'd', 'u1', 'u2', 'u3'])), 3)
+  const opts = { admin: false, unitName: (id: string) => units.find((u) => u.id === id)?.name, isClub: (id: string) => !!units.find((u) => u.id === id)?.clubNumber }
+  assert.equal(accessBadge([{ unitId: 'clA' }], opts), 'Tout le club')
+  assert.equal(accessBadge([{ unitId: 'clA', equipes: ['N1 Club'] }], opts), 'N1 Club seulement')
+  assert.equal(accessBadge([{ unitId: 'clA', equipes: ['U18 Club', 'N1 Club'] }], opts), 'N1 Club · U18 Club seulement')
+  assert.equal(accessBadge([{ unitId: 'c83' }], opts), 'Comité du Var')
+  assert.equal(accessBadge([{ unitId: 'clA', equipes: [] }], opts), 'Aucune équipe')
+  assert.equal(accessBadge([], opts), null)
+  assert.equal(accessBadge([], { ...opts, admin: true }), 'Tout le club')
+})
+t('signature : inchangée sans équipes (pas de relecture au passage de 089) ; avec équipes, l’empreinte compte', () => {
+  const avant = scopeSignature({ all: false, depts: [], clubs: ['6383001'] })
+  assert.equal(avant, '{"all":false,"depts":[],"clubs":["6383001"]}')
+  const s1 = scopeSignature({ all: false, depts: [], clubs: [], equipes: ['n1 club'], limite: true, portee: 'a' })
+  const s2 = scopeSignature({ all: false, depts: [], clubs: [], equipes: ['n1 club'], limite: true, portee: 'b' })
+  assert.notEqual(s1, s2)
+  assert.deepEqual(planScopeChange(s1, { all: false, depts: [], clubs: [], equipes: ['n1 club'], limite: true, portee: 'b' }, 0, 1), { resetCursors: true, forget: true })
+  assert.equal(signatureHasTeams(s1), true)
+  assert.equal(signatureHasTeams(avant), false)
+  assert.equal(signatureHasTeams(null), false)
+})
+
+t('câblage (src/sync.ts) : compte avec équipes : groupes relus au changement, périmètre relu quand groupes ou événements changent, avis oubliés', () => {
+  const sync = readFileSync(new URL('../src/sync.ts', import.meta.url), 'utf8')
+  assert.ok(sync.includes("localStorage.removeItem(PULL_KEY('groups'))"))
+  assert.ok(sync.includes("(table === 'groups' || table === 'events') && signatureHasTeams(store.get(SCOPE_KEY))"))
+  assert.ok(sync.includes("const avis = await visibleIds('evaluations')"))
+  const accept = readFileSync(new URL('../src/components/CompteClub.tsx', import.meta.url), 'utf8')
+  assert.ok(accept.includes("...(mode === 'equipes' ? { p_equipes: equipes } : {})"), 'Tout le club : appel d’avant, inchangé')
+  const sql = readFileSync(new URL('../supabase/089_acces_equipes.sql', import.meta.url), 'utf8')
+  assert.ok(sql.includes('p_equipes text[] default null'))
+})
+
+t('il n’élargit jamais ce qu’il voit par ses propres écritures (miroir de 089, B1)', () => {
+  // Son « match » avec un N1 et des U18 : seul le N1 compte ; ses ajouts au groupe N1 (participant) ne comptent pas.
+  const evs: TeamEventRow[] = [...E, { id: 'e-lim', createdBy: 'lim', playerIds: ['n1', 'u1', 'u2', 'p1'] }]
+  const gs: TeamGroupRow[] = G.map((g) => (g.id === 'g-n1' ? { ...g, playerIds: [...g.playerIds!, 'u3'], addedBy: { u3: 'lim' } } : g))
+  const a = teamAccess(['N1 Club'], gs, evs, ADM, 'lim')
+  assert.deepEqual([...a.players].sort(), ['d', 'n1', 'n2', 'n3', 'o1', 'o2', 'u1'])
+  assert.equal(a.events.has('e-lim'), true, 'son événement reste à son équipe (pour ses joueurs)')
+  assert.equal(a.players.has('u3') || a.players.has('u2') || a.players.has('p1'), false)
+  // Ajout d'un joueur par lui sur le match d'un autre (participant) : ne compte pas non plus.
+  const evs2: TeamEventRow[] = E.map((e) => (e.id === 'e-n1' ? { ...e, playerIds: [...e.playerIds!, 'x9'], addedBy: { x9: 'lim' } } : e))
+  assert.equal(teamAccess(['N1 Club'], G, evs2, ADM, 'lim').players.has('x9'), false)
+  // Vu par un autre compte (administrateur qui simule) : les mêmes lignes comptent normalement.
+  assert.equal(teamAccess(['N1 Club'], G, evs2, ADM).players.has('x9'), true)
+})
+t('seuls les matchs ouvrent l’adversaire : stage, tournoi, type absent : ses joueurs seuls (C1)', () => {
+  const evs: TeamEventRow[] = [
+    ...E,
+    { id: 'e-stage', type: 'stage', playerIds: ['n1', 'x', 'p1'] },
+    { id: 'e-tournoi', type: 'tournoi', playerIds: ['n2', 'x', 'p1'] },
+    { id: 'e-sans-type', playerIds: ['n3', 'x', 'p1'] },
+  ]
+  const a = teamAccess(['N1 Club'], G, evs, ADM)
+  assert.equal(a.players.has('x') || a.players.has('p1'), false)
+  assert.ok(a.events.has('e-stage') && a.events.has('e-tournoi') && a.events.has('e-sans-type'), 'les événements restent à son équipe')
+  assert.ok(a.players.has('o1') && a.players.has('o2'), 'le match de N1 ouvre toujours ses adversaires')
+  const sql = readFileSync(new URL('../supabase/089_acces_equipes.sql', import.meta.url), 'utf8')
+  assert.ok(sql.includes("where c.data ->> 'type' = 'match') s), '{}'::text[]),"))
+})
+t('valeur mal formée sur un groupe : seule la valeur true compte, comme le serveur (C2)', () => {
+  const g: TeamGroupRow = { id: 'g', name: 'N1 Club', createdBy: 'adm', archived: 'oui', private: 'oui', team: 'oui', playerIds: [] }
+  assert.equal(isTeamGroup(g, ADM), true)
+  assert.equal(isTeamGroup({ ...g, archived: true }, ADM), false)
+})
+t('serveur sans 089 : « Certaines équipes » pas proposé (B2)', () => {
+  assert.equal(teamsSupported(null), true)
+  assert.equal(teamsSupported({ code: 'PGRST202', message: 'Could not find the function public.hb_scope_limite' }), false)
+  assert.equal(teamsSupported({ code: '42883' }), false)
+  assert.equal(teamsSupported({ message: 'Failed to fetch' }), false)
+  const ui = readFileSync(new URL('../src/components/AccesEquipes.tsx', import.meta.url), 'utf8')
+  assert.ok(ui.includes("if (supported !== true && mode === 'club') return null"))
+  assert.ok(ui.includes("if (mode === 'equipes' && !(await serverReadsTeams())) throw new Error("))
+  const accept = readFileSync(new URL('../src/components/CompteClub.tsx', import.meta.url), 'utf8')
+  assert.ok(accept.includes("if (mode === 'equipes' && !(await serverReadsTeams())) {"))
+  assert.ok(accept.includes("hint === 'compte_existe'"), 'compte existant + équipes : message clair (C5)')
+  assert.ok(ui.includes('verra alors TOUT LE CLUB'), 'retour à « Tout le club » : phrase claire avant (C3)')
+})
+t('vidéos d’un événement plus sur l’appareil : oubliées (C4)', () => {
+  const videos = [
+    { id: 'v1', targetKind: 'event', targetId: 'ev1' },
+    { id: 'v2', targetKind: 'event', targetId: 'ev2' },
+    { id: 'v3', targetKind: 'event', targetId: 'ev2', createdBy: 'me' },
+    { id: 'v4', targetKind: 'player', targetId: 'p1' },
+  ]
+  assert.deepEqual(orphanIds('videos', videos, new Set(['p1']), new Set(), 'me', new Set(['ev1'])), ['v2'])
+  assert.deepEqual(orphanIds('videos', videos, new Set(['p1']), new Set(), 'me'), [], 'sans liste d’événements : rien de plus')
+  const sync = readFileSync(new URL('../src/sync.ts', import.meta.url), 'utf8')
+  assert.ok(sync.includes("await forgetOrphans(uid, ['videos'])"))
+  assert.ok(sync.includes("const videos = await visibleIds('videos')"))
+})
+t('affectation simple ajoutée à un compte limité : dite avant (D6)', () => {
+  const lim = teamLimitedUsers([{ userId: 'a', equipes: ['N1'] }, { userId: 'b' }, { userId: 'c', equipes: ['U18'], deleted: true }])
+  assert.deepEqual([...lim], ['a'])
+  assert.equal(wideningWarning([], 'Club'), null)
+  assert.match(wideningWarning(['Coach Alpha'], 'Club Fictif')!, /^Coach Alpha ne voit que certaines équipes : .*tout le club/)
+  const st = readFileSync(new URL('../src/components/Structure.tsx', import.meta.url), 'utf8')
+  assert.ok(st.includes('if (widening && !(await ask('))
 })
 
 console.log(`\n${n} tests réussis.`)

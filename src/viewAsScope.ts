@@ -19,6 +19,8 @@ export interface ViewAsScope {
   uid: string | null
   /** Joueurs visibles (identifiants) : pour les lignes rattachées. */
   players: ReadonlySet<string>
+  /** Membre avec équipes (089) : joueurs de ses équipes et de leurs matchs (teamAccess). */
+  teamPlayers?: ReadonlySet<string>
 }
 
 const SCOPED = new Set<string>(SCOPED_TABLES)
@@ -29,7 +31,7 @@ export const isScopedTable = (table: string): table is ScopedTable => SCOPED.has
 /** Cette ligne de cette table est-elle visible du membre simulé ? */
 export function rowVisible(table: string, row: unknown, s: ViewAsScope): boolean {
   if (s.per.all || !row || typeof row !== 'object' || !isScopedTable(table)) return true
-  if (table === 'players') return inPerimeter(s.per, row as Parameters<typeof inPerimeter>[1], s.uid)
+  if (table === 'players') return inPerimeter(s.per, row as Parameters<typeof inPerimeter>[1], s.uid, s.teamPlayers)
   const r = row as ChildRow
   if (s.uid && r.createdBy === s.uid) return true
   const pid = childPlayer(table, r)
@@ -44,7 +46,7 @@ export function visibleRows<T>(table: string, rows: readonly T[], s: ViewAsScope
 }
 
 /** Signature du périmètre (« a-t-il changé ? ») : on recharge l'appli quand c'est le cas. */
-export const perimeterSignature = (per: Perimeter) => JSON.stringify({ all: per.all, depts: per.depts, clubs: per.clubs })
+export const perimeterSignature = (per: Perimeter) => JSON.stringify({ all: per.all, depts: per.depts, clubs: per.clubs, teams: per.teams ?? [] })
 
 /** Bandeau de la simulation : « Aperçu : ce que voit Léa Martin — périmètre : Comité du Var (83) ». */
 export function previewText(name: string, per: Perimeter | undefined): { who: string; scope: string } {
