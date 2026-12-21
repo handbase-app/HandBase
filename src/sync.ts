@@ -1199,7 +1199,7 @@ async function pull(uid: string, scope: Set<SyncTable> | null) {
   // « à revoir », événements, joueurs) ne retrouverait que ces mêmes lignes. Première vérification dans 10 minutes (et
   // celle des joueurs dans un jour), comme après une vérification faite.
   if (emptyDevice) nextForgetAt = prochaineVerifVisibles(Date.now(), 'calme')
-  else await forgetHidden()
+  else await forgetHidden(uid)
   await checkPerimeter(uid, emptyDevice)
 }
 
@@ -1239,7 +1239,7 @@ const FORGET_KEY = `nextar${TRIAL ? '-essai' : ''}.visibles.verifie`
 /** Prochaine vérification (null : pas encore décidée pour ce lancement ; 0 : tout de suite). */
 let nextForgetAt: number | null = null
 
-type ForgetTable = 'groups' | 'teams' | 'rewatch' | 'players' | 'events' | 'evaluations'
+type ForgetTable = 'groups' | 'teams' | 'rewatch' | 'players' | 'events' | 'evaluations' | 'videos'
 
 /** Identifiants visibles d'une table (null : erreur, ou table inconnue du serveur). */
 async function visibleIds(table: ForgetTable) {
@@ -1275,7 +1275,7 @@ export function syncAndForgetHidden() {
   return syncNow()
 }
 
-async function forgetHidden() {
+async function forgetHidden(uid: string) {
   const kept = Number(store.get(FORGET_KEY))
   // Registre (061) : les pertes d'accès arrivent par lui ; cette vérification complète n'est plus qu'une fois par jour (ou tout
   // de suite quand les canaux du compte ou un de ses staffs changent : nextForgetAt = 0).
@@ -1292,8 +1292,11 @@ async function forgetHidden() {
   // visible, en revanche, est courant (personne n'en a encore créé) ; table absente du serveur (null) : rien.
   if (!groups.size) return
   if (teams) await forgetRows('teams', teams)
-  // Événements hors de mes territoires (048) ; erreur de lecture (null) : rien.
-  if (events) await forgetRows('events', events)
+  // Événements hors de mes territoires (048) ; erreur de lecture (null) : rien. Leurs vidéos partent avec eux.
+  if (events) {
+    await forgetRows('events', events)
+    await forgetOrphans(uid, ['videos'])
+  }
   // « À revoir » d'un staff dont je suis sorti (041) : aucun visible est courant (personne n'en a encore mis).
   if (rewatch) await forgetRows('rewatch', rewatch)
   await forgetRows('groups', groups)
@@ -1345,6 +1348,9 @@ async function checkPerimeter(uid: string, emptyDevice = false) {
     if (scope.equipes) {
       const avis = await visibleIds('evaluations')
       if (avis) await forgetRows('evaluations', avis)
+      // Vidéos : celles d'un événement qu'il voit encore (le sien, par exemple) peuvent lui être cachées (pas d'une équipe).
+      const videos = await visibleIds('videos')
+      if (videos) await forgetRows('videos', videos)
     }
     store.set(SCOPE_FORGET_KEY, String(Date.now()))
   }
@@ -1365,13 +1371,15 @@ async function checkPerimeter(uid: string, emptyDevice = false) {
 }
 
 /** Lignes rattachées à un joueur qui n'est plus sur l'appareil (sauf les siennes et celles à envoyer). */
-async function forgetOrphans(uid: string) {
+async function forgetOrphans(uid: string, only?: readonly string[]) {
   for (const table of SCOPED_TABLES) {
-    if (table === 'players') continue
-    await db.transaction('rw', db.players, db.table(table), db.outbox, async () => {
+    if (table === 'players' || (only && !only.includes(table))) continue
+    await db.transaction('rw', db.players, db.events, db.table(table), db.outbox, async () => {
       const players = new Set((await db.players.toCollection().primaryKeys()) as string[])
       const pending = new Set((await db.outbox.where('table').equals(table).toArray()).map((i) => i.rowId))
-      const gone = orphanIds(table, await db.table(table).toArray(), players, pending, uid)
+      // Vidéos d'un événement plus visible (089 : match sorti de ses équipes ; 048 : hors de ses territoires) : oubliées aussi.
+      const events = table === 'videos' ? new Set((await db.events.toCollection().primaryKeys()) as string[]) : undefined
+      const gone = orphanIds(table, await db.table(table).toArray(), players, pending, uid, events)
       if (gone.length) await db.table(table).bulkDelete(gone)
     })
   }

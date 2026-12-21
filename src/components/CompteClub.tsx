@@ -9,7 +9,7 @@ import { supabase } from '../sync'
 import { FormActions, FormWindow } from './FormWindow'
 import { fold } from './PlayerFilter'
 import { AppMark } from './Brand'
-import { ChoixAcces, useAdminIds, useTeamOptions, type ModeAcces } from './AccesEquipes'
+import { ChoixAcces, serverReadsTeams, useAdminIds, useTeamOptions, useTeamsSupported, type ModeAcces } from './AccesEquipes'
 import { Segmented } from './ui'
 import { ZonePicker } from './ZonePicker'
 
@@ -302,6 +302,8 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
   const [mode, setMode] = useState<ModeAcces>('club')
   const [equipes, setEquipes] = useState<string[]>([])
   const options = useTeamOptions(useAdminIds())
+  // Serveur sans 089 : « Certaines équipes » n'est pas proposé (les équipes y donneraient tout le club).
+  const equipesOk = useTeamsSupported()
   // Une seule unité dans la structure (un club) : cochée d'office.
   const coches = choix ?? (arbre.length === 1 ? [arbre[0].unit.id] : [])
   const mots = fold(q).split(/\s+/).filter(Boolean)
@@ -312,6 +314,10 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
   async function ouvrir() {
     setBusy(true)
     setErr('')
+    if (mode === 'equipes' && !(await serverReadsTeams())) {
+      setBusy(false)
+      return setErr('Le serveur ne sait pas encore limiter un accès à certaines équipes : rien n’a été créé.')
+    }
     const { data, error } = await supabase!.rpc('hb_accepter_demande', {
       p_id: demande.id,
       p_role: role,
@@ -322,6 +328,9 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
       ...(mode === 'equipes' ? { p_equipes: equipes } : {}),
     })
     setBusy(false)
+    // 089 : compte qui existe déjà + équipes : refusé par le serveur (jamais « tout le club » en silence).
+    if (error && (error as { hint?: string }).hint === 'compte_existe')
+      return setErr(`${qui} a déjà un compte : règle « Ce qu’il voit » sur sa carte (Réglages → Utilisateurs), puis accepte la demande avec « Tout le club » pour la relier (rien ne change sur son compte).`)
     if (error) return setErr(navigator.onLine ? error.message : 'Il faut être en ligne.')
     const deja = !!(data as { deja?: boolean } | null)?.deja
     onDone(
@@ -353,7 +362,7 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
         />
         <p className="mt-1 text-[11px] text-muted">{ROLE_HELP[role]}</p>
       </div>
-      <ChoixAcces mode={mode} onMode={setMode} teams={equipes} onTeams={setEquipes} options={options} />
+      <ChoixAcces mode={mode} onMode={setMode} teams={equipes} onTeams={setEquipes} options={options} supported={equipesOk} />
       {mode === 'club' && (
       <div className="flex flex-col gap-1.5">
         <span className="label mb-0">Joueurs visibles</span>

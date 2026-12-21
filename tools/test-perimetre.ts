@@ -32,6 +32,9 @@ import {
   accessBadge,
   accessLine,
   teamMembersOnDevice,
+  teamsSupported,
+  teamLimitedUsers,
+  wideningWarning,
   assignmentHasTeams,
   isTeamGroup,
   type TeamEventRow,
@@ -386,6 +389,60 @@ t('câblage (src/sync.ts) : compte avec équipes : groupes relus au changement, 
   assert.ok(accept.includes("...(mode === 'equipes' ? { p_equipes: equipes } : {})"), 'Tout le club : appel d’avant, inchangé')
   const sql = readFileSync(new URL('../supabase/089_acces_equipes.sql', import.meta.url), 'utf8')
   assert.ok(sql.includes('p_equipes text[] default null'))
+})
+
+t('il n’élargit jamais ce qu’il voit par ses propres écritures (miroir de 089, B1)', () => {
+  // Son « match » avec un N1 et des U18 : seul le N1 compte ; ses ajouts au groupe N1 (participant) ne comptent pas.
+  const evs: TeamEventRow[] = [...E, { id: 'e-lim', createdBy: 'lim', playerIds: ['n1', 'u1', 'u2', 'p1'] }]
+  const gs: TeamGroupRow[] = G.map((g) => (g.id === 'g-n1' ? { ...g, playerIds: [...g.playerIds!, 'u3'], addedBy: { u3: 'lim' } } : g))
+  const a = teamAccess(['N1 Club'], gs, evs, ADM, 'lim')
+  assert.deepEqual([...a.players].sort(), ['d', 'n1', 'n2', 'n3', 'o1', 'o2', 'u1'])
+  assert.equal(a.events.has('e-lim'), true, 'son événement reste à son équipe (pour ses joueurs)')
+  assert.equal(a.players.has('u3') || a.players.has('u2') || a.players.has('p1'), false)
+  // Ajout d'un joueur par lui sur le match d'un autre (participant) : ne compte pas non plus.
+  const evs2: TeamEventRow[] = E.map((e) => (e.id === 'e-n1' ? { ...e, playerIds: [...e.playerIds!, 'x9'], addedBy: { x9: 'lim' } } : e))
+  assert.equal(teamAccess(['N1 Club'], G, evs2, ADM, 'lim').players.has('x9'), false)
+  // Vu par un autre compte (administrateur qui simule) : les mêmes lignes comptent normalement.
+  assert.equal(teamAccess(['N1 Club'], G, evs2, ADM).players.has('x9'), true)
+})
+t('valeur mal formée sur un groupe : seule la valeur true compte, comme le serveur (C2)', () => {
+  const g: TeamGroupRow = { id: 'g', name: 'N1 Club', createdBy: 'adm', archived: 'oui', private: 'oui', team: 'oui', playerIds: [] }
+  assert.equal(isTeamGroup(g, ADM), true)
+  assert.equal(isTeamGroup({ ...g, archived: true }, ADM), false)
+})
+t('serveur sans 089 : « Certaines équipes » pas proposé (B2)', () => {
+  assert.equal(teamsSupported(null), true)
+  assert.equal(teamsSupported({ code: 'PGRST202', message: 'Could not find the function public.hb_scope_limite' }), false)
+  assert.equal(teamsSupported({ code: '42883' }), false)
+  assert.equal(teamsSupported({ message: 'Failed to fetch' }), false)
+  const ui = readFileSync(new URL('../src/components/AccesEquipes.tsx', import.meta.url), 'utf8')
+  assert.ok(ui.includes("if (supported !== true && mode === 'club') return null"))
+  assert.ok(ui.includes("if (mode === 'equipes' && !(await serverReadsTeams())) throw new Error("))
+  const accept = readFileSync(new URL('../src/components/CompteClub.tsx', import.meta.url), 'utf8')
+  assert.ok(accept.includes("if (mode === 'equipes' && !(await serverReadsTeams())) {"))
+  assert.ok(accept.includes("hint === 'compte_existe'"), 'compte existant + équipes : message clair (C5)')
+  assert.ok(ui.includes('verra alors TOUT LE CLUB'), 'retour à « Tout le club » : phrase claire avant (C3)')
+})
+t('vidéos d’un événement plus sur l’appareil : oubliées (C4)', () => {
+  const videos = [
+    { id: 'v1', targetKind: 'event', targetId: 'ev1' },
+    { id: 'v2', targetKind: 'event', targetId: 'ev2' },
+    { id: 'v3', targetKind: 'event', targetId: 'ev2', createdBy: 'me' },
+    { id: 'v4', targetKind: 'player', targetId: 'p1' },
+  ]
+  assert.deepEqual(orphanIds('videos', videos, new Set(['p1']), new Set(), 'me', new Set(['ev1'])), ['v2'])
+  assert.deepEqual(orphanIds('videos', videos, new Set(['p1']), new Set(), 'me'), [], 'sans liste d’événements : rien de plus')
+  const sync = readFileSync(new URL('../src/sync.ts', import.meta.url), 'utf8')
+  assert.ok(sync.includes("await forgetOrphans(uid, ['videos'])"))
+  assert.ok(sync.includes("const videos = await visibleIds('videos')"))
+})
+t('affectation simple ajoutée à un compte limité : dite avant (D6)', () => {
+  const lim = teamLimitedUsers([{ userId: 'a', equipes: ['N1'] }, { userId: 'b' }, { userId: 'c', equipes: ['U18'], deleted: true }])
+  assert.deepEqual([...lim], ['a'])
+  assert.equal(wideningWarning([], 'Club'), null)
+  assert.match(wideningWarning(['Coach Alpha'], 'Club Fictif')!, /^Coach Alpha ne voit que certaines équipes : .*tout le club/)
+  const st = readFileSync(new URL('../src/components/Structure.tsx', import.meta.url), 'utf8')
+  assert.ok(st.includes('if (widening && !(await ask('))
 })
 
 console.log(`\n${n} tests réussis.`)

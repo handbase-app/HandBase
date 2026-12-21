@@ -132,7 +132,7 @@ export async function startViewAs(): Promise<void> {
   let teamPlayers: Set<string> | undefined
   if (per.teams.length) {
     const admins = await adminIds()
-    teamPlayers = teamAccess(per.teams, await db.groups.toArray(), await db.events.toArray(), admins).players
+    teamPlayers = teamAccess(per.teams, await db.groups.toArray(), await db.events.toArray(), admins, t.uid).players
   }
   // Joueurs d'abord, filtrés sur le seul périmètre (aucune ligne rattachée n'est lue ici).
   setViewAsScope({ per, uid: t.uid, players: new Set(), teamPlayers })

@@ -257,7 +257,9 @@ export function perimeterPlace(per: Perimeter, regionOf: (dept: string) => strin
  *    l'accès suit l'équipe tout seul ;
  *  - MATCH OU ÉVÉNEMENT D'UNE ÉQUIPE : l'équipe qui y a le plus de ses joueurs (égalité : toutes) ;
  *  - compte limité : joueurs de ses équipes et de leurs événements (adversaires compris), avis des événements de ses équipes
- *    (et les siens), événements et groupes de ses équipes.
+ *    sur un joueur qu'il voit (et les siens), événements et groupes de ses équipes ;
+ *  - il n'élargit jamais ce qu'il voit par ses propres écritures : les joueurs qu'il a ajoutés lui-même (addedBy) ne comptent
+ *    pas, et ses propres événements ne comptent que pour les joueurs déjà dans ses équipes.
  */
 
 /** Saison dans un nom (« 2026-2027 », « 2026/27 », « (saison 2026-2027) »). Même expression que hb_equipe_cle. */
@@ -284,11 +286,14 @@ export interface TeamGroupRow {
   id: string
   name?: string
   playerIds?: readonly string[]
+  /** Qui a ajouté chaque joueur (posé par le serveur). */
+  addedBy?: Readonly<Record<string, string>>
   createdBy?: string
   deleted?: boolean
-  archived?: boolean
-  private?: boolean
-  team?: boolean
+  // Lus comme le serveur : seulement la valeur true compte (une valeur mal formée ne bloque rien).
+  archived?: unknown
+  private?: unknown
+  team?: unknown
   poleUnitId?: string
   selection?: unknown
 }
@@ -297,6 +302,8 @@ export interface TeamGroupRow {
 export interface TeamEventRow {
   id: string
   playerIds?: readonly string[]
+  addedBy?: Readonly<Record<string, string>>
+  createdBy?: string
   deleted?: boolean
 }
 
@@ -304,9 +311,9 @@ export interface TeamEventRow {
 export function isTeamGroup(g: TeamGroupRow, admins: ReadonlySet<string>): boolean {
   return (
     !g.deleted &&
-    !g.archived &&
-    !g.private &&
-    !g.team &&
+    g.archived !== true &&
+    g.private !== true &&
+    g.team !== true &&
     !g.poleUnitId &&
     (g.selection === undefined || g.selection === null) &&
     !!teamKey(g.name) &&
@@ -349,15 +356,22 @@ export interface TeamAccess {
   groups: Set<string>
 }
 
-/** Ce que donnent des équipes (serveur : hb_equipes_portee). */
+/**
+ * Ce que donnent des équipes (serveur : hb_equipes_portee). `self` : le compte limité lui-même : les joueurs qu'il a ajoutés
+ * (addedBy) ne comptent pas, ses propres événements seulement pour les joueurs déjà dans ses équipes.
+ */
 export function teamAccess(
   names: readonly string[],
   groups: readonly TeamGroupRow[],
   events: readonly TeamEventRow[],
   admins: ReadonlySet<string>,
+  self?: string | null,
 ): TeamAccess {
   const keys = new Set(names.map(teamKey).filter((k): k is string => !!k))
-  const teams = groups.filter((g) => isTeamGroup(g, admins)).map((g) => ({ id: g.id, key: teamKey(g.name)!, players: new Set(g.playerIds ?? []) }))
+  const notMine = (added: TeamGroupRow['addedBy'], p: string) => !self || added?.[p] !== self
+  const teams = groups
+    .filter((g) => isTeamGroup(g, admins))
+    .map((g) => ({ id: g.id, key: teamKey(g.name)!, players: new Set((g.playerIds ?? []).filter((p) => notMine(g.addedBy, p))) }))
   const mine = teams.filter((t) => keys.has(t.key))
   const members = new Set(mine.flatMap((t) => [...t.players]))
   // Clés de chaque joueur (toutes les équipes).
@@ -367,8 +381,9 @@ export function teamAccess(
   const evs = new Set<string>()
   for (const e of events) {
     if (e.deleted) continue
-    const ids = [...new Set(e.playerIds ?? [])]
-    if (!ids.some((p) => members.has(p))) continue
+    if (!(e.playerIds ?? []).some((p) => members.has(p))) continue
+    const own = !!self && e.createdBy === self
+    const ids = [...new Set(e.playerIds ?? [])].filter((p) => notMine(e.addedBy, p) && (!own || members.has(p)))
     const n = new Map<string, number>()
     for (const p of ids) for (const k of keysOf.get(p) ?? []) n.set(k, (n.get(k) ?? 0) + 1)
     const max = Math.max(0, ...n.values())
@@ -388,9 +403,33 @@ export function teamMembersOnDevice(teams: readonly string[], groups: readonly T
   const keys = new Set(teams.map(teamKey))
   const ids = new Set<string>()
   for (const g of groups)
-    if (!g.deleted && !g.archived && !g.private && !g.team && !g.poleUnitId && !g.selection && keys.has(teamKey(g.name)))
+    if (!g.deleted && g.archived !== true && g.private !== true && g.team !== true && !g.poleUnitId && !g.selection && keys.has(teamKey(g.name)))
       for (const id of g.playerIds ?? []) if (known.has(id)) ids.add(id)
   return ids.size
+}
+
+/**
+ * Le serveur sait-il lire les équipes (supabase/089 passé) ? Réponse de l'appel à hb_scope_limite : sans erreur, oui ; fonction
+ * inconnue (42883, PGRST202), hors ligne ou autre erreur : non. Tant que ce n'est pas sûr, « Certaines équipes » n'est pas
+ * proposé : une affectation avec équipes sur un serveur qui ne les lit pas donnerait toute son unité (tout le club).
+ */
+export function teamsSupported(error: { code?: string; message?: string } | null | undefined): boolean {
+  return !error
+}
+
+/** Comptes limités à certaines équipes (au moins une affectation avec équipes) : identifiants. */
+export function teamLimitedUsers(assignments: readonly { userId: string; equipes?: unknown; deleted?: boolean }[]): Set<string> {
+  return new Set(assignments.filter((a) => !a.deleted && assignmentHasTeams(a)).map((a) => a.userId))
+}
+
+/**
+ * Phrase avant d'ajouter une affectation SANS équipes à des comptes limités (Réglages → Structure, propositions) : elle leur
+ * donne toute l'unité (le club), en plus de leurs équipes. null : aucun compte limité parmi eux.
+ */
+export function wideningWarning(names: readonly string[], unitName: string): string | null {
+  if (!names.length) return null
+  const qui = names.length === 1 ? `${names[0]} ne voit que certaines équipes` : `${names.join(', ')} ne voient que certaines équipes`
+  return `${qui} : l’affectation à « ${unitName} » ${names.length === 1 ? 'lui' : 'leur'} donne tout ce qu’elle couvre (tout le club), en plus de ${names.length === 1 ? 'ses' : 'leurs'} équipes.`
 }
 
 /** Ligne en haut de la liste des joueurs d'un compte limité (écran B) : « Ton accès : N1 · 20 joueurs ». */
@@ -507,11 +546,21 @@ export const childPlayer = (table: Exclude<ScopedTable, 'players'>, r: ChildRow)
  * Lignes rattachées à oublier, une fois les joueurs invisibles retirés : celles dont le joueur n'est plus sur l'appareil,
  * sauf les siennes (le serveur les lui montre toujours) et celles qui attendent d'être envoyées.
  */
-export function orphanIds(table: Exclude<ScopedTable, 'players'>, rows: readonly ChildRow[], players: ReadonlySet<string>, pending: ReadonlySet<string>, userId: string | null): string[] {
+export function orphanIds(
+  table: Exclude<ScopedTable, 'players'>,
+  rows: readonly ChildRow[],
+  players: ReadonlySet<string>,
+  pending: ReadonlySet<string>,
+  userId: string | null,
+  /** Événements sur l'appareil : une vidéo d'un événement qui n'y est plus (plus visible) est oubliée aussi. */
+  events?: ReadonlySet<string>,
+): string[] {
   return rows
     .filter((r) => {
+      if (pending.has(r.id) || (userId && r.createdBy === userId)) return false
+      if (table === 'videos' && r.targetKind === 'event') return !!events && !!r.targetId && !events.has(r.targetId)
       const pid = childPlayer(table, r)
-      return !!pid && !players.has(pid) && !pending.has(r.id) && !(userId && r.createdBy === userId)
+      return !!pid && !players.has(pid)
     })
     .map((r) => r.id)
 }

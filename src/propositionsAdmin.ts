@@ -9,6 +9,7 @@ import {
   type RoleProposable,
 } from './propositionsAdminCore'
 import { etatApresValidation, type PropEtat } from './propositionsCore'
+import { teamLimitedUsers } from './perimeter'
 
 /*
  * Boîte « À valider » : propositions D'ADMINISTRATION préparées par Claude (format : src/propositionsAdminCore.ts ; serveur
@@ -118,7 +119,7 @@ export interface DepsAdmin {
   /** remove() de src/db.ts. */
   remove(table: 'assignments', id: string): Promise<unknown>
   /** Affectations vivantes d'un compte (src/db.ts, table assignments). */
-  affectations(userId: string): Promise<{ id: string; unitId: string }[]>
+  affectations(userId: string): Promise<{ id: string; unitId: string; equipes?: string[] | null }[]>
   fiche(id: string): Promise<{ id: string; deleted?: boolean; mergedInto?: string } | undefined>
   /** mergePlayers de src/merge.ts : message d'erreur, ou null si c'est fait. */
   fondre(source: string, cible: string): Promise<string | null>
@@ -201,8 +202,14 @@ export async function appliquerActions(
         if (avant) retours.push({ i, k: 'secteur', userId: x.userId, depts: avant.departments })
         fin(true, 'fait')
       } else if (x.a === 'unite') {
-        if ((await d.affectations(x.userId)).some((a) => a.unitId === x.uniteId)) {
+        const siennes = await d.affectations(x.userId)
+        if (siennes.some((a) => a.unitId === x.uniteId)) {
           fin(true, 'déjà fait')
+          continue
+        }
+        // Compte limité à certaines équipes (089) : une affectation simple lui rendrait tout le club : pas par une proposition.
+        if (teamLimitedUsers(siennes.map((a) => ({ ...a, userId: x.userId }))).size) {
+          fin(false, `${x.nom} ne voit que certaines équipes : lui donner « ${x.unite} » lui rendrait tout le club. À régler dans Réglages → Utilisateurs (Ce qu’il voit) ou Structure.`)
           continue
         }
         const id = d.newId()

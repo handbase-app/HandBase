@@ -517,6 +517,14 @@ tAsync('propositions d’administration : fusion (inversée par l’administrate
   // Déjà fait : compte qui a déjà le rôle, affectation déjà là, événement déjà archivé.
   const deja = await appliquerActions(actionsDe([{ ...ADMIN_LIGNES[0], role: 'preparateur' }, ADMIN_LIGNES[2]]), new Set([0, 1]), new Set(), { ...d, affectations: async () => [{ id: 'x', unitId: 'u-var' }] })
   assert.deepEqual(deja.resultats.map((r) => r.message), ['déjà fait', 'déjà fait'])
+  // Compte limité à certaines équipes (089) : une affectation simple lui rendrait tout le club : refusée, sans rien écrire.
+  const limite = await appliquerActions(actionsDe([ADMIN_LIGNES[2]]), new Set([0]), new Set(), {
+    ...d,
+    affectations: async () => [{ id: 'x', unitId: 'u-club', equipes: ['N1 Club Fictif'] }],
+  })
+  assert.equal(limite.resultats[0].ok, false)
+  assert.match(limite.resultats[0].message, /ne voit que certaines équipes : .*tout le club/)
+  assert.deepEqual(limite.retours, [])
   // Version sans serveur : rôles, secteurs et fusions demandent le serveur ; archivage et affectation passent.
   const sans = fauxChemins({ serveur: false })
   const r3 = await appliquerActions(acts, new Set([0, 2, 3, 4, 7]), new Set(), sans.d)

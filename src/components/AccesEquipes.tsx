@@ -2,8 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { db, newId, saveMany, type Assignment } from '../db'
 import { useAssignments, useUnits } from '../installation'
-import { accessBadge, assignmentHasTeams, teamKey, teamNames, teamOptions, type TeamOption } from '../perimeter'
+import { accessBadge, assignmentHasTeams, teamKey, teamNames, teamOptions, teamsSupported, type TeamOption } from '../perimeter'
 import { supabase } from '../sync'
+import { ask } from './Confirm'
 import { FormActions, FormWindow } from './FormWindow'
 import { Segmented } from './ui'
 
@@ -42,6 +43,33 @@ export function useAdminIds(): Set<string> | null {
   return ids
 }
 
+/**
+ * Le serveur lit-il les équipes (supabase/089 passé) ? Demandé à chaque fois (pas de cache) : avant d'écrire des équipes, et
+ * pour proposer « Certaines équipes ». Sans 089, une affectation avec équipes donnerait toute son unité (tout le club).
+ */
+export async function serverReadsTeams(): Promise<boolean> {
+  if (!supabase || !navigator.onLine) return false
+  try {
+    const { error } = await supabase.rpc('hb_scope_limite')
+    return teamsSupported(error)
+  } catch {
+    return false
+  }
+}
+
+/** Même question, pour l'affichage : null pendant la lecture. */
+export function useTeamsSupported(): boolean | null {
+  const [ok, setOk] = useState<boolean | null>(null)
+  useEffect(() => {
+    let on = true
+    void serverReadsTeams().then((v) => on && setOk(v))
+    return () => {
+      on = false
+    }
+  }, [])
+  return ok
+}
+
 /** Équipes proposées (groupes de l'appareil : un administrateur les a tous). */
 export function useTeamOptions(admins: Set<string> | null): TeamOption[] | null {
   const groups = useLiveQuery(() => db.groups.toArray(), [])
@@ -55,13 +83,18 @@ export function ChoixAcces({
   teams,
   onTeams,
   options,
+  supported,
 }: {
   mode: ModeAcces
   onMode: (m: ModeAcces) => void
   teams: string[]
   onTeams: (t: string[]) => void
   options: TeamOption[] | null
+  /** Le serveur lit-il les équipes (089) ? Sinon (ou pas encore su) : « Certaines équipes » n'est pas proposé. */
+  supported: boolean | null
 }) {
+  // Serveur sans 089 : rien à choisir (tout le club, comme avant).
+  if (supported !== true && mode === 'club') return null
   const coches = new Set(teams.map(teamKey))
   // Une équipe cochée qui n'a plus de groupe (renommé, archivé) : gardée dans la liste, à décocher si besoin.
   const orphelines = teams.filter((t) => !options?.some((o) => o.key === teamKey(t)))
@@ -171,6 +204,7 @@ export function FenetreAcces({
   const units = useUnits()
   const admins = useAdminIds()
   const options = useTeamOptions(admins)
+  const supported = useTeamsSupported()
   const siennes = useMemo(() => all.filter((a) => a.userId === userId), [all, userId])
   const depart = useMemo(() => equipesDe(siennes), [siennes])
   const [mode, setMode] = useState<ModeAcces>(depart.mode)
@@ -179,10 +213,17 @@ export function FenetreAcces({
   const [busy, setBusy] = useState(false)
   const pret = mode === 'club' || teams.length > 0
 
+  // Retour à « Tout le club » d'un compte limité : il verra tout ; on le dit avant d'enregistrer.
+  const elargit = depart.mode === 'equipes' && mode === 'club'
+
   async function enregistrer() {
+    if (elargit && !(await ask(`${name} verra alors TOUT LE CLUB : tous les joueurs, tous les matchs et leurs avis. Continuer ?`, { ok: 'Oui, tout le club', danger: false })))
+      return
     setBusy(true)
     setErr('')
     try {
+      // Jamais d'équipes sur un serveur qui ne les lit pas (089 pas passé) : elles y donneraient tout le club.
+      if (mode === 'equipes' && !(await serverReadsTeams())) throw new Error('Le serveur ne sait pas encore limiter un accès à certaines équipes : rien n’a été changé.')
       const equipes = mode === 'equipes' ? teams.map((t) => t.trim()) : null
       const rows: Assignment[] = siennes.map((a) => {
         const { equipes: _avant, ...reste } = a
@@ -203,7 +244,11 @@ export function FenetreAcces({
 
   return (
     <FormWindow title={`Ce que voit ${name}`} onClose={() => onClose()} width={520}>
-      <ChoixAcces mode={mode} onMode={setMode} teams={teams} onTeams={setTeams} options={options} />
+      <ChoixAcces mode={mode} onMode={setMode} teams={teams} onTeams={setTeams} options={options} supported={supported} />
+      {supported === false && depart.mode === 'club' && (
+        <p className="text-[11px] text-muted">Il voit tout le club. L’accès à certaines équipes arrive avec la prochaine mise à jour du serveur.</p>
+      )}
+      {elargit && <p className="text-[11px] text-amber-300">« Tout le club » : il verra tous les joueurs du club, tous les matchs et leurs avis.</p>}
       <p className="text-[11px] text-muted">Son téléphone suit tout seul, à sa prochaine synchronisation.</p>
       {err && <p className="text-[11px] text-red-300">{err}</p>}
       <FormActions>
