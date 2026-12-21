@@ -6,9 +6,13 @@ import { ADAPTERS, type Ctl } from './videoAdapters'
 import { cutActive, cutControls, toCopy, toFull, type CutTable } from '../videoCut'
 import { Icon } from './ui'
 import { lockLandscape, unlockOrientation } from '../orientation'
-import { requestFullscreenKeepLayout } from '../layout'
+import { holdLayout, requestFullscreenKeepLayout } from '../layout'
 import { creerGestes, type GestureMedia, type Gestes } from '../videoGestureController'
 import { SAUT_S } from '../videoGestures'
+import { echelle, plusProche, SORTE_LABEL, SORTES, type Sorte } from '../actionFrise'
+
+/** Couleur de chaque sorte de trait de la frise (maquette 75). */
+const SORTE_BG: Record<Sorte, string> = { but: 'bg-[#4CC3F5]', tir: 'bg-white/85', passe: 'bg-[#FFC857]', arret: 'bg-[#7FE3A8]', autre: 'bg-white/45' }
 
 /** Deux touchers sur un bord = ∓ 5 s : retirés de MyMove et de Studio le 16/12 (un toucher sur un bord répond tout de suite). */
 const DOUBLE_COTE = false
@@ -38,6 +42,7 @@ export default function SimplePlayer({
   mode,
   caption,
   onIndex,
+  frise,
 }: {
   /** Adresse de la vidéo (fichier direct, YouTube ou Vimeo). */
   url: string
@@ -54,6 +59,11 @@ export default function SimplePlayer({
   caption: (i: number) => ReactNode
   /** L'action en cours a changé (liste en dessous : ligne marquée). */
   onIndex?: (i: number) => void
+  /**
+   * Frise du match entier (maquette 75) : instant (s, vidéo entière) et sorte de chaque action, dans l'ordre des moments.
+   * Absente : pas de frise.
+   */
+  frise?: { instants: number[]; sortes: Sorte[] }
 }) {
   const [src, setSrc] = useState(url)
   const embed = embedOf(src)
@@ -97,6 +107,10 @@ export default function SimplePlayer({
     window.clearTimeout(waitTimer.current)
     waitTimer.current = window.setTimeout(() => setWaiting(false), 2000)
   }
+  // Frise du match entier : instant lu, durée de la vidéo chargée (échelle), action visée pendant qu'on glisse dessus.
+  const [pos, setPos] = useState(0)
+  const [dureeVue, setDureeVue] = useState<number>()
+  const [vise, setVise] = useState<number>()
   const onIndexRef = useRef(onIndex)
   onIndexRef.current = onIndex
 
@@ -166,7 +180,10 @@ export default function SimplePlayer({
         if (t !== undefined) {
           const k = indexAt(moments, t)
           if (k !== idxRef.current) setIndex(k)
+          setPos(t)
         }
+        const d = ctl.duration()
+        if (d !== undefined && isFinite(d)) setDureeVue(d)
         return
       }
       const i = idxRef.current
@@ -273,7 +290,13 @@ export default function SimplePlayer({
       unlockOrientation(locked)
     }
   }, [])
-  // Bloc posé sur l'écran : Échap en sort.
+  // Bloc posé sur l'écran : la page derrière ne change pas de disposition si l'on tourne le téléphone (sinon le lecteur
+  // serait refait, donc fermé) ; Échap en sort.
+  useEffect(() => {
+    if (!cssFs) return
+    holdLayout(true)
+    return () => holdLayout(false)
+  }, [cssFs])
   useEffect(() => {
     if (!cssFs) return
     const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setCssFs(false)
@@ -375,6 +398,17 @@ export default function SimplePlayer({
   const center = gesturing ? undefined : (flash ?? (ctl && !playing && !waiting ? 'play' : undefined))
   const loading = !gesturing && !center && !playing && waiting
   const fade = `transition-opacity duration-300 ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`
+  // Frise : seulement en lecture du match entier, durée connue.
+  const E = mode === 'whole' && frise && frise.instants.length ? echelle(dureeVue, cut && src === url ? cut : undefined, ctl?.video?.duration) : undefined
+  const xs = E && frise ? frise.instants.map((t) => E.x(t)) : []
+  const surFrise = (e: PointerEvent<HTMLDivElement>) => {
+    const piste = e.currentTarget.querySelector<HTMLElement>('[data-piste]')
+    if (!piste) return -1
+    const r = piste.getBoundingClientRect()
+    return plusProche(xs, (e.clientX - r.left) / Math.max(1, r.width))
+  }
+  // Les boutons du bas montent au-dessus de la frise.
+  const bas = E ? 'bottom-10' : 'bottom-2'
   const round =
     'flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white shadow-md ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-35'
 
@@ -423,6 +457,58 @@ export default function SimplePlayer({
               </span>
             )}
 
+            {E && frise && (
+              // Frise du match entier : en fin trait quand les boutons s'effacent, plus épaisse avec eux ; toucher ou glisser
+              // choisit une action (bulle), le relâché la joue depuis le début de son passage.
+              <div
+                data-sans-geste
+                className={`absolute inset-x-0 bottom-0 cursor-pointer touch-none bg-gradient-to-t from-black/70 to-transparent transition-[height] duration-300 ${shown || vise !== undefined ? 'h-9' : 'h-4'}`}
+                aria-label="Frise de ses actions dans le match"
+                onPointerDown={(e) => {
+                  if (e.pointerType === 'mouse' && e.button !== 0) return
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  wake()
+                  setVise(surFrise(e))
+                }}
+                onPointerMove={(e) => {
+                  if (vise === undefined) return
+                  const k = surFrise(e)
+                  if (k !== vise) setVise(k)
+                }}
+                onPointerUp={(e) => {
+                  const k = vise === undefined ? -1 : surFrise(e)
+                  setVise(undefined)
+                  if (k >= 0) go(k)
+                }}
+                onPointerCancel={() => setVise(undefined)}
+              >
+                <div data-piste className={`absolute inset-x-3 rounded-full bg-white/25 transition-all duration-300 ${shown || vise !== undefined ? 'bottom-3 h-1.5' : 'bottom-1.5 h-1'}`}>
+                  <div className="absolute inset-y-0 left-0 rounded-full bg-white/55" style={{ width: `${E.x(pos) * 100}%` }} />
+                  {E.coupures.map((c) => (
+                    <span key={c} className="absolute -top-1 -bottom-1 border-l-2 border-dashed border-white/55" style={{ left: `${c * 100}%` }} />
+                  ))}
+                  {xs.map((x, i) => (
+                    <span
+                      key={i}
+                      className={`absolute bottom-0 w-1 -translate-x-1/2 rounded-sm ${SORTE_BG[frise.sortes[i] ?? 'autre']} ${shown || vise !== undefined ? 'h-3.5' : 'h-2'} ${vise === i ? 'outline-2 outline-offset-1 outline-white' : ''}`}
+                      style={{ left: `${x * 100}%` }}
+                    />
+                  ))}
+                  {(shown || vise !== undefined) && (
+                    <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow ring-2 ring-[#4CC3F5]/60" style={{ left: `${E.x(pos) * 100}%` }} />
+                  )}
+                </div>
+                {vise !== undefined && vise >= 0 && (
+                  <span
+                    className="pointer-events-none absolute bottom-9 -translate-x-1/2 rounded-full bg-black/80 px-3 py-1 text-[13px] font-semibold whitespace-nowrap text-white backdrop-blur-sm"
+                    style={{ left: `clamp(70px, calc(12px + (100% - 24px) * ${xs[vise]}), calc(100% - 70px))` }}
+                  >
+                    {caption(vise)}
+                  </span>
+                )}
+              </div>
+            )}
+
             <div className={fade}>
               <button type="button" onClick={prev} disabled={first} className={`${round} absolute top-1/2 left-2 -translate-y-1/2`} aria-label="Action précédente" title="Action précédente (←)">
                 <Icon name="prev" className="h-5 w-5" filled />
@@ -433,7 +519,7 @@ export default function SimplePlayer({
               <button
                 type="button"
                 onClick={slow}
-                className={`absolute bottom-2 left-2 flex h-8 min-w-12 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-extrabold shadow-md ring-1 ring-white/25 backdrop-blur-sm ${rate === 1 ? 'bg-black/50 text-white' : 'bg-accent text-[var(--color-on-primary,white)]'}`}
+                className={`absolute ${bas} left-2 flex h-8 min-w-12 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-extrabold shadow-md ring-1 ring-white/25 backdrop-blur-sm ${rate === 1 ? 'bg-black/50 text-white' : 'bg-accent text-[var(--color-on-primary,white)]'}`}
                 aria-label={`Ralenti : ${rateLabel(rate)}`}
                 title="Ralenti : ×1, ×½, ×¼"
               >
@@ -442,7 +528,7 @@ export default function SimplePlayer({
               <button
                 type="button"
                 onClick={toggleFs}
-                className={`${round} absolute right-2 bottom-2 !h-8 !w-8`}
+                className={`${round} absolute right-2 ${bas} !h-8 !w-8`}
                 aria-label={fs ? 'Quitter le plein écran' : 'Plein écran'}
                 title={fs ? 'Quitter le plein écran (F)' : 'Plein écran (F)'}
               >
@@ -453,6 +539,16 @@ export default function SimplePlayer({
         )}
       </div>
       {idx >= 0 && <div className="mt-1.5 px-0.5 text-sm font-bold">{caption(idx)}</div>}
+      {E && frise && (
+        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 px-0.5 text-[11px] text-muted">
+          {SORTES.filter((k) => frise.sortes.includes(k)).map((k) => (
+            <span key={k} className="flex items-center gap-1">
+              <i className={`inline-block h-3 w-1 rounded-sm ${SORTE_BG[k]} ${k === 'tir' || k === 'autre' ? 'ring-1 ring-black/25' : ''}`} />
+              {SORTE_LABEL[k]}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

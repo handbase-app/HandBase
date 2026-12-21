@@ -20,13 +20,27 @@ export const MQ = {
  * refaisait la fiche à neuf, lecteur compris. Le gel est posé AVANT la demande (les changements de taille arrivent avant
  * l'événement fullscreenchange) et levé quand plus rien n'est en plein écran.
  */
+// Deux raisons de figer : plein écran du navigateur en cours (api), ou lecteur posé sur tout l'écran sans plein écran du
+// navigateur (iPhone : on tourne le téléphone pendant qu'il couvre l'écran ; css).
+let apiHold = false
+let cssHold = false
 let frozen = false
 const lastSeen = new Map<string, boolean>()
 const frozenSubs = new Set<() => void>()
-function setFrozen(on: boolean) {
+function refreeze() {
+  const on = apiHold || cssHold
   if (frozen === on) return
   frozen = on
   for (const f of frozenSubs) f()
+}
+function setFrozen(on: boolean) {
+  apiHold = on
+  refreeze()
+}
+/** Lecteur posé sur tout l'écran (sans plein écran du navigateur) : la page derrière garde sa disposition. */
+export function holdLayout(on: boolean) {
+  cssHold = on
+  refreeze()
 }
 if (typeof document !== 'undefined')
   document.addEventListener('fullscreenchange', () => {
