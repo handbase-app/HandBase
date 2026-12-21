@@ -16,6 +16,7 @@ import {
   type FilmedMatch,
 } from '../filmedMatches'
 import { filmedSource } from '../filmedMatchesApi'
+import { sorteOf } from '../actionFrise'
 import { useRole } from '../roles'
 import { Icon, InfoButton } from './ui'
 import type { PlayMode } from '../simplePlayer'
@@ -169,6 +170,11 @@ function MatchCard({
 }) {
   const actions = playable(m)
   const moments = useMemo(() => momentsFor(m), [m])
+  // Frise du match entier (maquette 75) : ses actions, dans le même ordre que les moments.
+  const frise = useMemo(() => {
+    const as = playable(m)
+    return { instants: as.map((a) => a.instant), sortes: as.map(sorteOf) }
+  }, [m])
   // Ligne sous l'image : « Tir · 7′ · 3 – 3 » (mêmes mots que la liste).
   const caption = (i: number) => {
     const a = actions[i]
@@ -206,7 +212,7 @@ function MatchCard({
         <div id={id} className="border-t border-line px-2.5 pt-2 pb-2.5">
           {player && (
             <Suspense fallback={<div className="mb-2 aspect-video w-full rounded-md bg-black" />}>
-              <SimplePlayer key={player.n} url={player.url} cut={player.cut} fallback={player.fallback} moments={moments} start={player.start} mode={player.mode} caption={caption} onIndex={onIndex} />
+              <SimplePlayer key={player.n} url={player.url} cut={player.cut} fallback={player.fallback} moments={moments} start={player.start} mode={player.mode} caption={caption} onIndex={onIndex} frise={frise} />
             </Suspense>
           )}
           <div className="mb-2 flex items-center justify-between gap-2">
