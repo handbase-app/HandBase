@@ -4,7 +4,7 @@ import { useHref, useNavigate } from 'react-router-dom'
 import { db, poleStatus, poleSummary, type Evaluation, type Player, type PlayerGroup, type Rewatch, type Seen } from '../db'
 import { regionLabel } from '../lists'
 import { withPoleMembers } from '../poleMembers'
-import { filmedCounts } from '../playerMatchStats'
+import { loadFilmedCounts } from '../filmedCountsDb'
 import {
   buildFacts,
   ficheOnTab,
@@ -268,13 +268,8 @@ function usePictoData(ids: readonly string[], on: readonly PictoKind[]): Pick<Pi
       }
       const since = recentSince(new Date().toLocaleDateString('sv'))
       // Matchs filmés (fiche reliée à une feuille de match calée sur sa vidéo) : comptés avec les vidéos, comme l'onglet
-      // Vidéos de la fiche les montre (src/playerMatchStats.ts filmedCounts). Peu d'événements : lus en entier.
-      const filmedOf = async () => {
-        const events = await db.events.filter((e) => !e.deleted && !!e.matchSheet?.sync).toArray()
-        if (!events.length) return undefined
-        const evVideos = await db.videos.where('targetId').anyOf(events.map((e) => e.id)).toArray()
-        return filmedCounts(events, evVideos)
-      }
+      // Vidéos de la fiche les montre ; même lecture que le filtre « Avec une vidéo » (src/filmedCountsDb.ts).
+      const filmedOf = loadFilmedCounts
       const [evals, seen, rewatch, videos, measurements, groups, filmed] = await Promise.all([
         need('vu') || need('avis') ? byPlayer<Evaluation>('evaluations') : [],
         need('vu') ? byPlayer<Seen>('seen') : [],

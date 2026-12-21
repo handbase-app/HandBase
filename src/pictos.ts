@@ -131,6 +131,17 @@ export function buildFacts(
   return out
 }
 
+/**
+ * Fiches « avec une vidéo » (filtre de la liste, src/questionModel.ts) : exactement celles dont le pictogramme « vidéos »
+ * compte au moins 1 (buildFacts) : vidéo posée sur la fiche ou match filmé où elle est reliée (18/12).
+ */
+export function withVideoIds(videos: readonly Video[], filmed?: ReadonlyMap<string, number>): Set<string> {
+  const out = new Set<string>()
+  for (const v of videos) if (!v.deleted && v.targetKind === 'player') out.add(v.targetId)
+  if (filmed) for (const [id, n] of filmed) if (n > 0) out.add(id)
+  return out
+}
+
 /** Fiche sur un onglet : `to` (adresse de la fiche, avec ses paramètres) avec `key=tab`, ou sans pour l'onglet par défaut. */
 export function ficheOnTab(to: string, tab: string, key: string, def = 'profil', hash = ''): string {
   const [path, rest = ''] = to.split('#')[0].split('?')
