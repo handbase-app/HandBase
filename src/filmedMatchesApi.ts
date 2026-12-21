@@ -2,6 +2,7 @@ import { db, DEMO, TRIAL, type Player } from './db'
 import type { FilmedAction, FilmedMatch, Side, StudioRole, StudioType } from './filmedMatches'
 import { filmedFromEvents, matchVideo } from './playerMatchStats'
 import { clubVideoUrl } from './clubVideo'
+import { nomCourt } from './actionEncart'
 import type { CutTable } from './videoCut'
 
 /*
@@ -46,7 +47,14 @@ const resolveFor = (p: Pick<Player, 'id' | 'mergedFrom'>) => {
 async function fromEvents(p: Player): Promise<FilmedMatch[]> {
   const events = await db.events.filter((e) => !e.deleted && !!e.matchSheet?.sync).toArray()
   const videos = await db.videos.where('targetId').anyOf(events.map((e) => e.id)).toArray()
-  return filmedFromEvents(events, videos, p.id, resolveFor(p))
+  // Noms courts des fiches reliées aux feuilles (encart du match entier : prénom + initiale, adversaires compris).
+  const ids = [...new Set(events.flatMap((e) => e.matchSheet!.players.flatMap((sp) => (sp.playerId ? [sp.playerId] : []))))]
+  const names = new Map<string, string>()
+  for (const q of await db.players.bulkGet(ids)) {
+    const n = q && !q.deleted ? nomCourt(q.firstName, q.lastName) : undefined
+    if (q && n) names.set(q.id, n)
+  }
+  return filmedFromEvents(events, videos, p.id, resolveFor(p), (id) => names.get(id))
 }
 
 /**

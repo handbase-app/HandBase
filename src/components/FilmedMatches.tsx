@@ -17,6 +17,7 @@ import {
 } from '../filmedMatches'
 import { filmedSource } from '../filmedMatchesApi'
 import { sorteOf } from '../actionFrise'
+import { nomCourt, type Encart } from '../actionEncart'
 import { useRole } from '../roles'
 import { Icon, InfoButton } from './ui'
 import type { PlayMode } from '../simplePlayer'
@@ -131,6 +132,7 @@ export function FilmedMatches({ player, focus }: { player: Player; focus?: strin
               setOpenCode(current === m.code ? null : m.code)
             }}
             onPlay={(i, mode) => play(m, i, mode)}
+            qui={nomCourt(player.firstName, player.lastName)}
             player={opened?.code === m.code ? opened : undefined}
             cur={opened?.code === m.code ? cur : undefined}
             onIndex={setCur}
@@ -156,6 +158,7 @@ function MatchCard({
   player,
   cur,
   onIndex,
+  qui,
 }: {
   m: FilmedMatch
   open: boolean
@@ -167,6 +170,8 @@ function MatchCard({
   player?: Opened
   cur?: number
   onIndex: (i: number) => void
+  /** Nom court du joueur de la fiche (« Hugo M. ») pour l'encart. */
+  qui?: string
 }) {
   const actions = playable(m)
   const moments = useMemo(() => momentsFor(m), [m])
@@ -175,6 +180,20 @@ function MatchCard({
     const as = playable(m)
     return { instants: as.map((a) => a.instant), sortes: as.map(sorteOf) }
   }, [m])
+  // Encart de l'action en cours (maquette 76) : ses actions ; sur le match entier, tout le déroulé de la feuille.
+  const siens = useMemo<Encart[]>(
+    () =>
+      playable(m).map((a) => ({
+        instant: a.instant,
+        texte: actionLabel(a),
+        qui,
+        minute: minuteOf(a.temps),
+        score: scoreText(scoreAfter(a)) || undefined,
+        teinte: sorteOf(a),
+      })),
+    [m, qui],
+  )
+  const encarts = player?.mode === 'whole' && m.deroule?.length ? m.deroule : siens
   // Ligne sous l'image : « Tir · 7′ · 3 – 3 » (mêmes mots que la liste).
   const caption = (i: number) => {
     const a = actions[i]
@@ -212,7 +231,7 @@ function MatchCard({
         <div id={id} className="border-t border-line px-2.5 pt-2 pb-2.5">
           {player && (
             <Suspense fallback={<div className="mb-2 aspect-video w-full rounded-md bg-black" />}>
-              <SimplePlayer key={player.n} url={player.url} cut={player.cut} fallback={player.fallback} moments={moments} start={player.start} mode={player.mode} caption={caption} onIndex={onIndex} frise={frise} />
+              <SimplePlayer key={player.n} url={player.url} cut={player.cut} fallback={player.fallback} moments={moments} start={player.start} mode={player.mode} caption={caption} onIndex={onIndex} frise={frise} encarts={encarts} />
             </Suspense>
           )}
           <div className="mb-2 flex items-center justify-between gap-2">

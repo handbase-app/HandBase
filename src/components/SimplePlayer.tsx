@@ -10,9 +10,12 @@ import { holdLayout, requestFullscreenKeepLayout } from '../layout'
 import { creerGestes, type GestureMedia, type Gestes } from '../videoGestureController'
 import { SAUT_S } from '../videoGestures'
 import { echelle, plusProche, SORTE_LABEL, SORTES, type Sorte } from '../actionFrise'
+import { encartAt, type Encart, type Teinte } from '../actionEncart'
 
 /** Couleur de chaque sorte de trait de la frise (maquette 75). */
 const SORTE_BG: Record<Sorte, string> = { but: 'bg-[#4CC3F5]', tir: 'bg-white/85', passe: 'bg-[#FFC857]', arret: 'bg-[#7FE3A8]', autre: 'bg-white/45' }
+/** Point de l'encart (maquette 76) : couleurs de la frise, sanctions en rouge. */
+const TEINTE_BG: Record<Teinte, string> = { ...SORTE_BG, sanction: 'bg-[#FF6B6B]' }
 
 /** Deux touchers sur un bord = ∓ 5 s : retirés de MyMove et de Studio le 16/12 (un toucher sur un bord répond tout de suite). */
 const DOUBLE_COTE = false
@@ -43,6 +46,7 @@ export default function SimplePlayer({
   caption,
   onIndex,
   frise,
+  encarts,
 }: {
   /** Adresse de la vidéo (fichier direct, YouTube ou Vimeo). */
   url: string
@@ -64,6 +68,8 @@ export default function SimplePlayer({
    * Absente : pas de frise.
    */
   frise?: { instants: number[]; sortes: Sorte[] }
+  /** Encart de l'action en cours (maquette 76), en bas au milieu de l'image : instants en secondes de la vidéo entière. */
+  encarts?: Encart[]
 }) {
   const [src, setSrc] = useState(url)
   const embed = embedOf(src)
@@ -176,11 +182,11 @@ export default function SimplePlayer({
       const t = ctl.time()
       const on = ctl.playing()
       setPlaying(on)
+      if (t !== undefined) setPos(t)
       if (mode === 'whole') {
         if (t !== undefined) {
           const k = indexAt(moments, t)
           if (k !== idxRef.current) setIndex(k)
-          setPos(t)
         }
         const d = ctl.duration()
         if (d !== undefined && isFinite(d)) setDureeVue(d)
@@ -409,6 +415,11 @@ export default function SimplePlayer({
   }
   // Les boutons du bas montent au-dessus de la frise.
   const bas = E ? 'bottom-10' : 'bottom-2'
+  // Encart de l'action en cours : le dernier montré reste le temps de s'effacer.
+  const enc = encarts && ctl ? encartAt(encarts, pos) : undefined
+  const lastEnc = useRef<Encart>(undefined)
+  if (enc) lastEnc.current = enc
+  const encVu = lastEnc.current
   const round =
     'flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white shadow-md ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-35'
 
@@ -457,6 +468,20 @@ export default function SimplePlayer({
               </span>
             )}
 
+            {encVu && (
+              // Encart de l'action en cours (maquette 76) : en bas au milieu, au-dessus de la frise, entre ralenti et plein écran.
+              <div
+                aria-live="polite"
+                className={`pointer-events-none absolute left-1/2 flex max-w-[calc(100%-7rem)] -translate-x-1/2 items-center gap-1 rounded-2xl bg-[rgba(10,18,32,0.82)] py-1 pr-2 pl-1.5 whitespace-nowrap text-white shadow-lg backdrop-blur-sm transition-opacity duration-300 ${E ? 'bottom-11' : 'bottom-3'} ${fs ? 'text-base' : 'text-xs'} ${enc ? 'opacity-100' : 'opacity-0'}`}
+              >
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${TEINTE_BG[encVu.teinte]}`} aria-hidden />
+                <span className="truncate font-bold">{[encVu.texte, encVu.qui].filter(Boolean).join(' · ')}</span>
+                {encVu.club && <span className="shrink-0 truncate rounded-md bg-white/15 px-1.5 text-[0.8em] font-bold">{encVu.club}</span>}
+                {(encVu.minute || encVu.score) && (
+                  <span className="shrink-0 text-[0.9em] font-semibold text-white/70 tabular-nums">{[encVu.minute ? `${encVu.minute}’` : '', encVu.score].filter(Boolean).join(' · ')}</span>
+                )}
+              </div>
+            )}
             {E && frise && (
               // Frise du match entier : en fin trait quand les boutons s'effacent, plus épaisse avec eux ; toucher ou glisser
               // choisit une action (bulle), le relâché la joue depuis le début de son passage.

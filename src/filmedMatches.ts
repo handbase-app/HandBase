@@ -1,3 +1,4 @@
+import type { Encart } from './actionEncart'
 import type { Video, VideoMoment } from './db'
 
 /*
@@ -80,6 +81,8 @@ export interface FilmedMatch {
   /** Moment où le match a été publié par Studio (ISO) : badge « Nouveau » pendant 7 jours. */
   publie: string
   actions: FilmedAction[]
+  /** Tout le déroulé du match (les deux équipes) pour l'encart du match entier (maquette 76) ; absent : ses actions. */
+  deroule?: Encart[]
 }
 
 /** Durée du passage par défaut autour de l'instant (s), quand l'action n'a pas de bornes. */

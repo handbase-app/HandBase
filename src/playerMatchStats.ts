@@ -1,5 +1,6 @@
 import { CLIP_DUR, CLIP_LEAD, sheetPlayersOf, timelineOf, type ActionKind, type MatchSheet, type Side, type StoredAction } from './matchSheet'
 import type { FilmedAction, FilmedMatch } from './filmedMatches'
+import { derouleOf } from './actionEncart'
 import type { StudioRole, StudioType } from './filmedMatches'
 
 /*
@@ -387,7 +388,14 @@ function scoreBefore(a: StoredAction, side: Side): [number, number] {
  * CLIP_DUR s, comme les moments générés sur les fiches). Code = identifiant de l'événement (jamais affiché). Seulement la
  * vidéo et les actions : rien d'autre de Studio (ni conseils, ni dessins). undefined si pas de vidéo calée ou pas relié.
  */
-export function filmedFromEvent(ev: SheetEvent, videos: VideoLink[], playerId: string, resolve: Resolve = same): FilmedMatch | undefined {
+export function filmedFromEvent(
+  ev: SheetEvent,
+  videos: VideoLink[],
+  playerId: string,
+  resolve: Resolve = same,
+  /** Nom court d'une fiche (« Hugo M. ») pour l'encart du match entier ; absent : pas de déroulé. */
+  nameOf?: (playerId: string) => string | undefined,
+): FilmedMatch | undefined {
   const ms = ev.matchSheet
   if (!ms || !matchVideo(ev, videos)) return undefined
   const pls = sheetPlayersOf(ms, playerId, resolve)
@@ -416,6 +424,8 @@ export function filmedFromEvent(ev: SheetEvent, videos: VideoLink[], playerId: s
     // « Nouveau » pendant 7 jours après le match.
     publie: `${ev.date}T20:00:00Z`,
     actions,
+    // Encart du match entier (maquette 76) : tout le déroulé de la feuille, les deux équipes.
+    ...(nameOf ? { deroule: derouleOf(ms, (i) => tl.at(i), sp.side, nameOf) } : {}),
   }
 }
 
@@ -436,5 +446,10 @@ export function filmedCounts(events: SheetEvent[], videos: VideoLink[], resolve:
   return out
 }
 
-export const filmedFromEvents = (events: SheetEvent[], videos: VideoLink[], playerId: string, resolve: Resolve = same): FilmedMatch[] =>
-  sheetEvents(events, videos).flatMap((e) => filmedFromEvent(e, videos, playerId, resolve) ?? [])
+export const filmedFromEvents = (
+  events: SheetEvent[],
+  videos: VideoLink[],
+  playerId: string,
+  resolve: Resolve = same,
+  nameOf?: (playerId: string) => string | undefined,
+): FilmedMatch[] => sheetEvents(events, videos).flatMap((e) => filmedFromEvent(e, videos, playerId, resolve, nameOf) ?? [])
