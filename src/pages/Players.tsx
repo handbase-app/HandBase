@@ -62,7 +62,7 @@ export default function Players() {
   const selected = useSelected('/joueurs')
   // Ordinateur, une fiche ouverte à droite : on passe à un autre joueur en gardant son onglet (Croissance…).
   const tabQuery = keepPlayerTab('', '/joueurs', useLocation().search)
-  const { filtered, ui, top, group, valueOf, matchOf, loading, calculating, gender, plain, sex, rewatchOrigin } = usePlayersQuery(players, { display: true, count: true }) // même disposition partout : barre « Demander » en haut, « Filtres » dedans (fenêtre), le nombre de joueurs collé devant
+  const { filtered, ui, top, group, valueOf, matchOf, rankOf, setAsideLine, loading, calculating, gender, plain, sex, rewatchOrigin } = usePlayersQuery(players, { display: true, count: true }) // même disposition partout : barre « Demander » en haut, « Filtres » dedans (fenêtre), le nombre de joueurs collé devant
   // Premier passage (rien en mémoire) : les premières fiches tout de suite, lues par l'index, le temps que toute la base se lise
   // (liste sans filtre seulement ; un filtre posé ou tapé s'applique dès que tout est lu). Pas de sélection
   // pendant ce temps (« Tout » coche toute la liste filtrée).
@@ -132,7 +132,7 @@ export default function Players() {
             // Liste triée (taille, note, priorité…) ou résultat du mode avancé : la valeur, en clair.
             // Condition ou tri de match (maquette 72) : le chiffre en gros, la petite ligne dessous, la fiche sur l'onglet Matchs.
             const m = matchOf(p)
-            return <Row key={p.id} p={p} height={l?.get('taille')?.value} v={m ? '' : valueOf(p)} m={m} selected={selected === p.id} tabQuery={m ? '?onglet=matchs' : tabQuery} />
+            return <Row key={p.id} p={p} height={l?.get('taille')?.value} v={m ? '' : valueOf(p)} m={m} rank={rankOf(p)} selected={selected === p.id} tabQuery={m ? '?onglet=matchs' : tabQuery} />
           }}
         />
       )}
@@ -140,7 +140,7 @@ export default function Players() {
     ),
     // `win` : la liste se remet en page (cadre des deux colonnes, place des pictogrammes) quand d'autres lignes sont dessinées.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shownIds, allIds, loading, preview, gender, shown, latest, valueOf, matchOf, selected, tabQuery, onRange, win],
+    [shownIds, allIds, loading, preview, gender, shown, latest, valueOf, matchOf, rankOf, selected, tabQuery, onRange, win],
   )
 
   // Toutes les actions de la liste dans « ⋯ », au bout de la barre « Demander » : la création d'abord.
@@ -236,6 +236,8 @@ export default function Players() {
         // « À revoir » posé d'ici (horloge, menu, sélection) : il garde le filtre de la liste (src/rewatchPlace.tsx).
         <div aria-busy={calculating || undefined} className={calculating ? 'wait-busy' : undefined}>
           <RewatchPlace get={rewatchOrigin}>{list}</RewatchPlace>
+          {/* « 2 autres à ≥ 70 % avec moins de 10 tirs » (maquette 72, écart 3) : la toucher baisse le minimum. */}
+          {!loading && setAsideLine && <div className="flex">{setAsideLine}</div>}
         </div>
       )}
       </div>
@@ -248,10 +250,34 @@ export default function Players() {
  * Ligne de la liste : redessinée seulement si sa fiche, sa taille, sa valeur ou son état changent (pas quand la
  * liste se recalcule avec les mêmes fiches : fin de la lecture de la base, suivis ou vidéos lus).
  */
-const Row = memo(function Row({ p, height, v, m, selected, tabQuery }: { p: Player; height?: number | string; v: string; m?: MatchFigure; selected: boolean; tabQuery: string }) {
+const Row = memo(function Row({
+  p,
+  height,
+  v,
+  m,
+  rank,
+  selected,
+  tabQuery,
+}: {
+  p: Player
+  height?: number | string
+  v: string
+  m?: MatchFigure
+  /** Tri par stat de match (maquette 72, écart 2) : rang (ex aequo au même rang) ; null : sans rang ; undefined : pas de colonne. */
+  rank?: number | null
+  selected: boolean
+  tabQuery: string
+}) {
   return (
     <PlayerRow
       p={p}
+      lead={
+        rank !== undefined && (
+          <span className="w-6 shrink-0 text-center font-cond text-[16px] font-extrabold text-muted tabular-nums" aria-label={rank ? `Rang ${rank}` : undefined}>
+            {rank ?? ''}
+          </span>
+        )
+      }
       selected={selected}
       link={{ to: `/joueurs/${p.id}${tabQuery}` }}
       linkProps={{ 'data-player': true, 'data-md': p.id, 'aria-current': selected || undefined }}

@@ -407,3 +407,57 @@ export function defaultRule(stat: MatchStat): MatchRule {
       return { stat, span: { kind: 'season' }, op: 'gte', n: 5 }
   }
 }
+
+// ---------- Classement : « les N premiers », rang, mis de côté (maquette 72, écarts 1 à 3, 21/12) ----------
+
+/**
+ * Clé d'égalité d'un chiffre trié (ex aequo, rang) : un % est comparé arrondi à l'unité, comme affiché (« 70 % » et
+ * « 70 % » ont le même rang) ; undefined : sans valeur.
+ */
+export function tieKey(stat: MatchStat, v: number | null | undefined): number | undefined {
+  if (v === null || v === undefined || !Number.isFinite(v)) return undefined
+  return isPct(stat) ? Math.round(v) : v
+}
+
+/**
+ * « Les N premiers » d'un classement déjà trié (clés de tieKey, sans valeur en fin) : nombre de lignes gardées, N plus
+ * les ex aequo du N-ième (même clé) ; jamais une ligne sans valeur.
+ */
+export function topCount(keys: readonly (number | undefined)[], n: number): number {
+  const valued = keys.findIndex((k) => k === undefined)
+  const m = valued < 0 ? keys.length : valued
+  let end = Math.min(Math.max(0, Math.floor(n)), m)
+  if (!end) return 0
+  const last = keys[end - 1]
+  while (end < m && keys[end] === last) end++
+  return end
+}
+
+/** Rangs d'un classement déjà trié : 1, 2, 2, 4 (ex aequo au même rang) ; undefined : sans valeur, pas de rang. */
+export function competitionRanks(keys: readonly (number | undefined)[]): (number | undefined)[] {
+  let rank = 0
+  return keys.map((k, i) => {
+    if (k === undefined) return undefined
+    if (i === 0 || k !== keys[i - 1]) rank = i + 1
+    return rank
+  })
+}
+
+/**
+ * Mis de côté par le minimum de tirs (D) : le joueur passerait la condition de % au tir sans ce minimum (au moins un tir
+ * sur la période), mais il a moins de tirs. Faux pour toute autre condition, ou sans minimum.
+ */
+export function setAsideByMinTirs(all: readonly MatchRow[] | undefined, rule: MatchRule, today: string): boolean {
+  const min = minTirsOf(rule)
+  if (!min || !all?.length) return false
+  const mv = matchValue(all, { ...rule, minTirs: 0 }, today)
+  return mv.t.tirs < min && matchOk(rule, mv.value)
+}
+
+/** Tirs du joueur sur la période d'une condition (pour baisser le minimum jusqu'aux mis de côté). */
+export const tirsOn = (all: readonly MatchRow[] | undefined, m: MatchMeasure, today: string) => matchTotals(all?.length ? spanRows(all, m.span, today) : []).tirs
+
+/** Ligne des mis de côté : « 2 autres à ≥ 70 % avec moins de 10 tirs » (faits seulement). */
+export function setAsideText(n: number, rule: MatchRule): string {
+  return `${n} autre${n > 1 ? 's' : ''} à ${OP_TEXT[rule.op]} ${rule.n} % avec moins de ${minTirsOf(rule)} tirs`
+}

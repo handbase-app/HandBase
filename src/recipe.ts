@@ -55,7 +55,9 @@ import {
   minTirsText,
   ruleText,
   sameMeasure,
+  setAsideByMinTirs,
   sortText,
+  tirsOn,
   type MatchMeasure,
   type MatchRow,
   type MatchRule,
@@ -1909,6 +1911,34 @@ export function matchSortValue<P extends QPlayer>(ix: QIndex<P>, r: Recipe, pid:
   return matchValue(ix.data.matchRows?.get(pid), { ...m, minTirs: same ? minTirsOf(same) : undefined }, ix.data.today).value ?? null
 }
 
+/**
+ * « Les N premiers » d'une liste triée par une stat de match (maquette 72, écart 1) : la seule liste où la limite coupe
+ * (src/playerQuery.ts selectPlayers) ; N, sinon undefined.
+ */
+export const matchLimit = (r: Recipe): number | undefined => (r.out.type === 'list' && r.out.sort?.by === 'match' && r.out.match && r.out.limit ? r.out.limit : undefined)
+
+/**
+ * Mis de côté par le minimum de tirs d'une condition de % au tir (maquette 72, écart 3) : joueurs qui passent tous les
+ * filtres et cette condition sans le minimum, mais avec moins de tirs ; `lower` : le minimum qui les fait tous entrer
+ * (leur plus petit nombre de tirs). null : aucune condition de % au tir avec minimum, ou personne.
+ */
+export function matchSetAside<P extends QPlayer>(ix: QIndex<P>, r: Recipe): { n: number; index: number; rule: MatchRule; lower: number } | null {
+  const index = (r.matchs ?? []).findIndex((m) => minTirsOf(m) > 0)
+  if (index < 0) return null
+  const rule = r.matchs![index]
+  const loose: Recipe = { ...r, matchs: r.matchs!.map((m, i) => (i === index ? { ...m, minTirs: 0 } : m)), out: { type: 'count' } }
+  const today = ix.data.today
+  let n = 0
+  let lower = Infinity
+  for (const p of runRecipe(ix, loose).match) {
+    const rows = ix.data.matchRows?.get(p.id)
+    if (!setAsideByMinTirs(rows, rule, today)) continue
+    n++
+    lower = Math.min(lower, tirsOn(rows, rule, today))
+  }
+  return n ? { n, index, rule, lower: Math.max(1, lower) } : null
+}
+
 /** Tri effectif d'une liste : celui de la recette, sinon moyenne (s'il y a une moyenne en jeu), sinon nom. */
 export function defaultSort(r: Recipe): { by: SortBy; dir: 'asc' | 'desc' } {
   return r.out.sort ?? (r.avis.length || r.out.avg ? { by: 'avg', dir: 'desc' } : { by: 'name', dir: 'asc' })
@@ -2006,9 +2036,10 @@ export type Names = {
 export type ChipEdit = 'sex' | 'years' | 'height' | 'seen' | 'period' | 'avis' | 'nbAvis' | 'measure' | 'out' | 'sort' | 'limit' | 'value' | 'outPeriod' | 'match'
 /**
  * `look` (maquette 72) : « stat » pastille d'une condition de match (icône barres) ; « tri » pastille grise d'un tri de
- * match ; « auto » pastille pointillée d'un réglage posé tout seul (seuil de tirs du % au tir).
+ * match ; « auto » pastille pointillée d'un réglage posé tout seul (seuil de tirs du % au tir) ; « pop » pastille grise
+ * sans icône (« les 5 premiers » d'un tri de match).
  */
-export type Chip = { key: string; label: string; edit?: ChipEdit; removable: boolean; look?: 'stat' | 'tri' | 'auto' }
+export type Chip = { key: string; label: string; edit?: ChipEdit; removable: boolean; look?: 'stat' | 'tri' | 'auto' | 'pop' }
 
 const fr = (n: number, d = 2) => n.toLocaleString('fr-FR', { maximumFractionDigits: d })
 const fmtDay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
@@ -2212,7 +2243,10 @@ export function recipeChips(r: Recipe, names: Names): Chip[] {
     if (s.by === 'match' && o.match)
       c.push({ key: 'sort', label: sortText(o.match, s.dir, !r.matchs?.some((m) => sameMeasure(m, o.match!))), edit: 'sort', removable: true, look: 'tri' })
     else c.push({ key: 'sort', label: s.by === 'priority' ? `tri : ${what.priority}` : `tri : ${what[s.by]} ${arrow(s.dir)}`, edit: 'sort', removable: !!o.sort })
-    c.push({ key: 'limit', label: `${o.limit ?? DEFAULT_LIMIT} premiers`, edit: 'limit', removable: false })
+    // « Les 5 meilleurs buteurs » (maquette 72, écart 1) : la liste n'en garde que N (ex aequo compris), pastille grise
+    // retirable ; la retirer ré-affiche toute la liste triée.
+    if (matchLimit(r)) c.push({ key: 'limit', label: o.limit === 1 ? 'le premier' : `les ${o.limit} premiers`, edit: 'limit', removable: true, look: 'pop' })
+    else c.push({ key: 'limit', label: `${o.limit ?? DEFAULT_LIMIT} premiers`, edit: 'limit', removable: false })
   }
   return c
 }
@@ -2242,13 +2276,17 @@ export function removeChip(r: Recipe, key: string): Recipe {
     if (m && x.out.sort?.by === 'match' && x.out.match && sameMeasure(x.out.match, m) && !x.matchs.some((y) => sameMeasure(y, m))) {
       delete x.out.sort
       delete x.out.match
+      delete x.out.limit
     }
   } else if (k === 'matchMin' && x.matchs?.[Number(i)]) x.matchs[Number(i)].minTirs = 0
   else if (k === 'nbAvis') delete x.nbAvis
   else if (k === 'value') delete x.out.value
   else if (k === 'keep') delete x.out.keep
-  else if (k === 'sort') delete x.out.sort
-  else if (k === 'limit' && x.out.type === 'table') delete x.out.limit
+  else if (k === 'sort') {
+    // « Les 5 premiers » allait avec le tri de match : retiré avec lui.
+    if (x.out.sort?.by === 'match') delete x.out.limit
+    delete x.out.sort
+  } else if (k === 'limit' && (x.out.type === 'table' || matchLimit(x))) delete x.out.limit
   else if (k === 'minMatch') delete x.out.minMatch
   else if (k === 'noneYears') delete x.out.noneYears
   else if (k === 'countRows') delete x.out.countRows

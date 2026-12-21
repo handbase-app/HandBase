@@ -9,17 +9,23 @@ import type { MatchSheet, StoredAction, StoredPlayer } from '../src/matchSheet'
 import type { SheetEvent } from '../src/playerMatchStats'
 import {
   cleanMatchRules,
+  competitionRanks,
   matchFigure,
   matchOk,
   matchRowsByPlayer,
   matchStatOfWord,
   matchValue,
   ruleText,
+  setAsideByMinTirs,
+  setAsideText,
   spanRows,
+  tieKey,
+  topCount,
   type MatchRow,
+  type MatchRule,
 } from '../src/matchConditions'
-import { addMatchRule, buildQuestionSchema, checkQuantities, removeMatchRule, cleanRecipe, decodeRecipe, encodeRecipe, interpretRecipe, recipeChips, removeChip, runRecipe, type Names, type QData, type QPlayer, type QuestionContext, type Recipe } from '../src/recipe'
-import { activeKeys, buildPlayersIndex, EMPTY_QUERY, keysForModel, listRecipe, mergeQuery, removeKeys, selectPlayers } from '../src/playerQuery'
+import { addMatchRule, matchLimit, matchSetAside, patchMatchRule, buildQuestionSchema, checkQuantities, removeMatchRule, cleanRecipe, decodeRecipe, encodeRecipe, interpretRecipe, recipeChips, removeChip, runRecipe, type Names, type QData, type QPlayer, type QuestionContext, type Recipe } from '../src/recipe'
+import { activeKeys, buildPlayersIndex, changeText, EMPTY_QUERY, keysForModel, listRecipe, mergeQuery, removeKeys, selectPlayers } from '../src/playerQuery'
 
 import { POSITIONS } from '../src/db'
 
@@ -194,8 +200,8 @@ const players: P[] = ['p-ail', 'p-gb', 'p-gb2', 'p-adv', 'p-sans'].map((id, i) =
 const data: QData<P> = { players, sights: [], evals: [], measures: [], criteria: [], groups: [], events: [], deptOf: () => undefined, regionOf: () => undefined, today: TODAY, matchRows: rows }
 const ix = buildPlayersIndex(data)
 const ctx: QuestionContext = { regions: [], depts: [], regionOfDept: () => undefined, positions: POSITIONS, clubs: [], groups: [], events: [], criteria: [], today: TODAY, matchs: true }
-// Pastilles de la liste (sans « liste » ni « 50 premiers », comme la barre).
-const listChips = (x: Recipe) => recipeChips(x, names).filter((c) => c.key !== 'out' && c.key !== 'limit')
+// Pastilles de la liste (sans « liste » ni « 50 premiers », comme la barre ; « les 5 premiers » d'un tri de match gardé).
+const listChips = (x: Recipe) => recipeChips(x, names).filter((c) => c.key !== 'out' && (c.key !== 'limit' || c.removable))
 const names: Names = { region: (x) => x, dept: (x) => x, club: (x) => x, group: () => 'groupe', event: () => 'événement', criterion: () => 'critère', position: (x) => x, today: TODAY }
 
 // Schéma : la clé « matchs » seulement si la liste la comprend.
@@ -252,17 +258,107 @@ assert.deepEqual(it.recipe.matchs?.[0].span, { kind: 'since', since: '2026-11-01
 it = interpretRecipe({ sortie: { type: 'liste', tri: 'buts', sur: 'saison', ordre: 'decroissant', limite: 5 } }, [], ctx)
 assert.deepEqual(it.notes, [])
 assert.deepEqual(it.recipe.out.match, { stat: 'buts', span: { kind: 'season' } })
-const sel = selectPlayers(ix, { ...EMPTY_QUERY, recipe: it.recipe }, () => '', () => [])
+assert.equal(it.recipe.out.limit, 5)
+assert.equal(matchLimit(it.recipe), 5)
+// Écart 1 (21/12) : la liste n'en garde que 5 ; sans feuille (p-sans) : pas classé, donc pas dans « les 5 premiers ».
+let sel = selectPlayers(ix, { ...EMPTY_QUERY, recipe: it.recipe }, () => '', () => [])
 assert.equal(sel.list[0].id, 'p-ail')
-assert.equal(sel.list.at(-1)!.id !== 'p-ail', true)
-assert.equal(sel.list.length, 5, 'tri seul : personne n’est retiré')
-assert.ok(
-  ['p-sans', 'p-adv'].includes(sel.list.at(-1)!.id) || sel.list.indexOf(sel.list.find((p) => p.id === 'p-sans')!) > sel.list.indexOf(sel.list.find((p) => p.id === 'p-ail')!),
+assert.deepEqual(
+  sel.list.map((p) => p.id),
+  ['p-ail', 'p-adv', 'p-gb', 'p-gb2'],
+  'p-adv 15 buts, gardiens 0 (ex aequo, par nom) ; p-sans hors des 5 premiers',
+)
+assert.equal(sel.unranked, 0)
+// Écart 2 : rangs, ex aequo au même rang (0 et 0 : 3e tous les deux).
+assert.deepEqual(
+  sel.list.map((p) => sel.ranks?.get(p.id)),
+  [1, 2, 3, 3],
 )
 assert.deepEqual(
-  listChips(it.recipe).map((c) => c.label),
-  ['buts sur la saison, du plus au moins'],
+  listChips(it.recipe).map((c) => [c.label, c.look, c.removable]),
+  [
+    ['buts sur la saison, du plus au moins', 'tri', true],
+    ['les 5 premiers', 'pop', true],
+  ],
 )
+// « les 2 premiers » : 2 gardés.
+sel = selectPlayers(ix, { ...EMPTY_QUERY, recipe: { ...it.recipe, out: { ...it.recipe.out, limit: 2 } } }, () => '', () => [])
+assert.deepEqual(
+  sel.list.map((p) => p.id),
+  ['p-ail', 'p-adv'],
+)
+// « les 3 premiers » : le 3e est ex aequo avec le 4e, tous deux gardés.
+sel = selectPlayers(ix, { ...EMPTY_QUERY, recipe: { ...it.recipe, out: { ...it.recipe.out, limit: 3 } } }, () => '', () => [])
+assert.equal(sel.list.length, 4, 'ex aequo au rang 3 gardés')
+// Retirer « les 5 premiers » : toute la liste triée revient (p-sans en fin, sans rang).
+const noLimit = removeChip(it.recipe, 'limit')
+assert.equal(noLimit.out.limit, undefined)
+assert.equal(noLimit.out.sort?.by, 'match', 'le tri reste')
+sel = selectPlayers(ix, { ...EMPTY_QUERY, recipe: noLimit }, () => '', () => [])
+assert.equal(sel.list.length, 5, 'tri seul : personne n’est retiré')
+assert.equal(sel.list.at(-1)!.id, 'p-sans')
+assert.equal(sel.ranks?.get('p-sans'), undefined)
+assert.equal(sel.unranked, 1)
+// Retirer le tri de match retire aussi « les 5 premiers ».
+assert.equal(removeChip(it.recipe, 'sort').out.limit, undefined)
+// Rangs pris dans toute la liste, même avec une recherche par nom.
+sel = selectPlayers(ix, { recipe: noLimit, q: 'Fictif3' }, (p) => `${p.firstName} ${p.lastName}`.toLowerCase(), (p) => [p.lastName.toLowerCase()])
+assert.deepEqual(
+  sel.list.map((p) => [p.id, sel.ranks?.get(p.id)]),
+  [['p-adv', 2]],
+)
+// Autre tri que de match : ni rang ni coupure (la limite est gardée, sans effet sur la liste, pastille cachée).
+const byYear = listRecipe(cleanRecipe({ pop: {}, avis: [], measures: [], out: { type: 'list', sort: { by: 'year', dir: 'desc' }, limit: 2 } }))
+assert.equal(byYear.out.limit, 2)
+assert.ok(!listChips(byYear).some((c) => c.key === 'limit'))
+sel = selectPlayers(ix, { ...EMPTY_QUERY, recipe: byYear }, () => '', () => [])
+assert.equal(sel.list.length, 5)
+assert.equal(sel.ranks, undefined)
+assert.equal(matchLimit(byYear), undefined)
+// Fusion d'une phrase : « Ajouté : … · les 5 premiers ».
+assert.ok(changeText([], recipeChips(it.recipe, names)).text.includes('les 5 premiers'))
+
+// ---------- Classement : limite, ex aequo, rangs (écarts 1 et 2, calculs purs) ----------
+assert.equal(topCount([30, 20, 20, 10], 2), 3, 'ex aequo au rang 2 gardé')
+assert.equal(topCount([30, 20, 20, 10], 3), 3)
+assert.equal(topCount([30, 20, 10], 5), 3, 'moins de lignes que N')
+assert.equal(topCount([30, undefined, undefined], 2), 1, 'jamais une ligne sans valeur')
+assert.equal(topCount([5, 5, 5], 1), 3)
+assert.equal(topCount([], 5), 0)
+assert.equal(topCount([3, 2], 0), 0)
+assert.deepEqual(competitionRanks([74, 61, 61, 49]), [1, 2, 2, 4])
+assert.deepEqual(competitionRanks([5, 5, 5, 2, undefined]), [1, 1, 1, 4, undefined])
+assert.deepEqual(competitionRanks([]), [])
+// % : ex aequo sur le % arrondi affiché (70,2 % et 69,8 % : « 70 % » tous les deux).
+assert.deepEqual(competitionRanks([82.1, 70.2, 69.8, 61].map((x) => tieKey('pct', x))), [1, 2, 2, 4])
+assert.deepEqual(competitionRanks([3.2, 3.1].map((x) => tieKey('buts', x))), [1, 2])
+assert.equal(tieKey('buts', null), undefined)
+
+// ---------- Mis de côté par le minimum de tirs (écart 3) ----------
+// p-ail depuis le 01/12 : 22 buts sur 28 tirs (79 %) ; minimum 30 tirs : mis de côté ; minimum 10 : dans la liste.
+const r70: MatchRule = { stat: 'pct', span: { kind: 'since', since: '2026-12-01' }, op: 'gte', n: 70, minTirs: 30 }
+assert.ok(setAsideByMinTirs(ail, r70, TODAY))
+assert.ok(!setAsideByMinTirs(ail, { ...r70, minTirs: 10 }, TODAY), 'assez de tirs : pas mis de côté')
+assert.ok(!setAsideByMinTirs(ail, { ...r70, n: 90 }, TODAY), 'ne passerait pas même sans minimum')
+assert.ok(!setAsideByMinTirs(ail, { ...r70, minTirs: 0 }, TODAY), 'sans minimum : rien à mettre de côté')
+assert.ok(!setAsideByMinTirs(undefined, r70, TODAY))
+assert.ok(!setAsideByMinTirs(gb, { ...r70, stat: 'pctArrets' }, TODAY), '% d’arrêts : pas de minimum de tirs')
+assert.equal(setAsideText(2, { ...r70, minTirs: 10 }), '2 autres à ≥ 70 % avec moins de 10 tirs')
+assert.equal(setAsideText(1, r70), '1 autre à ≥ 70 % avec moins de 30 tirs')
+// Dans la liste : 2 mis de côté (p-ail 28 tirs, p-adv 14 tirs à 100 %) ; toucher la ligne baisse le minimum à 14 : ils
+// entrent tous les deux, la ligne disparaît.
+const rAside = cleanRecipe({ pop: {}, avis: [], measures: [], matchs: [r70], out: { type: 'list' } })
+assert.equal(runRecipe(ix, rAside, { all: true }).match.length, 0)
+const aside = matchSetAside(ix, rAside)!
+assert.deepEqual([aside.n, aside.index, aside.lower], [2, 0, 14])
+const lowered = patchMatchRule(rAside, aside.index, { minTirs: aside.lower })
+assert.deepEqual(
+  runRecipe(ix, lowered, { all: true }).match.map((p) => p.id),
+  ['p-ail', 'p-adv'],
+)
+assert.equal(matchSetAside(ix, lowered), null)
+assert.equal(matchSetAside(ix, cleanRecipe({ pop: {}, avis: [], measures: [], matchs: [{ ...r70, minTirs: 10 }], out: { type: 'list' } })), null, 'personne de côté')
+assert.equal(matchSetAside(ix, r), null, 'pas de % au tir')
 
 // Sans la clé « matchs » dans la liste (autre page) : noté, rien d'appliqué.
 it = interpretRecipe({ matchs: [{ compter: 'buts', op: '>=', valeur: 3 }] }, [], { ...ctx, matchs: false })

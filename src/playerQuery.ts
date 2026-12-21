@@ -40,7 +40,7 @@ import { searchByName } from './nameMatch'
 import { clubKey } from './coverage'
 import { inYears, putYears, yearsOf } from './birthYears'
 import type { FilterValues } from './voiceSearch'
-import { sameMeasure } from './matchConditions'
+import { competitionRanks, sameMeasure, tieKey, topCount } from './matchConditions'
 
 export type JoueursQuery = {
   /** Filtres et tri de la liste (sortie toujours « liste »). */
@@ -70,6 +70,8 @@ export function listRecipe(r: Recipe): Recipe {
     if (o.avg) out.avg = o.avg
     if (o.measure) out.measure = o.measure
     if (o.period) out.period = o.period
+    // Limite : gardée ; elle ne coupe la liste que pour un tri par stat de match (« les 5 meilleurs buteurs », maquette 72,
+    // écart 1 : selectPlayers).
     if (o.limit) out.limit = o.limit
     if (o.match && o.sort?.by === 'match') out.match = o.match
   }
@@ -526,7 +528,8 @@ export function mergeQuery(
 
 /** Ce qui a changé, d'après les pastilles avant et après : « Ajouté : … — Retiré : … — Remplacé : … ». */
 export function changeText(before: Chip[], after: Chip[], qBefore = '', qAfter = ''): { added: string[]; removed: string[]; replaced: string[]; text: string } {
-  const keep = (c: Chip) => c.key !== 'out' && c.key !== 'limit' && c.key !== 'period' && !(c.key === 'sort' && !c.removable)
+  // « les 5 premiers » d'un tri de match (pastille retirable) : dit comme les autres.
+  const keep = (c: Chip) => c.key !== 'out' && (c.key !== 'limit' || c.removable) && c.key !== 'period' && !(c.key === 'sort' && !c.removable)
   const b = new Map(before.filter(keep).map((c) => [c.key, c.label]))
   const a = new Map(after.filter(keep).map((c) => [c.key, c.label]))
   const added = [...a].filter(([k]) => !b.has(k)).map(([, l]) => l)
@@ -554,6 +557,11 @@ export type Selection<P> = {
   values: Map<string, { value?: number | null; tag?: string }>
   /** Joueurs sans valeur pour le tri (pas de mesure, pas d'avis, déjà vus deux fois…) : en fin de liste. */
   unranked: number
+  /**
+   * Tri par une stat de match (maquette 72, écart 2) : rang de chaque joueur classé (1, 2, 2, 4 : ex aequo au même rang),
+   * pris dans toute la liste triée (avant la recherche par nom) ; absent pour tout autre tri.
+   */
+  ranks?: Map<string, number>
   ms: number
 }
 
@@ -577,6 +585,7 @@ export function selectPlayers<P extends QPlayer>(ix: QIndex<P>, qy: JoueursQuery
     delete r.pop.noPosition
   }
   const values = new Map<string, { value?: number | null; tag?: string }>()
+  let ranks: Map<string, number> | undefined
   let list: P[]
   const sorted = !!(r.out.sort || r.avis.length)
   if (!sorted) {
@@ -584,10 +593,20 @@ export function selectPlayers<P extends QPlayer>(ix: QIndex<P>, qy: JoueursQuery
     list = runRecipe(ix, { ...r, out: { type: 'count' } }).match
   } else {
     const ans = runRecipe(ix, r, { all: true })
-    const rows = ans.rows ?? []
+    let rows = ans.rows ?? []
+    // Tri par une stat de match : rangs, et « les N premiers » (ex aequo du N-ième compris, sans ceux qui n'ont pas de
+    // valeur) ; les autres tris gardent toute la liste.
+    const m = r.out.sort?.by === 'match' ? r.out.match : undefined
+    if (m) {
+      const keys = rows.map((x) => tieKey(m.stat, x.value))
+      if (r.out.limit) rows = rows.slice(0, topCount(keys, r.out.limit))
+      ranks = new Map()
+      const rk = competitionRanks(keys)
+      rows.forEach((x, i) => rk[i] !== undefined && ranks!.set(x.p.id, rk[i]!))
+    }
     list = rows.map((x) => x.p)
     for (const x of rows) values.set(x.p.id, { value: x.value, tag: x.tag })
-    if (rows.length < ans.match.length) {
+    if (rows.length < ans.match.length && !(m && r.out.limit)) {
       const ranked = new Set(list.map((p) => p.id))
       list = list.concat(ans.match.filter((p) => !ranked.has(p.id)))
     }
@@ -602,7 +621,7 @@ export function selectPlayers<P extends QPlayer>(ix: QIndex<P>, qy: JoueursQuery
         : (!!p.position && byPosition.positions!.includes(p.position)) || (!!byPosition.secondary && !!p.secondaryPositions?.some((x) => byPosition.positions!.includes(x))),
     )
   const unranked = sorted ? searched.reduce((n, p) => n + (values.has(p.id) ? 0 : 1), 0) : 0
-  return { list: searched, approx, values, unranked, ms: Math.round(now() - t0) }
+  return { list: searched, approx, values, unranked, ...(ranks ? { ranks } : {}), ms: Math.round(now() - t0) }
 }
 
 /** Tri effectif de la liste (null : ordre par nom, sans classement). */

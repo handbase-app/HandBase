@@ -15,6 +15,8 @@ import {
   putHands,
   putQuarters,
   quartersOf,
+  matchSetAside,
+  patchMatchRule,
   recipeChips,
   runRecipe,
   shareText,
@@ -89,7 +91,7 @@ import { listOrigin, type RewatchOrigin } from '../rewatchCore'
 import { RewatchOptions } from './RewatchFilter'
 import { StickyQuery } from './StickyQuery'
 import { seasonOf } from '../coverage'
-import { matchFigure, matchRowsByPlayer, minTirsOf, type MatchFigure } from '../matchConditions'
+import { matchFigure, matchRowsByPlayer, minTirsOf, setAsideText, type MatchFigure } from '../matchConditions'
 import { isHandball } from '../sportConfig'
 import { MatchBlock } from './MatchFilters'
 import { periodText, seasonBounds, selectionWantedText, stageWantedText, type SelectionWanted, type StageWanted } from '../selections'
@@ -407,6 +409,11 @@ export function usePlayersQuery(
     },
     [sortRecipe, matchRows, fromSql],
   )
+  // Rang à gauche de la carte (maquette 72, écart 2) : seulement pour un tri par stat de match ; undefined : pas de
+  // colonne de rang ; null : dans la colonne, sans rang (pas de valeur pour ce tri).
+  const rankOf = useCallback((p: Player): number | null | undefined => (fromSql || !sel?.ranks ? undefined : (sel.ranks.get(p.id) ?? null)), [sel, fromSql])
+  // Mis de côté par le minimum de tirs (maquette 72, écart 3) : liste Joueurs seulement.
+  const setAside = useMemo(() => (index && !heavyMissing && !hosted && !opts.scope && !fromSql ? matchSetAside(index, sortRecipe) : null), [index, heavyMissing, hosted, opts.scope, fromSql, sortRecipe])
 
   // Historique de la barre « Demander » : la page où la demande est faite (bilan : barre posée).
   const askPage = hosted ? 'bilan' : 'joueurs'
@@ -1015,8 +1022,9 @@ export function usePlayersQuery(
 
   // ---------- Champ, micro, pastilles, ligne de résultat ----------
   const nChips = filterCount(qy, hosted?.hidden) + ownChips.length
+  // « les 5 premiers » d'un tri de match (maquette 72) : pastille retirable ; la limite des autres listes reste cachée.
   const keepChip = (c: Chip) =>
-    c.key !== 'out' && c.key !== 'limit' && !(c.key === 'sort' && !c.removable && !qy.recipe.avis.length) && !hosted?.hidden.has(c.key as FilterKey)
+    c.key !== 'out' && (c.key !== 'limit' || c.removable) && !(c.key === 'sort' && !c.removable && !qy.recipe.avis.length) && !hosted?.hidden.has(c.key as FilterKey)
   // « Filtres » logé dans la barre (étiquette arrondie, comme « Mode IA » chez Google) ; la barre posée du bilan garde son bouton.
   const filtersChip = (
     <FiltersButton
@@ -1068,7 +1076,19 @@ export function usePlayersQuery(
   const status =
     rec ? (
       <MicStatus mic={mic} dictated={false} />
-    ) : sending ? null : error ? (
+    ) : sending ? (
+      // La phrase est partie (maquette 72, écran 1b) : ce qui part chez Mistral, liste Joueurs seulement ; la ligne
+      // disparaît quand la réponse arrive.
+      busy && !hosted && !opts.scope ? (
+        <p className="flex items-start gap-2 rounded-xl bg-marque-douce px-3 py-2 text-[12.5px] leading-snug text-fg" role="status">
+          <Icon name="lock" className="mt-px h-3.5 w-3.5 shrink-0 text-marque-forte" />
+          <span>
+            <b className="text-marque-forte">Part chez Mistral :</b> la phrase tapée et la liste des filtres possibles. Jamais un nom ni un chiffre de joueur&nbsp;: le
+            calcul se fait sur ce téléphone.
+          </span>
+        </p>
+      ) : null
+    ) : error ? (
       <div className="text-[11px] text-red-300" role="alert">
         {error}
       </div>
@@ -1289,6 +1309,18 @@ export function usePlayersQuery(
     group: currentGroup,
     valueOf,
     matchOf,
+    rankOf,
+    /** Ligne des mis de côté, à poser en bas de la liste (liste Joueurs). */
+    setAsideLine: setAside && (
+      <button
+        type="button"
+        className="mt-2 min-h-9 self-start px-1 text-left text-[11.5px] text-muted underline decoration-dotted underline-offset-2 hover:text-fg"
+        title={`Baisser le minimum à ${setAside.lower} tir${setAside.lower > 1 ? 's' : ''}`}
+        onClick={() => setRecipe(patchMatchRule(qy.recipe, setAside.index, { minTirs: setAside.lower }))}
+      >
+        {setAsideText(setAside.n, setAside.rule)}
+      </button>
+    ),
     loading: !sel && !fromSql,
     calculating: calculating && !fromSql,
     fromSql,

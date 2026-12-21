@@ -76,7 +76,10 @@ export function FilterChip({
   onToggle: (ev: MouseEvent<HTMLButtonElement>) => void
   onRemove?: () => void
   opensWindow?: boolean
-  /** Maquette 72 : « stat » condition de match (barres), « tri » tri de match (gris), « auto » réglage posé tout seul (pointillé). */
+  /**
+   * Maquette 72 : « stat » condition de match (barres), « tri » tri de match (gris), « auto » réglage posé tout seul
+   * (pointillé), « pop » gris sans icône (« les 5 premiers »).
+   */
   look?: Chip['look']
 }) {
   const tap = opensWindow
@@ -105,7 +108,7 @@ export function FilterChip({
       className={`flex min-h-8 max-w-full items-stretch rounded-[12px] border text-[12.5px] font-semibold transition ${
         open
           ? 'border-marque bg-marque text-sur-marque'
-          : look === 'tri'
+          : look === 'tri' || look === 'pop'
             ? 'border-line bg-panel-2 text-muted hover:border-marque/50'
             : 'border-transparent bg-marque-douce text-marque-forte hover:border-marque/50'
       }`}
