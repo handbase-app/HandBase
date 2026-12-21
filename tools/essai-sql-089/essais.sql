@@ -84,6 +84,32 @@ select essai.attendu('… ses joueurs restent ceux d''avant', essai.ids('limite'
 update public.hb_groups set data = (data - 'editors') || '{"playerIds": ["j-n1", "j-n2", "j-n3", "j-d"]}'::jsonb
          || jsonb_build_object('addedBy', (data -> 'addedBy') - 'j-u3') where id = 'g-n1';
 
+-- ---------- Seuls les matchs ouvrent l'adversaire (C1, choix « ses joueurs N1 seuls ») ----------
+select essai.ligne('admin', 'events', 'e-stage', '{"name":"Stage de comité","type":"stage","date":"2026-10-12","playerIds":["j-n1","j-x","j-p1"]}');
+select essai.ligne('admin', 'events', 'e-tournoi', '{"name":"Tournoi fictif","type":"tournoi","date":"2026-10-13","playerIds":["j-n2","j-x","j-p1"]}');
+select essai.ligne('admin', 'events', 'e-sans-type', '{"name":"Sans type","date":"2026-10-14","playerIds":["j-n3","j-x","j-p1"]}');
+select essai.ligne('admin', 'measurements', 'm-x', '{"playerId":"j-x","criterionId":"taille","value":181,"date":"2026-10-12"}');
+select essai.ligne('admin', 'measurements', 'm-p1', '{"playerId":"j-p1","criterionId":"taille","value":179,"date":"2026-10-12"}');
+select essai.ligne('admin', 'videos', 'v-j-x', '{"targetKind":"player","targetId":"j-x","url":"https://video.exemple.test/x"}');
+select essai.ligne('admin', 'videos', 'v-e-stage', '{"targetKind":"event","targetId":"e-stage","url":"https://video.exemple.test/stage"}');
+select essai.ligne('tout', 'evaluations', 'av-n1-stage', '{"playerId":"j-n1","eventId":"e-stage","observer":"Encadrant Club","observerId":"00000000-0000-0000-0000-0000000000f1","date":"2026-10-12","scores":{}}');
+select essai.ligne('tout', 'evaluations', 'av-x-stage', '{"playerId":"j-x","eventId":"e-stage","observer":"Encadrant Club","observerId":"00000000-0000-0000-0000-0000000000f1","date":"2026-10-12","scores":{}}');
+select essai.attendu('stage de comité (n1, x, p1) : il voit n1, ni x ni p1 ; tournoi et événement sans type : pareil',
+  essai.ids('limite', 'players'), 'j-d,j-n1,j-n2,j-n3,j-neuf,j-o1,j-o2');
+select essai.attendu('… ni leurs mesures, ni la vidéo de x',
+  essai.vu('limite', $q$select (select count(*) from public.hb_measurements where id in ('m-x', 'm-p1')) || ' ' || (select count(*) from public.hb_videos where id = 'v-j-x')$q$), '0 0');
+select essai.attendu('… le stage, le tournoi et l''événement sans type restent à son équipe (visibles), avec la vidéo du stage',
+  essai.vu('limite', $q$select (select string_agg(id, ',' order by id) from public.hb_events where id in ('e-stage', 'e-tournoi', 'e-sans-type')) || ' ' || (select count(*) from public.hb_videos where id = 'v-e-stage')$q$),
+  'e-sans-type,e-stage,e-tournoi 1');
+select essai.attendu('… avis du stage : celui sur n1, pas celui sur x',
+  essai.vu('limite', $q$select string_agg(id, ',' order by id) from public.hb_evaluations where id in ('av-n1-stage', 'av-x-stage')$q$), 'av-n1-stage');
+select essai.attendu('… le match de N1 ouvre toujours ses adversaires (o1, o2)',
+  essai.vu('limite', $q$select string_agg(id, ',' order by id) from public.hb_players where id in ('j-o1', 'j-o2')$q$), 'j-o1,j-o2');
+delete from public.hb_evaluations where id in ('av-n1-stage', 'av-x-stage');
+delete from public.hb_videos where id in ('v-j-x', 'v-e-stage');
+delete from public.hb_measurements where id in ('m-x', 'm-p1');
+delete from public.hb_events where id in ('e-stage', 'e-tournoi', 'e-sans-type');
+
 -- ---------- Valeur mal formée sur un groupe (C2) ----------
 -- (posé sans les déclencheurs : le journal hb_log refuse déjà cette valeur à l'écriture ; on vérifie le calcul quand même)
 set session_replication_role = replica;

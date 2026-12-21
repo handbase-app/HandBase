@@ -256,7 +256,8 @@ export function perimeterPlace(per: Perimeter, regionOf: (dept: string) => strin
  *    administrateur ; CLÉ = son nom sans la saison, en minuscules (teamKey) : le groupe de la saison suivante a la même clé,
  *    l'accès suit l'équipe tout seul ;
  *  - MATCH OU ÉVÉNEMENT D'UNE ÉQUIPE : l'équipe qui y a le plus de ses joueurs (égalité : toutes) ;
- *  - compte limité : joueurs de ses équipes et de leurs événements (adversaires compris), avis des événements de ses équipes
+ *  - compte limité : joueurs de ses équipes et de leurs MATCHS (adversaires compris ; stage, tournoi, détection, autre type ou
+ *    type absent : aucun joueur hors de ses équipes), avis des événements de ses équipes
  *    sur un joueur qu'il voit (et les siens), événements et groupes de ses équipes ;
  *  - il n'élargit jamais ce qu'il voit par ses propres écritures : les joueurs qu'il a ajoutés lui-même (addedBy) ne comptent
  *    pas, et ses propres événements ne comptent que pour les joueurs déjà dans ses équipes.
@@ -301,6 +302,8 @@ export interface TeamGroupRow {
 /** Événement (champs lus par la règle). */
 export interface TeamEventRow {
   id: string
+  /** Seul « match » ouvre les joueurs hors de ses équipes (adversaires). */
+  type?: string
   playerIds?: readonly string[]
   addedBy?: Readonly<Record<string, string>>
   createdBy?: string
@@ -346,7 +349,7 @@ export function teamOptions(groups: readonly TeamGroupRow[], admins: ReadonlySet
 }
 
 export interface TeamAccess {
-  /** Joueurs vus : ceux des équipes, et tous ceux des événements des équipes (adversaires compris). */
+  /** Joueurs vus : ceux des équipes, et tous ceux des MATCHS des équipes (adversaires compris). */
   players: Set<string>
   /** Joueurs des équipes seulement (« Ton accès : N1 · 20 joueurs »). */
   members: Set<string>
@@ -389,7 +392,8 @@ export function teamAccess(
     const max = Math.max(0, ...n.values())
     if (![...keys].some((k) => n.get(k) === max)) continue
     evs.add(e.id)
-    for (const p of ids) players.add(p)
+    // Seuls les matchs ouvrent l'adversaire (choix « ses joueurs N1 seuls ») ; tout autre type, ou aucun : rien de plus.
+    if (e.type === 'match') for (const p of ids) players.add(p)
   }
   return { players, members, events: evs, groups: new Set(mine.map((t) => t.id)) }
 }

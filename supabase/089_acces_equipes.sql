@@ -26,8 +26,10 @@
 --    à la N1 ; un match U18 avec ces mêmes 2 ou 3 joueurs reste aux U18. Marche sur les matchs déjà importés et sur les
 --    suivants, sans étiquette à poser. Un événement sans joueur d'une équipe n'est à aucune.
 -- 4) CE QUE VOIT UN COMPTE LIMITÉ (règles de lecture, côté serveur) :
---      - joueurs : ceux de ses équipes, et tous les joueurs des matchs et événements de ses équipes (les adversaires de ses
---        matchs, et seulement ceux-là : proposition 4) ; plus les fiches qu'il a créées (comme avant) ;
+--      - joueurs : ceux de ses équipes, et tous les joueurs des MATCHS de ses équipes (les adversaires de ses matchs, et
+--        seulement ceux-là : proposition 4) ; un autre événement (stage, tournoi, détection, entraînement, type inconnu ou
+--        absent) n'ouvre aucun joueur hors de ses équipes (choix de Geoffroy : « ses joueurs N1 seuls ») ; plus les fiches
+--        qu'il a créées (comme avant) ;
 --      - mesures, « vu », « à revoir » (règle de 041 en plus), vidéos d'un joueur : celles de ces joueurs, plus les siennes ;
 --      - AVIS : les siens, plus ceux écrits sur un match ou un événement de ses équipes ET sur un joueur qu'il voit (un avis
 --        « hors liste » sur un joueur absent de la feuille reste caché). Les autres (avis d'un match U18, avis spontanés des
@@ -223,7 +225,10 @@ begin
     coalesce((select array_agg(x order by x) from (
        select j as x from membres
        union
-       select evj.j from evj join dom d on d.id = evj.id) s), '{}'::text[]),
+       -- Seuls les MATCHS ouvrent l'adversaire (choix de Geoffroy) : stage, tournoi, détection, entraînement, type inconnu
+       -- ou absent : l'événement reste à ses équipes (lui, ses avis sur ses joueurs, ses vidéos), mais aucun autre joueur.
+       select evj.j from evj join dom d on d.id = evj.id join cand c on c.id = evj.id
+        where c.data ->> 'type' = 'match') s), '{}'::text[]),
     coalesce((select array_agg(id order by id) from dom), '{}'::text[]),
     coalesce((select array_agg(id order by id) from mes), '{}'::text[]),
     -- D2 : clubs et départements des joueurs de ses équipes (fiches qu'il peut créer).

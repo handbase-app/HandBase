@@ -294,10 +294,10 @@ const G: TeamGroupRow[] = [
   { id: 'g-supp', name: 'U13 Club 2026-2027', playerIds: ['x'], createdBy: 'adm', deleted: true },
 ]
 const E: TeamEventRow[] = [
-  { id: 'e-n1', playerIds: ['n1', 'n2', 'n3', 'd', 'o1', 'o2'] },
-  { id: 'e-u18', playerIds: ['u1', 'u2', 'u3', 'd', 'p1'] },
-  { id: 'e-entr', playerIds: ['u1', 'u2', 'n1'] },
-  { id: 'e-egal', playerIds: ['n1', 'u1'] },
+  { id: 'e-n1', type: 'match', playerIds: ['n1', 'n2', 'n3', 'd', 'o1', 'o2'] },
+  { id: 'e-u18', type: 'match', playerIds: ['u1', 'u2', 'u3', 'd', 'p1'] },
+  { id: 'e-entr', type: 'entrainement', playerIds: ['u1', 'u2', 'n1'] },
+  { id: 'e-egal', type: 'match', playerIds: ['n1', 'u1'] },
   { id: 'e-vide', playerIds: [] },
   { id: 'e-supp', playerIds: ['n1', 'n2'], deleted: true },
 ]
@@ -404,6 +404,20 @@ t('il n’élargit jamais ce qu’il voit par ses propres écritures (miroir de 
   assert.equal(teamAccess(['N1 Club'], G, evs2, ADM, 'lim').players.has('x9'), false)
   // Vu par un autre compte (administrateur qui simule) : les mêmes lignes comptent normalement.
   assert.equal(teamAccess(['N1 Club'], G, evs2, ADM).players.has('x9'), true)
+})
+t('seuls les matchs ouvrent l’adversaire : stage, tournoi, type absent : ses joueurs seuls (C1)', () => {
+  const evs: TeamEventRow[] = [
+    ...E,
+    { id: 'e-stage', type: 'stage', playerIds: ['n1', 'x', 'p1'] },
+    { id: 'e-tournoi', type: 'tournoi', playerIds: ['n2', 'x', 'p1'] },
+    { id: 'e-sans-type', playerIds: ['n3', 'x', 'p1'] },
+  ]
+  const a = teamAccess(['N1 Club'], G, evs, ADM)
+  assert.equal(a.players.has('x') || a.players.has('p1'), false)
+  assert.ok(a.events.has('e-stage') && a.events.has('e-tournoi') && a.events.has('e-sans-type'), 'les événements restent à son équipe')
+  assert.ok(a.players.has('o1') && a.players.has('o2'), 'le match de N1 ouvre toujours ses adversaires')
+  const sql = readFileSync(new URL('../supabase/089_acces_equipes.sql', import.meta.url), 'utf8')
+  assert.ok(sql.includes("where c.data ->> 'type' = 'match') s), '{}'::text[]),"))
 })
 t('valeur mal formée sur un groupe : seule la valeur true compte, comme le serveur (C2)', () => {
   const g: TeamGroupRow = { id: 'g', name: 'N1 Club', createdBy: 'adm', archived: 'oui', private: 'oui', team: 'oui', playerIds: [] }
