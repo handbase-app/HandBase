@@ -6,6 +6,7 @@ import { ADAPTERS, type Ctl } from './videoAdapters'
 import { cutActive, cutControls, toCopy, toFull, type CutTable } from '../videoCut'
 import { Icon } from './ui'
 import { lockLandscape, unlockOrientation } from '../orientation'
+import { requestFullscreenKeepLayout } from '../layout'
 import { creerGestes, type GestureMedia, type Gestes } from '../videoGestureController'
 import { SAUT_S } from '../videoGestures'
 
@@ -286,7 +287,7 @@ export default function SimplePlayer({
     if (document.fullscreenElement) return void document.exitFullscreen().catch(() => {})
     if (cssFs) return setCssFs(false)
     if (!el.requestFullscreen) return setCssFs(true)
-    el.requestFullscreen({ navigationUI: 'hide' })
+    requestFullscreenKeepLayout(el)
       .then(() => {
         if (matchMedia('(pointer: coarse) and (orientation: portrait)').matches) lockLandscape(locked)
       })
