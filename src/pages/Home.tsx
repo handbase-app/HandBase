@@ -96,8 +96,9 @@ function OrgHeader() {
     ? ''
     : per.all
       ? 'Toute la France'
-      : per.units.length
-        ? per.units.map((u) => u.name).join(' · ')
+      : per.units.length || per.teams.length
+        ? // Équipes (089) : « N1 Club seulement » (compte limité), ou en plus des unités.
+          [per.units.map((u) => u.name).join(' · '), per.teams.length ? `${per.teams.join(' · ')}${per.limited ? ' seulement' : ''}` : ''].filter(Boolean).join(' · ')
         : 'Aucune affectation pour l’instant'
   // Charte : logo dans une tuile de 58 px (surface, bordure fine), nom en Barlow Condensed.
   const tile = 'flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[16px] side:h-20 side:w-20'

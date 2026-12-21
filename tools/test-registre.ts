@@ -180,7 +180,10 @@ t('câblage (src/sync.ts) : registre d’abord avec le signe de vie, filet de 05
   const sync = readFileSync(new URL('../src/sync.ts', import.meta.url), 'utf8')
   assert.ok(sync.includes("supabase!.rpc('hb_registre_depuis', { p_curseur: etat.c, p_session: session?.id ?? null, p_appareil: session?.device ?? null })"))
   assert.match(sync, /if \(Date\.now\(\) - registreMissingAt >= ASK_AGAIN_MS\) \{\s*const r = await askRegistre\(tables, uid\)\s*if \(r !== undefined\) return r\s*\}\s*return askFilet\(tables\)/)
-  assert.ok(sync.includes('if (!rep.complet || (now >= rareApres && filetRareDu(now, etat.f, CHARGE_REGLES.filetRareMs)))'))
+  assert.ok(sync.includes('const rare = !rep.complet || (now >= rareApres && filetRareDu(now, etat.f, CHARGE_REGLES.filetRareMs))'))
+  // Compte avec équipes (089) : ses joueurs ne sont sur aucun canal : filet à chaque passage (sans toucher l'heure du filet rare).
+  assert.ok(sync.includes('if (rare || equipes) {'))
+  assert.ok(sync.includes('setRegistreEtat({ c: rep.c, f: rare ? now : etat.f, canaux: rep.canaux ?? etat.canaux })'))
   assert.deepEqual(CHARGE_REGLES.rareEtalementMs, [5 * 60_000, 30 * 60_000], 'jamais dans la vague des ouvertures')
   assert.ok(sync.includes('verifVisiblesEtalementMs: CHARGE_REGLES.rareEtalementMs'))
   assert.ok(sync.includes('planRegistre(rep, tables, led(), (t) => new Set(Object.keys(prov()[t] ?? {})))'))

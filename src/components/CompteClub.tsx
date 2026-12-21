@@ -9,6 +9,7 @@ import { supabase } from '../sync'
 import { FormActions, FormWindow } from './FormWindow'
 import { fold } from './PlayerFilter'
 import { AppMark } from './Brand'
+import { ChoixAcces, useAdminIds, useTeamOptions, type ModeAcces } from './AccesEquipes'
 import { Segmented } from './ui'
 import { ZonePicker } from './ZonePicker'
 
@@ -20,7 +21,8 @@ import { ZonePicker } from './ZonePicker'
  *  - EntreeClub : au retour de la porte (« Connexion… »), puis, sans accès, l'écran C de la maquette (« Tu n'as pas encore
  *    accès », « Demander l'accès à … », « Changer de compte ») et « Demande envoyée » ;
  *  - DemandesAcces : en haut de Réglages → Utilisateurs (administrateurs), écran A : « Accepter » ouvre une fenêtre au fond
- *    flouté (rôle encadrant ou observateur, unités de la structure, secteur) ; « Plus tard » met la demande de côté.
+ *    flouté (rôle encadrant ou observateur, « Ce qu'il voit » : tout le club ou certaines équipes (maquette 74,
+ *    supabase/089), unités de la structure, secteur) ; « Plus tard » met la demande de côté.
  */
 
 /** Bouton principal de l'écran de connexion. */
@@ -284,7 +286,7 @@ export function DemandesAcces({ onChange }: { onChange: () => void }) {
 
 type RoleOuvert = 'preparateur' | 'observateur'
 
-/** Fenêtre « Ouvrir l'accès » (fond flouté) : rôle, unités vues (périmètre), secteur. */
+/** Fenêtre « Ouvrir l'accès » (fond flouté) : rôle, ce qu'il voit (tout le club ou certaines équipes), unités vues, secteur. */
 function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClose: () => void; onDone: (texte: string) => void }) {
   const units = useUnits()
   const levels = useLevels()
@@ -296,6 +298,10 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  // « Ce qu'il voit » (maquette 74) : tout le club (les unités cochées) ou certaines équipes.
+  const [mode, setMode] = useState<ModeAcces>('club')
+  const [equipes, setEquipes] = useState<string[]>([])
+  const options = useTeamOptions(useAdminIds())
   // Une seule unité dans la structure (un club) : cochée d'office.
   const coches = choix ?? (arbre.length === 1 ? [arbre[0].unit.id] : [])
   const mots = fold(q).split(/\s+/).filter(Boolean)
@@ -312,6 +318,8 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
       p_unites: coches,
       p_departements: role === 'preparateur' ? depts : [],
       p_nom: nom.trim() || null,
+      // Certaines équipes (089) : l'affectation les porte dès sa création. Tout le club : paramètre absent (appel d'avant).
+      ...(mode === 'equipes' ? { p_equipes: equipes } : {}),
     })
     setBusy(false)
     if (error) return setErr(navigator.onLine ? error.message : 'Il faut être en ligne.')
@@ -319,7 +327,7 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
     onDone(
       deja
         ? `${qui} avait déjà un compte : son compte Nextar ouvre maintenant ${appName()}.`
-        : `Accès ouvert pour ${qui} : son compte Nextar ouvre maintenant ${appName()}.`,
+        : `Accès ouvert pour ${qui} : son compte Nextar ouvre maintenant ${appName()}${mode === 'equipes' ? ` (${equipes.join(' · ')} seulement)` : ''}.`,
     )
   }
 
@@ -345,6 +353,8 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
         />
         <p className="mt-1 text-[11px] text-muted">{ROLE_HELP[role]}</p>
       </div>
+      <ChoixAcces mode={mode} onMode={setMode} teams={equipes} onTeams={setEquipes} options={options} />
+      {mode === 'club' && (
       <div className="flex flex-col gap-1.5">
         <span className="label mb-0">Joueurs visibles</span>
         {arbre.length === 0 ? (
@@ -369,13 +379,14 @@ function FenetreAccepter({ demande, onClose, onDone }: { demande: Demande; onClo
           </>
         )}
       </div>
+      )}
       {role === 'preparateur' && (
         <ZonePicker label="Secteur (avis et fiches à valider)" value={depts} onChange={(v) => setDepts(v ?? [])} emptyLabel="Aucun : valide tous les départements" />
       )}
       <p className="text-[11px] text-muted">Entrée avec son compte Nextar (Google ou code par e-mail) : aucun mot de passe à envoyer.</p>
       {err && <p className="text-[11px] text-red-300">{err}</p>}
       <FormActions>
-        <button type="button" className="btn-primary text-xs" disabled={busy} onClick={() => void ouvrir()}>
+        <button type="button" className="btn-primary text-xs" disabled={busy || (mode === 'equipes' && !equipes.length)} onClick={() => void ouvrir()}>
           {busy ? '…' : 'Ouvrir l’accès'}
         </button>
         <button type="button" className="btn text-xs text-muted" disabled={busy} onClick={onClose}>

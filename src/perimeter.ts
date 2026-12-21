@@ -10,7 +10,9 @@
  *  - autre unité (ligue, comité, pôle…) : les départements de l'unité et de ses sous-unités, plus le département tiré du
  *    n° de chaque club en dessous (outre-mer : ligues 64 à 70 → 971, 973, 972, 988, 974, 976) ;
  *  - sans affectation : rien (hors administrateurs) ;
- *  - ses propres fiches (créées par lui) restent visibles.
+ *  - ses propres fiches (créées par lui) restent visibles ;
+ *  - affectation avec ÉQUIPES (supabase/089_acces_equipes.sql, maquette 74) : elle ne donne que ces équipes, pas son unité
+ *    (voir « Équipes » plus bas : clé d'équipe, groupes qui comptent, matchs d'une équipe, ce que voit un compte limité).
  *
  * Fichier pur (ni Dexie ni React) : testé par tools/test-perimetre.ts. Aussi : le plan de la synchronisation quand le
  * périmètre change (src/sync.ts) : quelles tables relire depuis le début, quelles lignes oublier.
@@ -69,6 +71,10 @@ export interface Perimeter {
   units: PerimeterUnit[]
   /** Administrateur (tout, quelles que soient ses affectations). */
   admin: boolean
+  /** Équipes des affectations avec équipes (noms tels qu'enregistrés, sans doublon de clé), triées. Vide : aucune. */
+  teams: string[]
+  /** Compte limité à ses équipes : au moins une affectation avec équipes, aucune sans, pas administrateur. */
+  limited: boolean
 }
 
 const fold = (s: string) =>
@@ -111,9 +117,10 @@ export function perimeterOf(input: {
   const byId = new Map(units.map((u) => [u.id, u]))
   const byParent = new Map<string, UnitRow[]>()
   for (const u of units) if (u.parentId) byParent.set(u.parentId, [...(byParent.get(u.parentId) ?? []), u])
-  const mine = [
-    ...new Set(input.assignments.filter((a) => !a.deleted && !!input.userId && a.userId === input.userId).map((a) => a.unitId)),
-  ]
+  // Affectations du compte (unité existante) ; celles avec équipes ne donnent pas leur unité (089).
+  const own = input.assignments.filter((a) => !a.deleted && !!input.userId && a.userId === input.userId && byId.has(a.unitId))
+  const withTeams = own.filter(assignmentHasTeams)
+  const mine = [...new Set(own.filter((a) => !assignmentHasTeams(a)).map((a) => a.unitId))]
     .map((id) => byId.get(id))
     .filter((u): u is UnitRow => !!u)
   const depts = new Set<string>()
@@ -148,22 +155,40 @@ export function perimeterOf(input: {
     shown.push({ id: assigned.id, name: assigned.name, depts: [...own].sort(), ...(clubRoot ? { club: clubOf(root) } : {}) })
   }
   const all = input.admin || mine.some((u) => isFederationLevel(u.levelId, input.levels))
+  const teams = new Map<string, string>()
+  if (!input.admin)
+    for (const a of withTeams)
+      for (const t of teamNames(a.equipes)) {
+        const k = teamKey(t)
+        if (k && !teams.has(k)) teams.set(k, t.trim())
+      }
   return {
     all,
     admin: input.admin,
     depts: [...depts].sort(),
     clubs: [...clubs].sort(),
     units: shown.sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    teams: [...teams.values()].sort((a, b) => a.localeCompare(b, 'fr')),
+    limited: !all && withTeams.length > 0 && mine.length === 0,
   }
 }
 
-/** Le compte a-t-il un périmètre (tout, ou au moins un département ou un club) ? */
-export const hasPerimeter = (per: Perimeter) => per.all || per.depts.length > 0 || per.clubs.length > 0
+/** Le compte a-t-il un périmètre (tout, ou au moins un département, un club ou une équipe) ? */
+export const hasPerimeter = (per: Perimeter) => per.all || per.depts.length > 0 || per.clubs.length > 0 || (per.teams?.length ?? 0) > 0
 
-/** Ce joueur est-il dans le périmètre (ou créé par ce compte) ? Même règle que les règles de lecture de 046. */
-export function inPerimeter(per: Perimeter, p: DeptFields & { createdBy?: string }, userId?: string | null): boolean {
+/**
+ * Ce joueur est-il dans le périmètre (ou créé par ce compte) ? Même règle que les règles de lecture de 046 ; avec des équipes
+ * (089), `teamPlayers` : les joueurs que ses équipes lui donnent (teamAccess).
+ */
+export function inPerimeter(
+  per: Perimeter,
+  p: DeptFields & { id?: string; createdBy?: string },
+  userId?: string | null,
+  teamPlayers?: ReadonlySet<string>,
+): boolean {
   if (per.all) return true
   if (userId && p.createdBy === userId) return true
+  if (teamPlayers && p.id && teamPlayers.has(p.id)) return true
   const d = playerDepartment(p)
   if (d && per.depts.includes(d)) return true
   const c = playerClub(p)
@@ -189,7 +214,12 @@ export const deptInPerimeter = (per: Perimeter, dept: string) => per.all || peri
  */
 export function perimeterText(per: Perimeter): string | null {
   if (per.all) return per.admin ? 'Toute la base (administrateur)' : 'Toute la base'
-  if (!per.units.length) return null
+  const teams = per.teams?.length ? `${per.teams.join(' · ')}${per.limited ? ' seulement' : ''}` : ''
+  if (!per.units.length) return teams || (per.teams && per.limited ? 'Aucune équipe' : null)
+  return [unitsText(per), teams].filter(Boolean).join(' ; ')
+}
+
+function unitsText(per: Perimeter): string {
   return per.units
     .map((u) => {
       if (u.club) return `${u.name} (n° ${u.club})`
@@ -218,6 +248,181 @@ export function perimeterPlace(per: Perimeter, regionOf: (dept: string) => strin
   return null
 }
 
+// ---------- Équipes (supabase/089_acces_equipes.sql, maquette 74) ----------
+/*
+ * MÊME RÈGLE que le serveur :
+ *  - une affectation peut porter des équipes (equipes : noms sans saison) ; elle ne donne alors que ces équipes ;
+ *  - ÉQUIPE = groupe du staff (ni privé, ni « Mon staff », ni pôle, ni sélection, non archivé, non supprimé) créé par un
+ *    administrateur ; CLÉ = son nom sans la saison, en minuscules (teamKey) : le groupe de la saison suivante a la même clé,
+ *    l'accès suit l'équipe tout seul ;
+ *  - MATCH OU ÉVÉNEMENT D'UNE ÉQUIPE : l'équipe qui y a le plus de ses joueurs (égalité : toutes) ;
+ *  - compte limité : joueurs de ses équipes et de leurs événements (adversaires compris), avis des événements de ses équipes
+ *    (et les siens), événements et groupes de ses équipes.
+ */
+
+/** Saison dans un nom (« 2026-2027 », « 2026/27 », « (saison 2026-2027) »). Même expression que hb_equipe_cle. */
+const SEASON = /\(?\s*(saison\s*)?(19|20)[0-9]{2}\s*[-/–]\s*((19|20)?[0-9]{2})\s*\)?/gi
+const EDGES = /^[\s,;:·–-]+|[\s,;:·–-]+$/g
+
+/** Nom d'équipe d'un groupe, tel qu'affiché : son nom sans la saison (« N1 Club 2026-2027 » → « N1 Club »). */
+export const teamLabel = (name: string | undefined) => (name ?? '').normalize('NFC').replace(SEASON, ' ').replace(/\s+/g, ' ').replace(EDGES, '')
+
+/** Clé d'équipe (serveur : hb_equipe_cle) : nom sans saison, en minuscules ; undefined sans nom. */
+export function teamKey(name: string | undefined): string | undefined {
+  const k = (name ?? '').normalize('NFC').toLowerCase().replace(SEASON, ' ').replace(/\s+/g, ' ').replace(EDGES, '')
+  return k || undefined
+}
+
+/** L'affectation porte-t-elle des équipes (présent et non null) ? Serveur : hb_affectation_equipes. */
+export const assignmentHasTeams = (a: { equipes?: unknown }) => a.equipes !== undefined && a.equipes !== null
+
+/** Noms d'équipes d'une affectation (valeurs non textuelles ignorées, comme le serveur). */
+export const teamNames = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()) : [])
+
+/** Groupe (champs lus par la règle). */
+export interface TeamGroupRow {
+  id: string
+  name?: string
+  playerIds?: readonly string[]
+  createdBy?: string
+  deleted?: boolean
+  archived?: boolean
+  private?: boolean
+  team?: boolean
+  poleUnitId?: string
+  selection?: unknown
+}
+
+/** Événement (champs lus par la règle). */
+export interface TeamEventRow {
+  id: string
+  playerIds?: readonly string[]
+  deleted?: boolean
+}
+
+/** Ce groupe compte-t-il comme équipe ? `admins` : identifiants des comptes administrateurs. */
+export function isTeamGroup(g: TeamGroupRow, admins: ReadonlySet<string>): boolean {
+  return (
+    !g.deleted &&
+    !g.archived &&
+    !g.private &&
+    !g.team &&
+    !g.poleUnitId &&
+    (g.selection === undefined || g.selection === null) &&
+    !!teamKey(g.name) &&
+    !!g.createdBy &&
+    admins.has(g.createdBy)
+  )
+}
+
+export interface TeamOption {
+  key: string
+  /** Nom affiché (celui du groupe le plus récent de la clé, sans saison). */
+  label: string
+  /** Joueurs de l'équipe (tous les groupes de la clé, sans doublon). */
+  players: number
+}
+
+/** Équipes proposées dans la fenêtre « Ce qu'il voit » (maquette 74, écran A), triées par nom. */
+export function teamOptions(groups: readonly TeamGroupRow[], admins: ReadonlySet<string>): TeamOption[] {
+  const by = new Map<string, { label: string; ids: Set<string> }>()
+  for (const g of groups) {
+    if (!isTeamGroup(g, admins)) continue
+    const key = teamKey(g.name)!
+    const cur = by.get(key) ?? { label: teamLabel(g.name), ids: new Set<string>() }
+    for (const id of g.playerIds ?? []) cur.ids.add(id)
+    by.set(key, cur)
+  }
+  return [...by]
+    .map(([key, v]) => ({ key, label: v.label, players: v.ids.size }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr', { numeric: true }))
+}
+
+export interface TeamAccess {
+  /** Joueurs vus : ceux des équipes, et tous ceux des événements des équipes (adversaires compris). */
+  players: Set<string>
+  /** Joueurs des équipes seulement (« Ton accès : N1 · 20 joueurs »). */
+  members: Set<string>
+  /** Événements des équipes. */
+  events: Set<string>
+  /** Groupes des équipes. */
+  groups: Set<string>
+}
+
+/** Ce que donnent des équipes (serveur : hb_equipes_portee). */
+export function teamAccess(
+  names: readonly string[],
+  groups: readonly TeamGroupRow[],
+  events: readonly TeamEventRow[],
+  admins: ReadonlySet<string>,
+): TeamAccess {
+  const keys = new Set(names.map(teamKey).filter((k): k is string => !!k))
+  const teams = groups.filter((g) => isTeamGroup(g, admins)).map((g) => ({ id: g.id, key: teamKey(g.name)!, players: new Set(g.playerIds ?? []) }))
+  const mine = teams.filter((t) => keys.has(t.key))
+  const members = new Set(mine.flatMap((t) => [...t.players]))
+  // Clés de chaque joueur (toutes les équipes).
+  const keysOf = new Map<string, Set<string>>()
+  for (const t of teams) for (const p of t.players) keysOf.set(p, (keysOf.get(p) ?? new Set()).add(t.key))
+  const players = new Set(members)
+  const evs = new Set<string>()
+  for (const e of events) {
+    if (e.deleted) continue
+    const ids = [...new Set(e.playerIds ?? [])]
+    if (!ids.some((p) => members.has(p))) continue
+    const n = new Map<string, number>()
+    for (const p of ids) for (const k of keysOf.get(p) ?? []) n.set(k, (n.get(k) ?? 0) + 1)
+    const max = Math.max(0, ...n.values())
+    if (![...keys].some((k) => n.get(k) === max)) continue
+    evs.add(e.id)
+    for (const p of ids) players.add(p)
+  }
+  return { players, members, events: evs, groups: new Set(mine.map((t) => t.id)) }
+}
+
+/**
+ * Joueurs de ses équipes présents sur l'appareil d'un compte limité (pour « Ton accès : N1 · 20 joueurs ») : membres des
+ * groupes reçus dont la clé est celle d'une de ses équipes. L'appareil ne sait pas qui a créé les groupes (administrateurs) :
+ * seuls les joueurs reçus comptent, et le serveur ne lui envoie que ceux de ses équipes.
+ */
+export function teamMembersOnDevice(teams: readonly string[], groups: readonly TeamGroupRow[], known: ReadonlySet<string>): number {
+  const keys = new Set(teams.map(teamKey))
+  const ids = new Set<string>()
+  for (const g of groups)
+    if (!g.deleted && !g.archived && !g.private && !g.team && !g.poleUnitId && !g.selection && keys.has(teamKey(g.name)))
+      for (const id of g.playerIds ?? []) if (known.has(id)) ids.add(id)
+  return ids.size
+}
+
+/** Ligne en haut de la liste des joueurs d'un compte limité (écran B) : « Ton accès : N1 · 20 joueurs ». */
+export function accessLine(per: Perimeter, members: number): string | null {
+  if (!per.limited) return null
+  if (!per.teams.length) return 'Ton accès : aucune équipe pour l’instant'
+  return `Ton accès : ${per.teams.join(' · ')} · ${members} joueur${members > 1 ? 's' : ''}`
+}
+
+/**
+ * Ce que voit un membre, sur sa carte (Réglages → Utilisateurs, écran D) : « Tout le club » (ou les unités), « N1 seulement »,
+ * « N1 · U18 seulement ». `clubName` : nom affiché pour une affectation à une unité de club (« Tout le club »).
+ */
+export function accessBadge(assignments: readonly { unitId: string; equipes?: string[] | null; deleted?: boolean }[], opts: {
+  admin: boolean
+  unitName: (id: string) => string | undefined
+  isClub: (id: string) => boolean
+}): string | null {
+  if (opts.admin) return 'Tout le club'
+  const live = assignments.filter((a) => !a.deleted)
+  if (!live.length) return null
+  const plain = live.filter((a) => !assignmentHasTeams(a))
+  const teams = new Map<string, string>()
+  for (const a of live.filter(assignmentHasTeams)) for (const t of teamNames(a.equipes)) if (teamKey(t) && !teams.has(teamKey(t)!)) teams.set(teamKey(t)!, t.trim())
+  const t = [...teams.values()].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).join(' · ')
+  if (!plain.length) return t ? `${t} seulement` : 'Aucune équipe'
+  const units = plain.every((a) => opts.isClub(a.unitId))
+    ? 'Tout le club'
+    : [...new Set(plain.map((a) => opts.unitName(a.unitId) ?? 'Unité'))].join(' · ')
+  return t ? `${units} + ${t}` : units
+}
+
 // ---------- Synchronisation : périmètre changé ----------
 
 /** Périmètre tel que le serveur l'applique (hb_my_perimeter). */
@@ -225,6 +430,10 @@ export interface ServerScope {
   all: boolean
   depts: string[]
   clubs: string[]
+  /** 089, seulement pour un compte avec équipes : clés de ses équipes, compte limité, empreinte de ce qu'il voit. */
+  equipes?: string[]
+  limite?: boolean
+  portee?: string
 }
 
 /** Tables filtrées par le périmètre côté serveur (les suivis ne sont lus que par leur auteur : rien ne change pour eux). */
@@ -233,7 +442,21 @@ export type ScopedTable = (typeof SCOPED_TABLES)[number]
 
 /** Signature stable d'un périmètre (ordre des listes sans importance). */
 export function scopeSignature(s: ServerScope): string {
-  return JSON.stringify({ all: !!s.all, depts: [...(s.depts ?? [])].sort(), clubs: [...(s.clubs ?? [])].sort() })
+  const base = { all: !!s.all, depts: [...(s.depts ?? [])].sort(), clubs: [...(s.clubs ?? [])].sort() }
+  // Avec des équipes (089) : ses équipes et l'empreinte de ce qu'il voit (un joueur entre dans la N1 : elle change, l'appareil
+  // relit). Sans : la signature d'avant, à l'identique (aucun appareil ne relit tout au passage de 089).
+  if (!Array.isArray(s.equipes)) return JSON.stringify(base)
+  return JSON.stringify({ ...base, equipes: [...s.equipes].sort(), limite: !!s.limite, portee: s.portee ?? '' })
+}
+
+/** Signature gardée sur l'appareil : le compte a-t-il des équipes (089) ? Le registre ne cite pas leurs joueurs (pas de canal). */
+export function signatureHasTeams(sig: string | null): boolean {
+  if (!sig) return false
+  try {
+    return Array.isArray((JSON.parse(sig) as { equipes?: unknown }).equipes)
+  } catch {
+    return false
+  }
 }
 
 /** Vérification complète (« quels joueurs ne vois-je plus ? ») au plus une fois par jour, hors changement de périmètre. */

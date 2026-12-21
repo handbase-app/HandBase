@@ -45,7 +45,7 @@ import {
   type RegistreEtat,
 } from './registre'
 import { questionLogRights } from './questionLogCore'
-import { orphanIds, planScopeChange, SCOPED_TABLES, scopeSignature, type ServerScope } from './perimeter'
+import { orphanIds, planScopeChange, SCOPED_TABLES, scopeSignature, signatureHasTeams, type ServerScope } from './perimeter'
 import { spyTarget } from './spy'
 import { isTestDb } from './comptesCore'
 import { legacyDbName } from './nomsLocaux'
@@ -999,14 +999,18 @@ async function askRegistre(tables: SyncTable[], uid: string): Promise<WhatsNew |
     if (rep.canaux.length && channels.size && !memesCanaux(rep.canaux, [...channels.keys()])) void refreshChannels(rep.canaux)
   }
   const now = Date.now()
-  if (!rep.complet || (now >= rareApres && filetRareDu(now, etat.f, CHARGE_REGLES.filetRareMs))) {
+  // Compte avec équipes (089) : ses joueurs ne sont sur aucun canal (ni club ni département) : le registre ne les cite pas ; le
+  // filet (lu sous les règles de lecture) fait foi à chaque passage.
+  const equipes = signatureHasTeams(store.get(SCOPE_KEY))
+  const rare = !rep.complet || (now >= rareApres && filetRareDu(now, etat.f, CHARGE_REGLES.filetRareMs))
+  if (rare || equipes) {
     // Filet de 059 : longue absence, premier passage, ou une fois par jour (jamais à l'ouverture : 5 à 30 min après). Les
-    // vérifications du jour l'accompagnent.
+    // vérifications du jour l'accompagnent (pas celui de chaque passage d'un compte avec équipes).
     registreStats.filetsRares++
     const flags = await askFilet(tables)
     if (flags) {
-      setRegistreEtat({ c: rep.c, f: now, canaux: rep.canaux ?? etat.canaux })
-      if (etat.f !== null) {
+      setRegistreEtat({ c: rep.c, f: rare ? now : etat.f, canaux: rep.canaux ?? etat.canaux })
+      if (rare && etat.f !== null) {
         nextForgetAt = 0
         lastScopeCheck = 0
       }
@@ -1170,6 +1174,9 @@ async function pull(uid: string, scope: Set<SyncTable> | null) {
       if (!toPull.has(table)) continue
       const n = await pullTable(table, uid, per, first)
       if (table === 'levels' || table === 'units' || table === 'assignments') structureRows += n
+      // Compte avec équipes (089) : un groupe ou un événement changé peut changer ses joueurs (un joueur entre dans la N1) :
+      // son périmètre est relu tout de suite (empreinte « portee »), comme après un changement de structure.
+      else if (n > 0 && (table === 'groups' || table === 'events') && signatureHasTeams(store.get(SCOPE_KEY))) structureRows += n
     }
     structureChanged = structureChanged || structureRows > 0
   } finally {
@@ -1232,7 +1239,7 @@ const FORGET_KEY = `nextar${TRIAL ? '-essai' : ''}.visibles.verifie`
 /** Prochaine vérification (null : pas encore décidée pour ce lancement ; 0 : tout de suite). */
 let nextForgetAt: number | null = null
 
-type ForgetTable = 'groups' | 'teams' | 'rewatch' | 'players' | 'events'
+type ForgetTable = 'groups' | 'teams' | 'rewatch' | 'players' | 'events' | 'evaluations'
 
 /** Identifiants visibles d'une table (null : erreur, ou table inconnue du serveur). */
 async function visibleIds(table: ForgetTable) {
@@ -1333,6 +1340,12 @@ async function checkPerimeter(uid: string, emptyDevice = false) {
     if (!visible) return // erreur : on garde l'ancienne signature, tout sera refait la prochaine fois
     await forgetRows('players', visible)
     await forgetOrphans(uid)
+    // Compte avec équipes (089) : un avis se lit par son événement (celui d'une équipe), pas par son joueur : ceux qui ne
+    // sont plus visibles (match sorti de ses équipes) sont relus et retirés aussi.
+    if (scope.equipes) {
+      const avis = await visibleIds('evaluations')
+      if (avis) await forgetRows('evaluations', avis)
+    }
     store.set(SCOPE_FORGET_KEY, String(Date.now()))
   }
   if (plan.resetCursors) {
@@ -1340,6 +1353,8 @@ async function checkPerimeter(uid: string, emptyDevice = false) {
     // Événements (048) : ceux organisés dans le nouveau périmètre n'ont pas changé non plus ; ceux qui en sortent sont
     // retirés à la synchronisation suivante (forgetHidden, sans attendre les 10 minutes).
     localStorage.removeItem(PULL_KEY('events'))
+    // Groupes (089) : le groupe d'une équipe ajoutée n'a pas changé non plus.
+    localStorage.removeItem(PULL_KEY('groups'))
     nextForgetAt = 0
     again = true // nouvelle synchronisation juste après celle-ci : relit les tables depuis le début
   }

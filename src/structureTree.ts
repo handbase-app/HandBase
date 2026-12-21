@@ -53,6 +53,12 @@ export interface AssignmentFields {
   role: AssignmentRole
   /** Nom du compte (posé par le serveur), pour l'affichage hors ligne. */
   userName?: string
+  /**
+   * Accès limité à certaines équipes (supabase/089_acces_equipes.sql, src/perimeter.ts) : noms d'équipes sans saison
+   * (« N1 Club »). Absent ou null : l'affectation donne son unité (« Tout le club ») ; un tableau : seulement ces équipes.
+   * Écrit par un administrateur (Réglages → Utilisateurs, ou à l'acceptation d'une demande d'accès).
+   */
+  equipes?: string[] | null
 }
 
 type Row = { id: string; deleted?: boolean }
