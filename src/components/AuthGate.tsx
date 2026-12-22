@@ -529,6 +529,8 @@ function NoAccess({ email }: { email: string }) {
         </button>
       </div>
       <FaconsConnexion />
+      {/* « Retirer la clé ? » se demande aussi ici. */}
+      <ConfirmHost />
     </Shell>
   )
 }

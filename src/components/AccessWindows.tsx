@@ -61,7 +61,7 @@ export function ReglagesAppli({ appli, value, onChange, equipes }: { appli: Appl
     return (
       <>
         <Choix label="Rôle dans le club" value={value.role as 'preparateur' | 'observateur'} options={CHOIX_ROLE} onChange={(role) => mettre({ role })} />
-        <p className="text-xs text-muted">{value.role === 'preparateur' ? 'Il tient les fiches, les tests et les événements.' : 'Il consulte et donne ses avis.'}</p>
+        <p className="text-xs text-muted">{value.role === 'preparateur' ? 'Tient les fiches, les tests et les événements.' : 'Consulte et donne ses avis.'}</p>
         <span className="label mb-0">Ce qu’il voit</span>
         <ChoixEquipes value={value.equipes ?? null} options={equipes} onChange={(e) => mettre({ equipes: e })} />
       </>
@@ -101,6 +101,9 @@ const Champ = ({ label, children, aide }: { label: string; children: ReactNode; 
   </label>
 )
 const CHAMP = 'field min-h-11 text-base'
+
+/** Ce qui bloque, dans le pied de la fenêtre au-dessus du bouton : toujours visible, même quand le formulaire défile. */
+const Souci = ({ children }: { children: ReactNode }) => <div className="order-first flex min-h-0! basis-full flex-col gap-2 empty:hidden">{children}</div>
 
 /** Un seul nom par compte : proposé court (prénom + initiale) si l'on a tapé un nom entier. */
 function ChampNom({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -166,14 +169,14 @@ export function CreerCompte({ equipes, demande, onClose, onCree }: { equipes: st
     <FormWindow title="Créer un compte" onClose={onClose} width={560}>
       {demande && (
         <p className="rounded-xl bg-marque-douce px-3 py-2 text-xs">
-          Demandé par <b>{demande.par ?? 'un responsable'}</b> pour {demande.staff} ({ROLE_STAFF[demande.role].toLowerCase()}) : il y entrera à la création.
+          Demandé par <b>{demande.par ?? 'un responsable'}</b> pour {demande.staff} ({ROLE_STAFF[demande.role].toLowerCase()}) : l’entrée se fait à la création.
         </p>
       )}
       <ChampNom value={nom} onChange={setNom} />
-      <Champ label="Adresse e-mail" aide="Il se connectera avec Google ou un code reçu à cette adresse. Apple : bientôt.">
+      <Champ label="Adresse e-mail" aide="Connexion avec Google ou un code reçu à cette adresse. Apple : bientôt.">
         <input className={CHAMP} type="email" inputMode="email" autoComplete="off" autoCapitalize="none" value={email} placeholder="achille@exemple.fr" onChange={(e) => setEmail(e.target.value)} />
       </Champ>
-      <Champ label="Ce qu’il fait (facultatif)">
+      <Champ label="Fonction (facultatif)">
         <input className={CHAMP} value={qualite} maxLength={60} autoComplete="off" placeholder="Analyste vidéo, joueur U18…" onChange={(e) => setQualite(e.target.value)} />
       </Champ>
       <div className="flex flex-col gap-2">
@@ -206,15 +209,17 @@ export function CreerCompte({ equipes, demande, onClose, onCree }: { equipes: st
           </div>
         ))}
       </div>
-      {bloque && <p className="text-xs text-ambre">{bloque}</p>}
-      <Erreur>{err}</Erreur>
-      {existe && (
-        <button type="button" className="btn-soft min-h-11 text-xs" onClick={() => onCree(existe, '')}>
-          Ouvrir sa fiche
-        </button>
-      )}
       <FormActions>
-        <button type="button" className="btn-primary min-h-11 flex-1 text-sm" disabled={!pret || busy} onClick={() => void creer()}>
+        <Souci>
+          {bloque && <p className="text-xs text-ambre">{bloque}</p>}
+          <Erreur>{err}</Erreur>
+          {existe && (
+            <button type="button" className="btn-soft min-h-11 text-xs" onClick={() => onCree(existe, '')}>
+              Ouvrir sa fiche
+            </button>
+          )}
+        </Souci>
+        <button type="button" className="btn-primary min-h-11! flex-1 text-sm" disabled={!pret || busy} onClick={() => void creer()}>
           {busy ? 'Création…' : nom.trim() ? `Créer le compte ${de(nom.trim())}` : 'Créer le compte'}
         </button>
       </FormActions>
@@ -242,9 +247,11 @@ export function OuvrirNextar({ p, equipes, onClose }: { p: Personne; equipes: st
     <FormWindow title={`Ouvrir l’appli Nextar à ${p.nom}`} onClose={onClose} width={520} guard={false}>
       <ReglagesAppli appli="nextar" value={r} onChange={setR} equipes={equipes} />
       {manque('nextar', r) && <p className="text-xs text-muted">{manque('nextar', r)}</p>}
-      <Erreur>{err}</Erreur>
       <FormActions>
-        <button type="button" className="btn-primary min-h-11 flex-1 text-sm" disabled={busy || !!manque('nextar', r)} onClick={() => void ouvrir()}>
+        <Souci>
+          <Erreur>{err}</Erreur>
+        </Souci>
+        <button type="button" className="btn-primary min-h-11! flex-1 text-sm" disabled={busy || !!manque('nextar', r)} onClick={() => void ouvrir()}>
           {busy ? 'Ouverture…' : 'Ouvrir'}
         </button>
       </FormActions>
@@ -271,13 +278,15 @@ export function ChangerNom({ p, onClose }: { p: Personne; onClose: () => void })
   return (
     <FormWindow title="Son nom affiché" onClose={onClose} width={460}>
       <ChampNom value={nom} onChange={setNom} />
-      <Champ label="Ce qu’il fait (facultatif)">
+      <Champ label="Fonction (facultatif)">
         <input className={CHAMP} value={qualite} maxLength={60} autoComplete="off" onChange={(e) => setQualite(e.target.value)} />
       </Champ>
       <p className="text-xs text-muted">Un compte, un nom : l’appli Nextar le reprend tout de suite (ses avis compris), les autres applis à sa prochaine connexion.</p>
-      <Erreur>{err}</Erreur>
       <FormActions>
-        <button type="button" className="btn-primary min-h-11 flex-1 text-sm" disabled={busy || !nom.trim()} onClick={() => void enregistrer()}>
+        <Souci>
+          <Erreur>{err}</Erreur>
+        </Souci>
+        <button type="button" className="btn-primary min-h-11! flex-1 text-sm" disabled={busy || !nom.trim()} onClick={() => void enregistrer()}>
           {busy ? '…' : 'Enregistrer'}
         </button>
       </FormActions>
@@ -292,8 +301,8 @@ export function Retablir({ p, at, onClose, onFait }: { p: Personne; at: AxisAnch
   const [err, setErr] = useState('')
   const etapes = [
     'Ses clés d’accès sont retirées et tous ses appareils sont déconnectés.',
-    'Il se reconnecte avec Google ou un code reçu par e-mail.',
-    'Il ajoute sa nouvelle clé d’accès depuis son compte.',
+    'Reconnexion avec Google ou un code reçu par mail.',
+    'Nouvelle clé d’accès à ajouter depuis son compte, dès qu’elles sont ouvertes.',
   ]
   async function faire() {
     setBusy(true)
@@ -307,7 +316,7 @@ export function Retablir({ p, at, onClose, onFait }: { p: Personne; at: AxisAnch
     }
   }
   return (
-    <AnchoredBubble at={at} wide label={`Rétablir l’accès ${de(p.nom)}`} title={`Rétablir l’accès ${de(p.nom)}`} sub="Il a perdu son téléphone ou sa clé d’accès." onClose={onClose} testId="retablir">
+    <AnchoredBubble at={at} wide label={`Rétablir l’accès ${de(p.nom)}`} title={`Rétablir l’accès ${de(p.nom)}`} sub="Téléphone ou clé d’accès perdus." onClose={onClose} testId="retablir">
       <div className="mt-3 flex flex-col gap-3 overflow-y-auto">
         <ol className="flex flex-col gap-2.5">
           {etapes.map((t, i) => (
@@ -432,7 +441,7 @@ export function ChoisirStaff({ p, staffs, at, onClose }: { p: Personne; staffs: 
             {s.nom}
           </button>
         ))}
-        {!libres.length && <p className="text-xs text-muted">{staffs.length ? 'Il est déjà dans tous les staffs.' : 'Crée d’abord un staff : page Accès, ⋮, « Les staffs ».'}</p>}
+        {!libres.length && <p className="text-xs text-muted">{staffs.length ? 'Déjà dans tous les staffs.' : 'Crée d’abord un staff : page Accès, ⋮, « Les staffs ».'}</p>}
         <Erreur>{err}</Erreur>
       </div>
     </AnchoredBubble>
@@ -465,9 +474,11 @@ export function FicheStaff({ staff, equipes, onClose }: { staff: Staff | null; e
         <span className="label mb-0">Ses équipes</span>
         <ChoixEquipes value={eq} options={equipes} toutes={false} onChange={(v) => setEq(v ?? [])} />
       </div>
-      <Erreur>{err}</Erreur>
       <FormActions>
-        <button type="button" className="btn-primary min-h-11 flex-1 text-sm" disabled={busy || !nom.trim()} onClick={() => void enregistrer()}>
+        <Souci>
+          <Erreur>{err}</Erreur>
+        </Souci>
+        <button type="button" className="btn-primary min-h-11! flex-1 text-sm" disabled={busy || !nom.trim()} onClick={() => void enregistrer()}>
           {busy ? '…' : staff ? 'Enregistrer' : 'Créer le staff'}
         </button>
       </FormActions>
@@ -539,9 +550,11 @@ export function AjouterAuStaff({ staff, admin, onClose }: { staff: Staff; admin:
         </div>
       )}
       {inconnu && admin && <p className="rounded-xl bg-marque-douce px-3 py-2 text-[13px]">Pas encore de compte à cette adresse : crée-le depuis la page Accès, puis ajoute-le ici.</p>}
-      <Erreur>{err}</Erreur>
       <FormActions>
-        <button type="button" className="btn-primary min-h-11 flex-1 text-sm" disabled={busy || !adresseValable(email) || (inconnu && (admin || !nom.trim()))} onClick={() => void faire()}>
+        <Souci>
+          <Erreur>{err}</Erreur>
+        </Souci>
+        <button type="button" className="btn-primary min-h-11! flex-1 text-sm" disabled={busy || !adresseValable(email) || (inconnu && (admin || !nom.trim()))} onClick={() => void faire()}>
           {busy ? '…' : inconnu && !admin ? 'Envoyer la demande' : 'Ajouter'}
         </button>
       </FormActions>

@@ -88,6 +88,11 @@ function Personnes() {
   const w = useFilterWindow()
   const phrase = useMemo(() => lirePhrase(texte), [texte])
   const actifs = useMemo(() => fusionner(filtres, phrase.filtres), [filtres, phrase])
+  // Un geste sur un filtre reprend aussi ce que la phrase avait posé : la barre ne garde que les noms.
+  const poser = (f: Filtres) => {
+    setFiltres(f)
+    if (nbFiltres(phrase.filtres)) setTexte(phrase.mots.join(' '))
+  }
   const personnes = valeur?.personnes ?? []
   const visibles = personnes.filter((p) => garde(p, actifs, phrase.mots))
   const compte = (f: Filtres) => personnes.filter((p) => garde(p, f)).length
@@ -119,7 +124,7 @@ function Personnes() {
               placeholder={etroit || !large ? 'Un nom, une appli…' : 'Demander : « qui a Studio sans clé d’accès ? »'}
               hint="Un nom, une équipe, ou une phrase : « qui a Studio sans clé d’accès ? », « en attente », « avec Google »"
               label="Chercher une personne"
-              trailing={<FiltersButton w={w} n={nbFiltres(filtres)} count={valeur ? chipCount(visibles.length, (n) => (n > 1 ? 'personnes' : 'personne')) : undefined} />}
+              trailing={<FiltersButton w={w} n={nbFiltres(actifs)} count={valeur ? chipCount(visibles.length, (n) => (n > 1 ? 'personnes' : 'personne')) : undefined} />}
             />
             <MoreActions
               title="Accès"
@@ -131,19 +136,19 @@ function Personnes() {
             />
           </div>
           {!etroit && (
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]" role="group" aria-label="Par appli">
-              <button type="button" aria-pressed={!filtres.avec.length} className={`${pillClass(!filtres.avec.length)} min-h-11 shrink-0`} onClick={() => setFiltres((f) => ({ ...f, avec: [] }))}>
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] side:flex-wrap" role="group" aria-label="Par appli">
+              <button type="button" aria-pressed={!actifs.avec.length} className={`${pillClass(!actifs.avec.length)} min-h-11 shrink-0`} onClick={() => poser({ ...actifs, avec: [] })}>
                 Tout le monde <span className="ml-0.5 font-normal opacity-75">{personnes.length}</span>
               </button>
               {APPLIS.map((a) => {
-                const on = filtres.avec.includes(a)
+                const on = actifs.avec.includes(a)
                 return (
                   <button
                     key={a}
                     type="button"
                     aria-pressed={on}
                     className={`${pillClass(on)} flex min-h-11 shrink-0 items-center gap-1.5`}
-                    onClick={() => setFiltres((f) => ({ ...f, avec: on ? f.avec.filter((x) => x !== a) : [...f.avec, a] }))}
+                    onClick={() => poser({ ...actifs, avec: on ? actifs.avec.filter((x) => x !== a) : [...actifs.avec, a], sans: actifs.sans.filter((x) => x !== a) })}
                   >
                     <Ecusson appli={a} className="h-5 w-5" />
                     {APPLI[a].nom}
@@ -153,11 +158,11 @@ function Personnes() {
               })}
             </div>
           )}
-          <Compris f={actifs} poses={filtres} setPoses={setFiltres} />
+          <Compris f={actifs} setF={poser} rangee={!etroit} />
         </div>
       </StickyQuery>
-      <FilterWindow w={w} count={visibles.length} onClear={nbFiltres(filtres) ? () => setFiltres(AUCUN_FILTRE) : undefined}>
-        <PanneauFiltres f={filtres} setF={setFiltres} />
+      <FilterWindow w={w} count={visibles.length} onClear={nbFiltres(actifs) ? () => poser(AUCUN_FILTRE) : undefined}>
+        <PanneauFiltres f={actifs} setF={poser} />
       </FilterWindow>
 
       <Erreur>{erreur}</Erreur>
@@ -190,25 +195,18 @@ function Personnes() {
   )
 }
 
-/** Ce qui est compris (filtres posés et phrase tapée), en pastilles ; × retire un filtre posé. */
-function Compris({ f, poses, setPoses }: { f: Filtres; poses: Filtres; setPoses: (f: Filtres) => void }) {
-  // Les applis « avec » posées se voient déjà dans la rangée au-dessus.
-  const la = new Set(pastilles(poses).map((x) => x.cle))
-  const liste = pastilles(f).filter((x) => !(la.has(x.cle) && x.cle.startsWith('avec-')))
+/** Ce qui est compris (filtres posés ou phrase tapée), en pastilles à retirer. */
+function Compris({ f, setF, rangee }: { f: Filtres; setF: (f: Filtres) => void; rangee: boolean }) {
+  // Les applis « avec » se voient déjà dans la rangée au-dessus.
+  const liste = pastilles(f).filter((x) => !(rangee && x.cle.startsWith('avec-')))
   if (!liste.length) return null
   return (
     <div className="flex flex-wrap gap-1.5" data-testid="compris">
-      {liste.map((x) =>
-        la.has(x.cle) ? (
-          <button key={x.cle} type="button" className={`${pillClass(true)} min-h-11`} aria-label={`Retirer : ${x.texte}`} onClick={() => setPoses(x.retirer(poses))}>
-            {x.texte} ×
-          </button>
-        ) : (
-          <span key={x.cle} className="inline-flex min-h-8 items-center rounded-[12px] bg-marque-douce px-2.5 text-[12.5px] font-semibold text-marque-forte">
-            {x.texte}
-          </span>
-        ),
-      )}
+      {liste.map((x) => (
+        <button key={x.cle} type="button" className={`${pillClass(true)} min-h-11`} aria-label={`Retirer : ${x.texte}`} onClick={() => setF(x.retirer(f))}>
+          {x.texte} ×
+        </button>
+      ))}
     </div>
   )
 }
@@ -471,7 +469,7 @@ function Fiche({ p, equipes, staffs }: { p: Personne; equipes: string[]; staffs:
               <button type="button" className="btn-soft flex min-h-12 items-center justify-center gap-2 text-sm" onClick={(e) => setFen({ k: 'retablir', at: ancre(e) })}>
                 <Icon name="key" className="h-4 w-4" /> Rétablir l’accès
               </button>
-              <p className="text-center text-xs text-muted">S’il a perdu son téléphone ou sa clé.</p>
+              <p className="text-center text-xs text-muted">Téléphone ou clé perdus.</p>
             </div>
           )}
         </aside>
@@ -572,7 +570,7 @@ function CarteAppli({ p, a, equipes, ouvrir }: { p: Personne; a: Appli; equipes:
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 text-[13px]">
                   <span className="block font-semibold">Calque de travail</span>
-                  <span className="block text-xs text-muted">Son travail à lui, par-dessus le match.</span>
+                  <span className="block text-xs text-muted">Son propre travail, par-dessus le match.</span>
                 </span>
                 <Interrupteur on={!!r.calque} couleur={couleur} label="Calque de travail" occupe={busy} onChange={(calque) => void poser(true, { calque })} />
               </div>
@@ -749,7 +747,7 @@ export function Staffs() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Titre sous={admin ? 'Un staff partage un calque de travail dans Studio.' : 'Les personnes qui travaillent avec toi.'}>{admin ? 'Les staffs' : (valeur?.length ?? 0) > 1 ? 'Mes staffs' : 'Mon staff'}</Titre>
+        <Titre sous={admin ? 'Un calque de travail partagé.' : 'Les personnes qui travaillent avec toi.'}>{admin ? 'Les staffs' : (valeur?.length ?? 0) > 1 ? 'Mes staffs' : 'Mon staff'}</Titre>
         {admin && (
           <button type="button" className="btn-primary flex min-h-11 items-center gap-1.5 px-4 text-sm" onClick={() => setFiche('nouveau')}>
             <Icon name="plus" className="h-4 w-4" /> Nouveau staff

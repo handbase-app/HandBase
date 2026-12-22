@@ -22,9 +22,9 @@ export type RoleClub = 'admin' | 'preparateur' | 'observateur' | 'joueur'
 export type RoleStaff = 'responsable' | 'sequenceur' | 'lecteur'
 export const ROLE_STAFF: Record<RoleStaff, string> = { responsable: 'Responsable', sequenceur: 'Séquenceur', lecteur: 'Lecteur' }
 export const ROLE_STAFF_AIDE: Record<RoleStaff, string> = {
-  responsable: 'Il gère les membres de son staff et leur travail commun.',
-  sequenceur: 'Il écrit dans le calque du staff.',
-  lecteur: 'Il lit le calque du staff.',
+  responsable: 'Gère les membres de son staff et leur travail commun.',
+  sequenceur: 'Écrit dans le calque du staff.',
+  lecteur: 'Lit le calque du staff.',
 }
 
 export interface Reglages {
