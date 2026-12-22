@@ -264,11 +264,12 @@ const authFetch = guardRefresh({
 // oublié » (#access_token=…&type=recovery) reste lu par supabase-js, comme avant. Le retour de la porte du compte Nextar
 // (?code=…&state=np.… ou ?error=…&state=np.… : src/compteClub.ts) non plus : il n'est pas pour le serveur de cette base.
 const retourDePorte = (url: URL) => (url.searchParams.get('state') ?? '').startsWith('np.')
+// experimental.passkey : ouvre les appels des clés d'accès (src/cleAcces.ts) ; rien ne part sans un geste.
 export const supabase: SupabaseClient | null =
   url && key
     ? createClient(url, key, {
         global: { fetch: authFetch },
-        auth: { storage: authStorage, storageKey: authStorageKey, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') && !retourDePorte(url) },
+        auth: { storage: authStorage, storageKey: authStorageKey, experimental: { passkey: true }, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') && !retourDePorte(url) },
       })
     : null
 

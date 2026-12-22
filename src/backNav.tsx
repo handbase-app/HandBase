@@ -282,6 +282,8 @@ const STATIC: Record<string, string> = {
   '/avis-spontanes': 'PROPOSITIONS',
   '/rates': 'RATÉS',
   '/parametres': 'RÉGLAGES',
+  '/acces': 'ACCÈS',
+  '/acces/staffs': 'STAFFS',
   '/confidentialite': 'CONFIDENTIALITÉ',
   '/evaluer': 'ÉVALUER',
   '/suivis': 'MES SUIVIS',

@@ -1,6 +1,6 @@
 import { creerPorte, prendreRetourPorte, texteErreurPorte, type RetourPorte } from '../partage/compte-nextar/porte.js'
 import { baseAppli } from './compteNextar'
-import { adresseChanger, lireJeton, lireReglagesClub, lireReponseClub, texteErreurClub, type ReponseClub } from './compteClubCore'
+import { siteDesComptes, adresseChanger, lireJeton, lireReglagesClub, lireReponseClub, texteErreurClub, type ReponseClub } from './compteClubCore'
 import { serverConfig, supabase } from './sync'
 
 /*
@@ -33,6 +33,9 @@ let jeton = ''
 
 /** Ce que l'écran montre du compte Nextar reconnu (adresse, nom). */
 export const compteReconnu = () => lireJeton(jeton)
+
+/** Sur l'appli d'un club : ses réglages de compte Nextar (clé d'accès…) vivent sur le serveur des comptes ; null ailleurs. */
+export const adresseMonCompte = () => (reglages ? `${siteDesComptes(reglages.auth)}/parametres` : null)
 
 /** Part vers la porte (la page est quittée). */
 export async function partirVersLaPorte(): Promise<void> {

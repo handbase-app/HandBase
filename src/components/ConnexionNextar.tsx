@@ -4,6 +4,7 @@ import { monterConnexion, monterFacons } from '../../partage/compte-nextar/ecran
 import '../../partage/compte-nextar/compte-nextar.css'
 import { baseAppli, compte, ouvrirSession, parcoursConnexion } from '../compteNextar'
 import { supabase } from '../sync'
+import { MesCles } from './MesCles'
 
 /*
  * Écrans du compte Nextar (module commun partage/compte-nextar, sans React : monté dans un <div>) :
@@ -56,6 +57,7 @@ export function FaconsConnexion() {
     <section className="card flex flex-col gap-2 p-4" data-testid="facons-connexion">
       <div className="section-title mb-0">Mes façons de me connecter</div>
       <div ref={ref} className="cn-appli" style={couleurs} />
+      <MesCles />
     </section>
   )
 }
