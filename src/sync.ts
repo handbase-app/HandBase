@@ -269,7 +269,7 @@ export const supabase: SupabaseClient | null =
   url && key
     ? createClient(url, key, {
         global: { fetch: authFetch },
-        auth: { experimental: { passkey: true }, storage: authStorage, storageKey: authStorageKey, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') && !retourDePorte(url) },
+        auth: { storage: authStorage, storageKey: authStorageKey, experimental: { passkey: true }, detectSessionInUrl: (url) => !url.searchParams.has('nextar_retour') && !retourDePorte(url) },
       })
     : null
 
