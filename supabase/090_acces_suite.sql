@@ -685,15 +685,31 @@ begin
   if a.user_id is distinct from auth.uid() and public.hb_acces_est_admin(a.user_id) then
     raise exception 'Un autre administrateur gère lui-même ses appareils' using hint = 'administrateur';
   end if;
-  if a.user_id is null then return 0; end if;
   delete from auth.sessions s
    where s.user_id = a.user_id and (p_session is null or s.id = p_session)
      and s.id::text is distinct from (auth.jwt() ->> 'session_id');
   get diagnostics n = row_count;
-  if n > 0 then
-    perform public.hb_acces_noter_journal(a.id::text, case when p_session is null then 'appareils déconnectés' else 'appareil déconnecté' end, a.nom, null);
-  end if;
+  -- Noté même si l'appareil n'est connecté qu'au compte Nextar : la fonction « acces » le déconnecte là-bas juste après.
+  perform public.hb_acces_noter_journal(a.id::text, case when p_session is null then 'appareils déconnectés' else 'appareil déconnecté' end, a.nom, null);
   return n;
+end $$;
+
+-- « Rétablir l'accès » (téléphone ou clé perdus) : tous ses appareils déconnectés de cette base ; la fonction « acces » retire
+-- ensuite ses clés d'accès et ses appareils sur le compte Nextar. Applis, staffs et travail ne changent pas. Jamais sur un
+-- administrateur (lui-même compris) : personne ne s'enferme dehors.
+create or replace function public.hb_acces_retablir(p_personne uuid) returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare a public.hb_acces_personnes;
+begin
+  perform public.hb_acces_garde();
+  select * into a from public.hb_acces_personnes where id = p_personne;
+  if not found then raise exception 'Personne introuvable' using hint = 'introuvable'; end if;
+  if public.hb_acces_est_admin(a.user_id) then
+    raise exception 'L’accès d’un administrateur se rétablit depuis le serveur' using hint = 'administrateur';
+  end if;
+  delete from auth.sessions where user_id = a.user_id;
+  update public.hb_acces_personnes set cles = case when cles is null then null else 0 end where id = a.id;
+  perform public.hb_acces_noter_journal(a.id::text, 'accès rétabli', a.nom, null);
 end $$;
 
 -- ---------- 8. Clé de service : la fonction « acces » ----------
@@ -709,7 +725,7 @@ begin
   if not found then raise exception 'Cette personne a déjà un autre compte Nextar' using hint = 'sub_autre'; end if;
 end $$;
 
--- Ce que la fonction doit savoir pour agir sur le compte d'une personne : { sub, nom, email, administrateur, jamais_vue }.
+-- Ce que la fonction doit savoir pour agir sur le compte d'une personne : { sub, nom, email, administrateur, user_id }.
 create or replace function public.hb_acces_cible(p_personne uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('sub', a.sub, 'nom', a.nom, 'email', a.email, 'administrateur', public.hb_acces_est_admin(a.user_id), 'user_id', a.user_id)
@@ -796,7 +812,7 @@ declare
   f record;
   v_app text[] := array['hb_acces_moi', 'hb_acces_liste', 'hb_acces_fiche', 'hb_acces_journal', 'hb_acces_verifier', 'hb_acces_creer', 'hb_acces_renommer',
                         'hb_acces_annuler', 'hb_acces_regler', 'hb_staff_poser', 'hb_staff_role', 'hb_staff_ajouter', 'hb_staff_demander',
-                        'hb_staff_demande_traiter', 'hb_staff_mes', 'hb_acces_appareils', 'hb_acces_deconnecter'];
+                        'hb_staff_demande_traiter', 'hb_staff_mes', 'hb_acces_appareils', 'hb_acces_deconnecter', 'hb_acces_retablir'];
   v_service text[] := array['hb_acces_relier', 'hb_acces_cible', 'hb_acces_noter_vue', 'hb_acces_droits', 'hb_acces_registre'];
   -- Outils internes : personne, sauf le serveur. (Liste écrite en entier : hb_staff_reads_player, 052, n'est pas d'ici.)
   v_internes text[] := array['hb_acces_est_admin', 'hb_acces_garde', 'hb_acces_noter_journal', 'hb_acces_synchroniser', 'hb_acces_suivre_profil',
@@ -815,10 +831,10 @@ end $$;
 
 notify pgrst, 'reload schema';
 
--- ---------- Vérification (attendu : 5, 17, 5, 0, puis le nombre d'applis déjà réglées : 0 à la première pose) ----------
+-- ---------- Vérification (attendu : 5, 18, 5, 0, puis le nombre d'applis déjà réglées : 0 à la première pose) ----------
 select (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relrowsecurity
           and relname in ('hb_acces_personnes', 'hb_acces_applis', 'hb_staffs', 'hb_staff_membres', 'hb_staff_demandes')) as tables_fermees_5,
-       count(*) filter (where has_function_privilege('authenticated', p.oid, 'execute')) as fonctions_appli_17,
+       count(*) filter (where has_function_privilege('authenticated', p.oid, 'execute')) as fonctions_appli_18,
        count(*) filter (where has_function_privilege('service_role', p.oid, 'execute')) as fonctions_service_5,
        count(*) filter (where has_function_privilege('anon', p.oid, 'execute')) as anonyme_0,
        (select count(*) from public.hb_acces_applis) as applis_deja_reglees

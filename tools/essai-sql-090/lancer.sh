@@ -55,7 +55,7 @@ done
 controle() { sed -n '/^-- ---------- Vérification/,/^-- ---------- RETOUR ARRIÈRE/p' "$1" | grep -v '^--' | $P -F ' ' -tA; }
 V=$(controle "$REPO/supabase/090_acces_suite.sql")
 echo "contrôle de 090 (tables, fonctions de l'appli, du service, anonyme, applis réglées) : $V"
-[ "$V" = "5 17 5 0 0" ] || { echo "ÉCHEC : contrôle de 090"; exit 1; }
+[ "$V" = "5 18 5 0 0" ] || { echo "ÉCHEC : contrôle de 090"; exit 1; }
 echo "contrôle de 091 (fonction, clés fermées, clés posées) : $(controle "$REPO/supabase/091_comptes_gestion.sql")"
 APRES=$(vus)
 [ "$AVANT" = "$APRES" ] && echo "ok : la mise en service ne change rien à ce que lit chaque compte (5 comptes, ligne pour ligne)" || { echo "ÉCHEC : un compte lit autre chose après 090"; exit 1; }

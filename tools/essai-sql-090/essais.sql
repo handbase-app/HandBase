@@ -34,7 +34,7 @@ declare
     'select public.hb_acces_regler(gen_random_uuid(), ''studio'', true)::text', 'select public.hb_staff_poser(null, ''Staff'')::text',
     'select public.hb_staff_role(''s_inconnu1'', gen_random_uuid(), ''responsable'')::text', 'select public.hb_staff_ajouter(''s_inconnu1'', ''a@exemple.test'', ''lecteur'')::text',
     'select public.hb_staff_demander(''s_inconnu1'', ''A'', ''a@exemple.test'', ''lecteur'')::text', 'select public.hb_staff_demande_traiter(gen_random_uuid(), true)::text',
-    'select public.hb_acces_appareils(gen_random_uuid())::text', 'select public.hb_acces_deconnecter(gen_random_uuid())::text',
+    'select public.hb_acces_appareils(gen_random_uuid())::text', 'select public.hb_acces_deconnecter(gen_random_uuid())::text', 'select public.hb_acces_retablir(gen_random_uuid())::text',
     'select count(*)::text from public.hb_acces_personnes', 'select count(*)::text from public.hb_acces_applis', 'select count(*)::text from public.hb_staffs',
     'select count(*)::text from public.hb_staff_membres', 'select count(*)::text from public.hb_staff_demandes',
     'select public.hb_acces_droits(gen_random_uuid(), ''a@exemple.test'', true, ''studio'')::text', 'select public.hb_acces_registre(''studio'')::text',
@@ -236,6 +236,11 @@ begin
   v := essai.vu('admin', format('select public.hb_acces_deconnecter(%L)::text', essai.p('admin')));
   perform essai.attendu('soi-même : l''appareil d''où l''on agit reste connecté', v || (select string_agg(user_agent, ',') from auth.sessions where user_id = essai.uid('admin')::uuid), '1Ici');
 end $$;
+
+insert into auth.sessions (user_id, user_agent) values (essai.uid('obs')::uuid, 'Perdu');
+select essai.attendu('rétablir : appareils déconnectés, applis et rôle gardés',
+  coalesce(essai.vu('admin', format('select public.hb_acces_retablir(%L)::text', essai.p('obs'))), '') || essai.lu($q$select (select count(*) from auth.sessions where user_id = essai.uid('obs')::uuid) || (select role from public.hb_profiles where user_id = essai.uid('obs')::uuid)$q$), '0observateur');
+select essai.attendu('rétablir un administrateur : refusé', left(essai.vu('admin', format('select public.hb_acces_retablir(%L)::text', essai.p('admin'))), 26), 'ERR P0001 L’accès d’un adm');
 
 -- ---------- Journal ----------
 select essai.attendu('journal : qui, quoi, avant et après', essai.vu('admin', format($q$select (j ->> 'qui') || ' ' || (j ->> 'action') from jsonb_array_elements(public.hb_acces_journal(%L)) j where j ->> 'action' like 'studio%%' limit 1$q$, essai.p('tout'))), 'Admin Fictif studio : ouvert');
