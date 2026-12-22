@@ -12,6 +12,8 @@
 --   - le lien compte Nextar ↔ compte de la base : hb_comptes_nextar (087) ; les demandes d'accès : hb_demandes_acces (087) ;
 --   - la clé d'une équipe : son nom sans la saison, hb_equipe_cle (089) ;
 --   - le journal : hb_audit (004), table_name « acces ».
+--   Les GROUPES DE TRAVAIL (hb_teams, 034) ne servent PAS de staffs : ils sont privés (l'administrateur ne les voit pas) et leur
+--   auteur, n'importe quel encadrant, y met qui il veut ; un droit ne peut pas en dépendre.
 --
 -- TABLES (RLS allumée, AUCUNE règle et aucun droit pour les comptes : tout passe par les fonctions ci-dessous) :
 --   hb_acces_personnes   une personne : nom affiché, adresse, sub (compte Nextar), user_id (compte de cette base) ;

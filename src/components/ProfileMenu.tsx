@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../db'
 import { confirmLogout } from '../logout'
-import { can, ROLE_LABEL, useRole } from '../roles'
+import { can, isPlayerRole, ROLE_LABEL, useRole } from '../roles'
 import { usePendingPropositionCount } from '../propositions'
 import { openPropositions } from './Propositions'
 import { supabase, syncNow, useSyncState } from '../sync'
@@ -13,6 +13,7 @@ import { flash, ItemMenu, type MenuAnchor, type MenuItem } from './ItemMenu'
 import { Icon, useMe } from './ui'
 import { accountMenuItems } from './TestAccounts'
 import { useAccountsView } from '../comptes'
+import { useMoi } from '../acces'
 
 /*
  * Bulle de profil, à droite de l'en-tête (après l'étoile des suivis et la cible) : initiales du compte, et un petit point
@@ -64,6 +65,7 @@ export function ProfileButton({ rail = false, extra = [], badge = 0 }: { rail?: 
   const sync = useSyncInfo()
   const nav = useNavigate()
   const accounts = useAccountsView()
+  const acces = useMoi(!isPlayerRole(role))
   // Boîte « À valider » (src/components/Propositions.tsx) : tableaux de mesures qui attendent la validation.
   const toValidate = usePendingPropositionCount()
   // Petite fenêtre sous les initiales, comme tous les menus ; le geste Retour la referme sans quitter la page (ItemMenu).
@@ -102,6 +104,10 @@ export function ProfileButton({ rail = false, extra = [], badge = 0 }: { rail?: 
             separated: true,
           },
         ]
+      : []),
+    // Page « Accès » (supabase/090) : administrateur du club, ou responsable d'un staff ; rien avant sa pose sur le serveur.
+    ...(acces !== null && acces !== 'absente' && (acces.admin || acces.responsable)
+      ? [{ label: acces.admin ? 'Accès' : 'Mon staff', icon: 'key' as const, hint: acces.admin ? 'Comptes et applis de chacun' : 'Ses membres et leur rôle', onSelect: () => go('/acces'), stay: true, separated: true }]
       : []),
     { label: 'Réglages', icon: 'settings', onSelect: () => go('/parametres'), stay: true, separated: true },
     { label: 'Confidentialité', icon: 'lock', onSelect: () => go('/confidentialite'), stay: true },

@@ -69,6 +69,9 @@ const GroupDetail = lazy(() => import('./pages/Groups').then((m) => ({ default: 
 const GroupPlayers = lazy(() => import('./pages/GroupPlayers'))
 const GroupPlayer = lazy(() => import('./pages/GroupPlayers').then((m) => ({ default: m.GroupPlayer })))
 const NewGroup = lazy(() => import('./pages/Groups').then((m) => ({ default: m.NewGroup })))
+const Access = lazy(() => import('./pages/Access'))
+const AccessPerson = lazy(() => import('./pages/Access').then((m) => ({ default: m.AccessPerson })))
+const AccessStaffs = lazy(() => import('./pages/Access').then((m) => ({ default: m.Staffs })))
 const Alerts = lazy(() => import('./pages/Alerts'))
 const AlertDetail = lazy(() => import('./pages/Alerts').then((m) => ({ default: m.AlertDetail })))
 const NewAlert = lazy(() => import('./pages/Alerts').then((m) => ({ default: m.NewAlert })))
@@ -146,7 +149,7 @@ function HeaderBack({ split }: { split: boolean }) {
   const back = useBack(fallback, '')
   // Onglet qui pose son propre retour (bilan dans un lieu : remonter d'un étage, src/headerBack.ts).
   const own = useHeaderBack()
-  const beside = split && /^\/(joueurs|evenements|groupes)\/[^/]+$/.test(pathname)
+  const beside = split && /^\/(joueurs|evenements|groupes|acces(?!\/staffs))\/[^/]+$/.test(pathname)
   if (!on || beside || (TAB_ROOTS.includes(pathname) && !own)) return null
   const label = own ? own.label : back.label ? `Revenir à ${back.label.charAt(0) + back.label.slice(1).toLowerCase()}` : 'Revenir en arrière'
   return (
@@ -431,6 +434,8 @@ const PAGE_W: [RegExp, string][] = [
   [/^\/(bilan|groupes\/[^/]+)\/rapport$/, 'wide:max-w-4xl'],
   // Changement de saison d'un pôle : deux colonnes.
   [/^\/groupes\/[^/]+\/saison$/, 'wide:max-w-6xl'],
+  // Staffs de la page Accès : deux colonnes au plus.
+  [/^\/acces\/staffs$/, 'wide:max-w-5xl'],
   // Wellness d'un groupe : tableau du staff, deux colonnes au plus.
   [/^\/groupes\/[^/]+\/wellness$/, 'wide:max-w-5xl'],
   [/^\/groupes\/[^/]+\/lampes$/, 'wide:max-w-5xl'],
@@ -438,7 +443,7 @@ const PAGE_W: [RegExp, string][] = [
 ]
 
 /** Listes en maître-détail (liste + panneau sur ordinateur) : même largeur, liste seule ou fiche ouverte. */
-const MASTER = /^\/((joueurs|groupes|evenements)(\/[^/]+)?|((evenements|groupes)\/[^/]+|bilan(\/question)?|a-revoir)\/joueurs\/[^/]+)$/
+const MASTER = /^\/((joueurs|groupes|evenements|acces(?!\/staffs))(\/[^/]+)?|((evenements|groupes)\/[^/]+|bilan(\/question)?|a-revoir)\/joueurs\/[^/]+)$/
 
 function PageWidth({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
@@ -686,6 +691,12 @@ export default function App() {
           <Route path={STAFF.route} element={<Teams />} />
           <Route path="/parametres" element={<Settings />} />
           <Route path="/confidentialite" element={<Privacy />} />
+          {/* Page « Accès » (maquette 80) : administrateur du club ; un responsable de staff n'y voit que son staff. */}
+          <Route path="/acces" element={<MasterDetail base="/acces" list={<Access />} listCol="minmax(0, 300px)" />}>
+            <Route index element={null} />
+            <Route path=":id" element={<AccessPerson />} />
+          </Route>
+          <Route path="/acces/staffs" element={<AccessStaffs />} />
           <Route path="/actualite" element={<Feed />} />
           <Route path="/alertes" element={<Alerts />} />
           <Route path="/alertes/nouvelle" element={<NewAlert />} />

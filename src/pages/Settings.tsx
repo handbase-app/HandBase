@@ -46,6 +46,7 @@ import { appName } from '../appBrand'
 import { ConnectedApps } from '../components/ConnectedApps'
 import { FaconsConnexion } from '../components/ConnexionNextar'
 import { useNombreDemandes } from '../components/CompteClub'
+import { useMoi } from '../acces'
 
 const SCALES: { value: CriterionScale; label: string }[] = [
   { value: 'score5', label: 'Note 1 à 5' },
@@ -66,6 +67,7 @@ export default function Settings() {
   const admin = can.manageRoles(role)
   // Demandes d'accès par le compte Nextar en attente (vraie base hand) : dites dans le résumé de « Utilisateurs ».
   const demandes = useNombreDemandes(admin)
+  const acces = useMoi(admin)
   // Compte joueur (espace joueur) : apparence, déconnexion, confidentialité ; rien du staff.
   if (isPlayerRole(role)) return <PlayerSettings />
   return (
@@ -156,6 +158,11 @@ export default function Settings() {
                   {STAFF.title}
                 </Link>
               </p>
+              {acces !== null && acces !== 'absente' && acces.admin && (
+                <Link to="/acces" className="btn-soft flex items-center justify-center text-center text-xs">
+                  Ouvrir la page Accès : comptes et applis de chacun
+                </Link>
+              )}
               <Members />
             </Fold>
           )}

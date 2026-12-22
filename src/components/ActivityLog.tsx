@@ -45,6 +45,7 @@ const TABLES: Record<string, string> = {
   units: 'Unité de structure',
   assignments: 'Affectation',
   profiles: 'Membre du staff',
+  acces: 'Accès',
 }
 
 const ROLES: Record<string, string> = { admin: 'admin', preparateur: 'encadrant', observateur: 'observateur' }
