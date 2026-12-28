@@ -6,7 +6,7 @@
 //
 //   npx jiti tools/test-stats-matchs.ts
 import assert from 'node:assert/strict'
-import type { MatchSheet, StoredAction, StoredPlayer } from '../src/matchSheet'
+import { actionKeys, sheetMoments, type MatchSheet, type StoredAction, type StoredPlayer } from '../src/matchSheet'
 import {
   countStats,
   filmedCounts,
@@ -241,6 +241,20 @@ assert.deepEqual(
   momentsFor(fm).map((m) => momentKind(m)),
   ['but', 'tir', 'but7', '2mn'],
 )
+// Action absente de la vidéo (sync.skip : filmé après le coup d'envoi) : ni passage à lire, ni encart ; toujours comptée.
+{
+  const key = actionKeys(m1.actions)[m1.actions.findIndex((a) => a.t === 60)]
+  const cut: SheetEvent = { ...synced, matchSheet: { ...synced.matchSheet!, sync: { ...synced.matchSheet!.sync!, skip: { [key]: 1 } } } }
+  const full = filmedFromEvent(synced, videos, 'p-ail', undefined, () => 'X')!
+  const f2 = filmedFromEvent(cut, videos, 'p-ail', undefined, () => 'X')!
+  assert.equal(f2.actions.length, full.actions.length - 1)
+  assert.ok(!f2.actions.some((a) => a.temps === 60))
+  assert.equal(f2.deroule!.length, full.deroule!.length - 1)
+  // Écran vidéo de l'événement : même règle.
+  const v1 = { id: 'v-1', url: videos[0].url }
+  assert.equal(sheetMoments(cut.matchSheet!, v1).length, sheetMoments(synced.matchSheet!, v1).length - 1)
+  assert.deepEqual(playerMatchLines([cut], videos, 'p-ail')[0].stats, playerMatchLines([synced], videos, 'p-ail')[0].stats)
+}
 // Le gardien : ses arrêts.
 const fg = filmedFromEvent(synced, videos, 'p-gb')!
 assert.deepEqual(

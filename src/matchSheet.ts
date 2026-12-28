@@ -842,7 +842,7 @@ export function planPlayerMoments(sheet: Pick<MatchSheet, 'actions' | 'halfMin' 
   const placed: { m: VideoMoment; pr: number }[] = []
   let unplaced = 0
   for (const i of idx) {
-    const vt = tl.at(i)
+    const vt = sheet.sync?.skip?.[tl.keys[i]] ? undefined : tl.at(i) // « Ignorer » : absente de la vidéo
     if (vt === undefined) {
       unplaced++
       continue
@@ -930,7 +930,7 @@ export function sheetMoments(
   const s = sheet.sync
   if (!s || (s.videoId ? s.videoId !== video.id : s.url !== video.url)) return []
   return sheet.actions.flatMap((a, i) => {
-    const v = tl.at(i)
+    const v = s.skip?.[tl.keys[i]] ? undefined : tl.at(i) // « Ignorer » : absente de la vidéo
     if (v === undefined) return []
     const name = who(a)
     const label = a.k === 'autre' ? (a.l ?? 'Action') : KIND_LABEL[a.k]
