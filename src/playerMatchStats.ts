@@ -77,7 +77,7 @@ export interface MatchLine extends LineStats {
   archived: boolean
   /**
    * Vidéo du match calée (lien vidéo de l'événement + calage) avec au moins une de ses actions placée dessus : ▶ mène à
-   * l'onglet Vidéos sur ce match (« Matchs filmés »).
+   * ses actions (onglet Matchs).
    */
   filmed: boolean
 }

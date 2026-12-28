@@ -185,5 +185,8 @@ const demo: FilmedSource = {
   videoUrl: async (code) => (code.startsWith('ESSAI') ? { url: essaiVideoUrl() } : eventVideoUrl(code)),
 }
 
+/** Essai et démonstration : chaque fiche a ses trois matchs filmés fictifs, même sans feuille de match. */
+export const FICTIFS = TRIAL || DEMO
+
 /** Source de l'installation. */
-export const filmedSource: FilmedSource = TRIAL || DEMO ? demo : local
+export const filmedSource: FilmedSource = FICTIFS ? demo : local

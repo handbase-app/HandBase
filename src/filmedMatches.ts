@@ -2,7 +2,7 @@ import type { Encart } from './actionEncart'
 import type { Video, VideoMoment } from './db'
 
 /*
- * « Matchs filmés » de l'onglet Vidéos d'une fiche joueur (maquette 14, direction A, choix du 11/12) : les matchs filmés et
+ * « Matchs filmés » de l’onglet Matchs d’une fiche joueur (maquette 14 ; avec les chiffres depuis le 28/12, maquette 98 bis) : les matchs filmés et
  * découpés par Studio où ce joueur est relié (match, côté, n° de maillot → fiche), rangés par match puis par action.
  *
  * D'où viennent les données (cible, pas encore en ligne) : le catalogue de Studio est publié dans une base Cloudflare D1
@@ -17,7 +17,7 @@ import type { Video, VideoMoment } from './db'
  * Visible par tout le staff (administrateur, encadrant, observateur) ; l'observateur ne voit que les liaisons confirmées ;
  * le compte joueur n'a rien ici (ses vidéos sont dans MyMove).
  *
- * Calculs purs ici (testés par tools/test-matchs-filmes.ts) ; affichage : src/components/FilmedMatches.tsx.
+ * Calculs purs ici (testés par tools/test-matchs-filmes.ts) ; affichage : src/components/MatchList.tsx.
  */
 
 /** Côté dans le match : R recevant, V visiteur (comme le catalogue de Studio). */

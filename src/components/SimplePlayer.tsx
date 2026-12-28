@@ -47,6 +47,7 @@ export default function SimplePlayer({
   onIndex,
   frise,
   encarts,
+  colle = false,
 }: {
   /** Adresse de la vidéo (fichier direct, YouTube ou Vimeo). */
   url: string
@@ -70,6 +71,8 @@ export default function SimplePlayer({
   frise?: { instants: number[]; sortes: Sorte[] }
   /** Encart de l'action en cours (maquette 76), en bas au milieu de l'image : instants en secondes de la vidéo entière. */
   encarts?: Encart[]
+  /** Posé dans un cadre collé (onglet Matchs) : la ligne de l'action est écrite par le cadre, toujours à l'écran. */
+  colle?: boolean
 }) {
   const [src, setSrc] = useState(url)
   const embed = embedOf(src)
@@ -327,12 +330,13 @@ export default function SimplePlayer({
   // Ouvert sous une ligne touchée plus bas : le lecteur est amené à l'écran.
   useEffect(() => {
     const el = box.current
-    if (!el) return
+    if (!el || colle) return
     const r = el.getBoundingClientRect()
     if (r.top < 0 || r.bottom > window.innerHeight) {
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const toggle = () => {
@@ -424,11 +428,11 @@ export default function SimplePlayer({
     'flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white shadow-md ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-35'
 
   return (
-    <div className="mb-2">
+    <div className={colle ? '' : 'mb-2'} data-lecteur-plein={cssFs || undefined}>
       <div
         ref={box}
         className={`overflow-hidden bg-black outline-none select-none focus-visible:ring-2 focus-visible:ring-accent ${
-          cssFs ? 'fixed inset-0 z-50' : apiFs ? 'relative h-full w-full' : 'relative aspect-video w-full rounded-md'
+          cssFs ? 'fixed inset-0 z-50' : apiFs ? 'relative h-full w-full' : `relative aspect-video w-full ${colle ? '@2xl:rounded-md' : 'rounded-md'}`
         }`}
         tabIndex={0}
         role="region"
@@ -563,9 +567,9 @@ export default function SimplePlayer({
           </div>
         )}
       </div>
-      {idx >= 0 && <div className="mt-1.5 px-0.5 text-sm font-bold">{caption(idx)}</div>}
+      {!colle && idx >= 0 && <div className="mt-1.5 px-0.5 text-sm font-bold">{caption(idx)}</div>}
       {E && frise && (
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 px-0.5 text-[11px] text-muted">
+        <div className={`mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted ${colle ? 'px-4 @2xl:px-0.5' : 'px-0.5'}`}>
           {SORTES.filter((k) => frise.sortes.includes(k)).map((k) => (
             <span key={k} className="flex items-center gap-1">
               <i className={`inline-block h-3 w-1 rounded-sm ${SORTE_BG[k]} ${k === 'tir' || k === 'autre' ? 'ring-1 ring-black/25' : ''}`} />

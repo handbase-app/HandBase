@@ -78,6 +78,8 @@ export function recentSince(today: string, days = RECENT_DAYS): string {
 /** Ce que les pictogrammes disent d'un joueur (hors suivi, vu et à revoir, rendus par leurs propres boutons). */
 export interface PictoFacts {
   videos: number
+  /** Dont matchs filmés (le reste : liens posés sur la fiche). */
+  filmed: number
   avis: number
   /** Mesures des 90 derniers jours, et la date de la dernière. */
   recent: number
@@ -86,7 +88,7 @@ export interface PictoFacts {
   groups: string[]
 }
 
-export const NO_FACTS: PictoFacts = { videos: 0, avis: 0, recent: 0, groups: [] }
+export const NO_FACTS: PictoFacts = { videos: 0, filmed: 0, avis: 0, recent: 0, groups: [] }
 
 /**
  * Faits de chaque joueur de `ids`, calculés en une passe sur les lignes déjà lues (une requête par table pour toute
@@ -114,9 +116,15 @@ export function buildFacts(
   },
 ): Map<string, PictoFacts> {
   const out = new Map<string, PictoFacts>()
-  for (const id of ids) out.set(id, { videos: 0, avis: 0, recent: 0, groups: [] })
+  for (const id of ids) out.set(id, { videos: 0, filmed: 0, avis: 0, recent: 0, groups: [] })
   for (const v of videos) if (!v.deleted && v.targetKind === 'player') out.get(v.targetId) && out.get(v.targetId)!.videos++
-  if (filmed) for (const [id, n] of filmed) out.get(id) && (out.get(id)!.videos += n)
+  if (filmed)
+    for (const [id, n] of filmed) {
+      const f = out.get(id)
+      if (!f) continue
+      f.videos += n
+      f.filmed += n
+    }
   for (const e of evals) if (!e.deleted) out.get(e.playerId) && out.get(e.playerId)!.avis++
   for (const m of measurements) {
     const f = out.get(m.playerId)

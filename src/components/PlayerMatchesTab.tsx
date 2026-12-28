@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { db, type HBEvent, type Player, type Video } from '../db'
-import { shortDate } from '../filmedMatches'
+import { shortDate, visibleFor, type FilmedMatch } from '../filmedMatches'
+import { filmedSource } from '../filmedMatchesApi'
+import { matchEntries } from '../matchEntries'
 import {
   isKeeper,
   ordinal,
@@ -17,20 +18,22 @@ import {
   type MatchLine,
   type Rank,
   type Resolve,
-  type Result,
 } from '../playerMatchStats'
 import type { MatchsView } from '../tabQuery'
-import { Icon, InfoButton, Segmented } from './ui'
+import { useRole } from '../roles'
+import { MatchList } from './MatchList'
+import { InfoButton, Segmented } from './ui'
 
 /*
- * Onglet « Matchs » de la fiche d'un joueur (maquette 61, écrans 2 et 2b) : ses matchs d'après les feuilles FFHB importées
- * avec les événements (archivés compris), segment « Liste | Suivi » (?matchs=suivi).
- * - Liste : tuiles de la saison (buts, tirs, % au tir, buts par match ; gardien : arrêts, arrêts par match), puis un match
- *   par ligne, du plus récent au plus ancien : date, adversaire, dom. / ext., score de son équipe d'abord (V vert, N ambre,
- *   D gris), buts / tirs (gardien : arrêts), 2′, ▶ si la vidéo du match est calée (mène à l'onglet Vidéos sur ce match).
+ * Onglet « Matchs » de la fiche d'un joueur : ses matchs, chiffres et vidéos ensemble (maquette 98 bis, 28/12 ; avant :
+ * onglets « Matchs » et « Vidéos »). Segment « Matchs | Suivi | Autres vidéos » (?matchs=suivi, ?matchs=autres) :
+ * - Matchs (src/components/MatchList.tsx) : le lecteur collé en haut, puis les tuiles de la saison (buts, tirs, % au tir,
+ *   buts par match ; gardien : arrêts, arrêts par match) et un match par ligne, feuilles FFHB importées (archivées
+ *   comprises) et matchs filmés réunis ;
  * - Suivi : buts sur tirs match par match et % au tir sur les 3 derniers matchs (gardien : arrêts), « Début de saison →
- *   maintenant », « Dans la poule » (rang dans son club et dans la compétition).
- * Seulement des faits des feuilles, jamais d'étiquette de jugement. Calculs : src/playerMatchStats.ts.
+ *   maintenant », « Dans la poule » (rang dans son club et dans la compétition) ;
+ * - Autres vidéos : les liens ajoutés à la main (`videos`, src/components/Videos.tsx). Sans aucun match : eux seuls.
+ * Seulement des faits des feuilles, jamais d'étiquette de jugement. Calculs : src/playerMatchStats.ts, src/matchEntries.ts.
  */
 
 const NO_VIDEOS: Video[] = []
@@ -39,45 +42,109 @@ export function PlayerMatchesTab({
   player: p,
   events,
   resolve,
-  view,
+  view: asked,
   onView,
-  onPlay,
+  focus,
+  links,
+  videos: others,
 }: {
   player: Player
   events: HBEvent[]
   resolve: Resolve
   view: MatchsView
   onView: (v: MatchsView) => void
-  /** « ▶ » d'un match filmé : onglet Vidéos sur ce match. */
-  onPlay: (eventId: string) => void
+  /** Match à ouvrir dans la liste (?match=<événement>). */
+  focus?: string
+  /** Nombre de liens vidéo de la fiche (« Autres vidéos »). */
+  links: number
+  /** Section des liens vidéo de la fiche. */
+  videos: ReactNode
 }) {
+  const role = useRole()
   // Liens vidéo des événements calés (▶).
   const synced = useMemo(() => events.filter((e) => !e.deleted && e.matchSheet?.sync).map((e) => e.id), [events])
   const videos = useLiveQuery(() => db.videos.where('targetId').anyOf(synced).toArray(), [synced.join(',')], NO_VIDEOS)
   const lines = useMemo(() => playerMatchLines(events, videos, p.id, resolve), [events, videos, p.id, resolve])
-  const keeper = isKeeper(lines)
-  if (!lines.length) return <div className="card p-4 text-center text-xs text-muted">Aucune feuille de match ne {p.sex === 'F' ? 'la' : 'le'} relie pour l’instant.</div>
+  const [films, setFilms] = useState<FilmedMatch[]>()
+  useEffect(() => {
+    let live = true
+    filmedSource
+      .list(p)
+      .then((l) => live && setFilms(l))
+      .catch(() => live && setFilms([]))
+    return () => {
+      live = false
+    }
+  }, [p, events, videos])
+  const filmed = useMemo(() => visibleFor(role, films ?? []), [role, films])
+  const entries = useMemo(() => matchEntries(lines, filmed), [lines, filmed])
+  const keeper = lines.length ? isKeeper(lines) : p.position === 'GB'
+  // Matchs filmés pas encore lus : rien plutôt qu'un lecteur qui pousserait la liste.
+  if (!films) return <div className="py-10 text-center text-sm text-muted">Chargement…</div>
+  if (!entries.length) return <>{others}</>
+  const view: MatchsView = asked === 'suivi' && !lines.length ? 'liste' : asked
   return (
-    <div className="flex flex-col gap-3">
-      <div className="w-44">
+    <div className="flex flex-col gap-3" data-testid="onglet-matchs">
+      <div className={lines.length ? 'w-full max-w-sm' : 'w-full max-w-64'}>
         <Segmented<MatchsView>
           label="Affichage des matchs"
           value={view}
           onChange={onView}
           options={[
-            { value: 'liste', label: 'Liste' },
-            { value: 'suivi', label: 'Suivi' },
+            { value: 'liste', label: 'Matchs' },
+            ...(lines.length ? [{ value: 'suivi' as const, label: 'Suivi' }] : []),
+            { value: 'autres', label: links ? `Autres vidéos (${links})` : 'Autres vidéos' },
           ]}
         />
       </div>
-      {view === 'liste' ? <MatchList lines={lines} keeper={keeper} onPlay={onPlay} /> : <Follow player={p} events={events} resolve={resolve} lines={lines} keeper={keeper} />}
+      {view === 'autres' ? (
+        others
+      ) : view === 'suivi' ? (
+        <Follow player={p} events={events} resolve={resolve} lines={lines} keeper={keeper} />
+      ) : (
+        <MatchList key={p.id} player={p} entries={entries} keeper={keeper} focus={focus}>
+          {lines.length > 0 && <Season lines={lines} keeper={keeper} />}
+          <div className="section-title -mb-1 flex items-center gap-2">
+            Matchs<span className="text-muted">({entries.length})</span>
+            <InfoButton title="Matchs">
+              <p>Chaque match où la fiche est reliée à la feuille de match FFHB importée, du plus récent au plus ancien, y compris les autres matchs de la poule archivés.</p>
+              <p>
+                Score : son équipe d’abord (V victoire, N nul, D défaite). Tirs : buts et tirs non marqués, 7 m compris. 2′ : exclusions de 2 minutes.
+              </p>
+              <p>
+                ▶ : le match est filmé. Toucher la ligne montre ses actions dans l’ordre ; toucher une action la joue en haut, ▶ les enchaîne. Un match sans ▶ mène à sa
+                page.
+              </p>
+              <p>
+                Seuls la vidéo et le découpage du match sont repris ici : jamais les conseils, dessins ni sélections des entraîneurs qui ont filmé. {p.sex === 'F' ? 'Elle est reliée' : 'Il est relié'} à
+                la feuille du match par son numéro de maillot ; une liaison pas encore confirmée par un encadrant est marquée « À confirmer ».
+              </p>
+            </InfoButton>
+          </div>
+        </MatchList>
+      )}
+      {view === 'liste' && lines.length > 0 && <p className="text-[10.5px] text-muted">Source : feuilles de match FFHB.{filmed.length ? ' ▶ = match filmé.' : ''}</p>}
     </div>
   )
 }
 
-// ---------- Liste ----------
+// ---------- Matchs : tuiles de la saison ----------
 
-function Tiles({ items }: { items: [string, string][] }) {
+function Season({ lines, keeper }: { lines: MatchLine[]; keeper: boolean }) {
+  const t = totals(lines)
+  const items: [string, string][] = keeper
+    ? [
+        [String(t.matchs), t.matchs > 1 ? 'matchs' : 'match'],
+        [String(t.arrets), t.arrets > 1 ? 'arrêts' : 'arrêt'],
+        [perMatchText(t.arretsParMatch), 'arrêts / match'],
+        [String(t.buts), t.buts > 1 ? 'buts' : 'but'],
+      ]
+    : [
+        [String(t.buts), t.buts > 1 ? 'buts' : 'but'],
+        [String(t.tirs), t.tirs > 1 ? 'tirs' : 'tir'],
+        [pctText(t.pct), 'au tir'],
+        [perMatchText(t.butsParMatch), 'buts / match'],
+      ]
   return (
     <div className="grid grid-cols-4 gap-2">
       {items.map(([v, l]) => (
@@ -87,101 +154,6 @@ function Tiles({ items }: { items: [string, string][] }) {
         </div>
       ))}
     </div>
-  )
-}
-
-const RESULT: Record<Result, { cls: string; label: string }> = {
-  V: { cls: 'text-vert-fort', label: 'Victoire' },
-  N: { cls: 'text-ambre', label: 'Match nul' },
-  D: { cls: 'text-muted', label: 'Défaite' },
-}
-
-function MatchList({ lines, keeper, onPlay }: { lines: MatchLine[]; keeper: boolean; onPlay: (id: string) => void }) {
-  const t = totals(lines)
-  const recent = [...lines].reverse()
-  const anyFilmed = lines.some((l) => l.filmed)
-  const cols = 'grid grid-cols-[2.4rem_minmax(0,1fr)_4.1rem_2.9rem_1.1rem_1.75rem] items-center gap-x-1.5'
-  return (
-    <>
-      <Tiles
-        items={
-          keeper
-            ? [
-                [String(t.matchs), t.matchs > 1 ? 'matchs' : 'match'],
-                [String(t.arrets), t.arrets > 1 ? 'arrêts' : 'arrêt'],
-                [perMatchText(t.arretsParMatch), 'arrêts / match'],
-                [String(t.buts), t.buts > 1 ? 'buts' : 'but'],
-              ]
-            : [
-                [String(t.buts), t.buts > 1 ? 'buts' : 'but'],
-                [String(t.tirs), t.tirs > 1 ? 'tirs' : 'tir'],
-                [pctText(t.pct), 'au tir'],
-                [perMatchText(t.butsParMatch), 'buts / match'],
-              ]
-        }
-      />
-      <div className="card px-3 py-2.5">
-        <div className="section-title flex items-center gap-2">
-          Matchs de la saison · feuilles FFHB
-          <InfoButton title="Matchs de la saison">
-            <p>Chaque match où la fiche est reliée à la feuille de match FFHB importée, du plus récent au plus ancien, y compris les autres matchs de la poule archivés.</p>
-            <p>
-              Score : son équipe d’abord (V victoire, N nul, D défaite). Tirs : buts et tirs non marqués, 7 m compris. 2′ : exclusions de 2 minutes. ▶ : la vidéo
-              du match est calée, ses actions sont dans l’onglet Vidéos.
-            </p>
-          </InfoButton>
-        </div>
-        <div className={`${cols} border-b border-line pb-1 text-[10px] font-bold text-muted`}>
-          <span>Date</span>
-          <span>Contre</span>
-          <span className="text-right">Score</span>
-          <span className="text-right">{keeper ? 'Arrêts' : 'Buts/tirs'}</span>
-          <span className="text-right">2′</span>
-          <span />
-        </div>
-        <ul className="divide-y divide-line">
-          {recent.map((l) => {
-            const r = l.result ? RESULT[l.result] : undefined
-            const extra = [
-              l.home ? 'dom.' : 'ext.',
-              keeper && l.buts ? `${l.buts} ${l.buts > 1 ? 'buts' : 'but'}` : '',
-              l.sept ? `${l.sept} à 7 m` : '',
-              l.avert ? `${l.avert} avert.` : '',
-              l.disq ? 'disq.' : '',
-            ].filter(Boolean)
-            return (
-              <li key={l.eventId} className={`${cols} min-h-[44px] py-1.5 text-[12.5px]`}>
-                <span className="text-[11.5px] text-muted tabular-nums">{shortDate(l.date)}</span>
-                <Link to={`/evenements/${l.eventId}`} className="min-w-0 hover:underline" title={`Voir le match contre ${l.opponent}`}>
-                  <span className="block truncate font-bold">{l.opponent}</span>
-                  <span className="block truncate text-[10.5px] text-muted">{extra.join(' · ')}</span>
-                </Link>
-                <span className={`text-right font-bold whitespace-nowrap tabular-nums ${r?.cls ?? ''}`} title={r && l.score ? `${r.label} ${l.score[0]}–${l.score[1]}` : undefined}>
-                  {l.result && <span className="mr-1 text-[10px]">{l.result}</span>}
-                  {l.score ? `${l.score[0]}-${l.score[1]}` : '–'}
-                </span>
-                <span className="text-right font-bold tabular-nums">{keeper ? l.arrets : `${l.buts}/${l.tirs}`}</span>
-                <span className="text-right tabular-nums">{l.deux || ''}</span>
-                {l.filmed ? (
-                  <button
-                    type="button"
-                    onClick={() => onPlay(l.eventId)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-marque-douce text-marque-forte hover:brightness-95"
-                    aria-label={`Voir les actions filmées du match contre ${l.opponent}`}
-                    title="Match filmé : ses actions dans l’onglet Vidéos"
-                  >
-                    <Icon name="play" className="h-3.5 w-3.5" filled />
-                  </button>
-                ) : (
-                  <span />
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        <p className="mt-2 text-[10.5px] text-muted">Source : feuilles de match FFHB.{anyFilmed ? ' ▶ = match filmé, ses actions sont dans l’onglet Vidéos.' : ''}</p>
-      </div>
-    </>
   )
 }
 

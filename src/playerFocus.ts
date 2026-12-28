@@ -4,13 +4,13 @@
  *   ?onglet=tests&voir=mesure:<critère>[:<mesure>]  courbe de ce critère (« Suivi des mesures »), la ligne de cette mesure
  *                                         marquée dans l'historique ; ou sa valeur si le critère n'a pas de courbe ;
  *   ?onglet=avis&voir=avis:<id>          cet avis, déplié, dans le « Détail des avis » (avis:tous : le détail des avis) ;
- *   ?onglet=videos&voir=video:<id>       cette vidéo (onglet Vidéos), lancée dans le lecteur quand elle s'y lit
+ *   ?onglet=matchs&matchs=autres&voir=video:<id>  cette vidéo (onglet Matchs, « Autres vidéos »), lancée dans le lecteur quand elle s'y lit
  *                                         (video:toutes : la section Vidéos).
  * La fiche (src/pages/PlayerDetail.tsx) lit `voir`, le retire de l'adresse (remplacée : « Retour » ramène à l'écran
  * d'origine), ouvre l'onglet de l'élément (FOCUS_TAB : un ancien lien sans `onglet` arrive au bon endroit), puis fait venir l'élément marqué `data-voir="<type>:<id>"` à l'écran, un instant en évidence.
  * Logique pure : test dans tools/test-voir-fiche.ts.
  */
-import { PLAYER_TAB_DEFAULT, PLAYER_TABS, withTab, type PlayerTab } from './tabQuery'
+import { PLAYER_TAB_DEFAULT, PLAYER_TABS, withMatchsView, withTab, type PlayerTab } from './tabQuery'
 
 export const FOCUS_KEY = 'voir'
 export const FOCUS_KINDS = ['mesure', 'avis', 'video'] as const
@@ -24,7 +24,13 @@ export interface PlayerFocus {
 }
 
 /** Onglet de la fiche où se trouve l'élément visé. */
-export const FOCUS_TAB: Record<FocusKind, PlayerTab> = { mesure: 'tests', avis: 'avis', video: 'videos' }
+export const FOCUS_TAB: Record<FocusKind, PlayerTab> = { mesure: 'tests', avis: 'avis', video: 'matchs' }
+
+/** `search` avec l'onglet où se trouve l'élément visé (vidéo : « Autres vidéos » de l'onglet Matchs). */
+export function withFocusTab(search: string, kind: FocusKind, key = 'onglet'): string {
+  const s = withTab(search, FOCUS_TAB[kind], PLAYER_TABS, PLAYER_TAB_DEFAULT, key)
+  return kind === 'video' ? withMatchsView(s, 'autres') : s
+}
 
 /**
  * « mesure:taille » → { kind: 'mesure', id: 'taille' } ; « mesure:taille:<id> » → la ligne de cette mesure en plus ;
@@ -50,7 +56,7 @@ export const focusAttr = (f: PlayerFocus) => `${f.kind}:${f.id}`
 
 /** Fiche du joueur ouverte sur l'élément visé (son onglet compris). */
 export function focusLink(playerId: string, f: PlayerFocus): string {
-  const q = new URLSearchParams(withTab('', FOCUS_TAB[f.kind], PLAYER_TABS, PLAYER_TAB_DEFAULT))
+  const q = new URLSearchParams(withFocusTab('', f.kind))
   q.set(FOCUS_KEY, f.kind === 'mesure' && f.row ? `${focusAttr(f)}:${f.row}` : focusAttr(f))
   return `/joueurs/${encodeURIComponent(playerId)}?${q}`
 }

@@ -10,7 +10,8 @@ import { avisViewOf, keepPlayerTab, matchsViewOf, withMatchsView, keepTab, ME_TA
 assert.equal(tabOf('?onglet=croissance', PLAYER_TABS, 'profil'), 'croissance')
 assert.equal(tabOf('', PLAYER_TABS, 'profil'), 'profil')
 assert.equal(tabOf('?onglet=video', PLAYER_TABS, 'profil'), 'profil')
-assert.equal(tabOf('?onglet=videos', PLAYER_TABS, 'profil'), 'videos')
+// Plus d'onglet « videos » (28/12) : playerTabOf ouvre « matchs » (tools/test-liste-matchs.ts)
+assert.equal(tabOf('?onglet=videos', PLAYER_TABS, 'profil'), 'profil')
 assert.equal(tabOf('?onglet=compte', PLAYER_TABS, 'profil'), 'compte')
 assert.equal(tabOf('?onglet=wellness', PLAYER_TABS, 'profil'), 'wellness')
 assert.equal(tabOf('?onglet=vus&fiche=tests', PLAYER_TABS, 'profil', 'fiche'), 'tests')
@@ -42,7 +43,7 @@ assert.equal(matchsViewOf('?onglet=matchs&matchs=suivi'), 'suivi')
 assert.equal(withMatchsView('?onglet=matchs', 'suivi'), '?onglet=matchs&matchs=suivi')
 assert.equal(withMatchsView('?onglet=matchs&matchs=suivi', 'liste'), '?onglet=matchs')
 assert.equal(keepPlayerTab('', '/joueurs', '?onglet=matchs&matchs=suivi'), '?onglet=matchs&matchs=suivi')
-assert.equal(keepPlayerTab('', '/joueurs', '?onglet=videos&match=ev-1'), '?onglet=videos')
+assert.equal(keepPlayerTab('', '/joueurs', '?onglet=videos&match=ev-1'), '?onglet=matchs')
 
 // Vue du radar de la comparaison : défaut selon l'écran, choix toujours écrit, a= b= c= gardés
 assert.equal(radarViewOf('?a=1&b=2', false), 'complet')
