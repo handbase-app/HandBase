@@ -402,10 +402,13 @@ export function filmedFromEvent(
   if (!pls.length) return undefined
   const sp = ms.players[pls[0]]
   const tl = timelineOf(ms)
+  // Action absente de la vidéo (« Ignorer » du séquençage, ou vidéo commencée après le coup d'envoi) : ni passage à lire, ni
+  // encart, ni trait de frise ; elle reste dans les statistiques du match.
+  const at = (i: number) => (ms.sync?.skip?.[tl.keys[i]] ? undefined : tl.at(i))
   const actions: FilmedAction[] = ms.actions.flatMap((a, i) => {
     if (a.pl === undefined || !pls.includes(a.pl)) return []
     const st = studioOf(a.k)
-    const v = tl.at(i)
+    const v = at(i)
     if (!st || v === undefined) return []
     const side: Side = a.side ?? ms.players[a.pl]?.side ?? sp.side
     const debut = Math.max(0, Math.round(v - CLIP_LEAD))
@@ -425,7 +428,7 @@ export function filmedFromEvent(
     publie: `${ev.date}T20:00:00Z`,
     actions,
     // Encart du match entier (maquette 76) : tout le déroulé de la feuille, les deux équipes.
-    ...(nameOf ? { deroule: derouleOf(ms, (i) => tl.at(i), sp.side, nameOf) } : {}),
+    ...(nameOf ? { deroule: derouleOf(ms, at, sp.side, nameOf) } : {}),
   }
 }
 
