@@ -181,10 +181,10 @@ export default defineConfig(({ mode }) => {
           // sûre (cercle de 80 %). Mêmes noms de fichiers qu'avant : les applis installées gardent leurs adresses d'icônes et
           // Chrome (Android, ordinateur) remplace l'image à sa vérification du manifeste.
           icons: [
-            { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-            { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-            { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+            { src: 'icon-192.png?v=95', sizes: '192x192', type: 'image/png' },
+            { src: 'icon-512.png?v=95', sizes: '512x512', type: 'image/png' },
+            { src: 'icon-maskable-512.png?v=95', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            // pas de icon.svg ici : Chrome sur ordinateur le prendrait à la place du grand écusson (maquette 95)
           ],
         },
         workbox: {
