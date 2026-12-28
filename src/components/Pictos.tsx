@@ -22,7 +22,7 @@ import { currentUserId, isParticipant } from '../roles'
 import { setPictos, usePictos, useSousNom } from '../affichage'
 import { latestSubMeasures, SOUS_NOM_MEASURES, type SousNomKind, type SousNomMeasure } from '../sousNom'
 import { scoutId, sightingNames, sightings, type Sighting } from '../scouting'
-import { PLAYER_TABS, playerTabParam } from '../tabQuery'
+import { PLAYER_TABS, playerTabParam, withMatchsView } from '../tabQuery'
 import { accord, w } from '../gender'
 import { FollowStar } from './Follow'
 import { RewatchToggle } from './Scouting'
@@ -268,7 +268,7 @@ function usePictoData(ids: readonly string[], on: readonly PictoKind[]): Pick<Pi
       }
       const since = recentSince(new Date().toLocaleDateString('sv'))
       // Matchs filmés (fiche reliée à une feuille de match calée sur sa vidéo) : comptés avec les vidéos, comme l'onglet
-      // Vidéos de la fiche les montre ; même lecture que le filtre « Avec une vidéo » (src/filmedCountsDb.ts).
+      // Matchs de la fiche les montre ; même lecture que le filtre « Avec une vidéo » (src/filmedCountsDb.ts).
       const filmedOf = loadFilmedCounts
       const [evals, seen, rewatch, videos, measurements, groups, filmed] = await Promise.all([
         need('vu') || need('avis') ? byPlayer<Evaluation>('evaluations') : [],
@@ -570,6 +570,9 @@ export function RowPictos({ p, fiche, seen, rewatch, follow }: { p: Player; fich
   const f = ctx.facts.get(p.id) ?? NO_FACTS
   const key = playerTabParam(fiche.to.split('?')[0])
   const tab = (t: (typeof PLAYER_TABS)[number], hash = '') => ficheOnTab(fiche.to, t, key, 'profil', hash)
+  // Pictogramme « vidéos » : la liste des matchs s'il y en a un de filmé, sinon « Autres vidéos » (liens de la fiche).
+  const [matchsPath, matchsSearch] = tab('matchs').split('?')
+  const videosTo = `${matchsPath}${withMatchsView(`?${matchsSearch ?? ''}`, f.filmed ? 'liste' : 'autres')}`
   const pole = poleStatus(p, ctx.today)
   const out: ReactNode[] = []
   for (const k of ctx.on) {
@@ -585,7 +588,7 @@ export function RowPictos({ p, fiche, seen, rewatch, follow }: { p: Player; fich
         break
       case 'videos':
         out.push(
-          <PictoLink key={k} to={tab('videos')} state={fiche.state} onClick={fiche.onClick} icon="video" n={f.videos} cls={f.videos ? 'text-violet-300' : OFF}
+          <PictoLink key={k} to={videosTo} state={fiche.state} onClick={fiche.onClick} icon="video" n={f.videos} cls={f.videos ? 'text-violet-300' : OFF}
             label={f.videos ? `${f.videos} vidéo${f.videos > 1 ? 's' : ''} — ouvrir la fiche` : 'Aucune vidéo — ouvrir la fiche pour en ajouter'} />,
         )
         break

@@ -76,12 +76,13 @@ const facts = buildFacts(['a', 'b'], {
   since: '2026-07-20',
   isMine: (x) => x.id !== 'g2',
 })
-assert.deepEqual(facts.get('a'), { videos: 2, avis: 1, recent: 2, lastMeasure: '2026-09-10', groups: ['U15 Ligue'] })
-assert.deepEqual(facts.get('b'), { videos: 0, avis: 2, recent: 0, groups: ['U15 Ligue'] })
+assert.deepEqual(facts.get('a'), { videos: 2, filmed: 0, avis: 1, recent: 2, lastMeasure: '2026-09-10', groups: ['U15 Ligue'] })
+assert.deepEqual(facts.get('b'), { videos: 0, filmed: 0, avis: 2, recent: 0, groups: ['U15 Ligue'] })
 assert.equal(facts.has('z'), false)
 // Matchs filmés comptés avec les vidéos (17/12) ; une fiche hors de la liste n'est pas ajoutée.
 const withFilmed = buildFacts(['a', 'b'], { videos: [v('v1', 'a')], filmed: new Map([['a', 2], ['b', 1], ['z', 3]]) })
 assert.equal(withFilmed.get('a')!.videos, 3)
+assert.equal(withFilmed.get('a')!.filmed, 2)
 assert.equal(withFilmed.get('b')!.videos, 1)
 assert.equal(withFilmed.has('z'), false)
 // Filtre « Avec une vidéo » = fiches dont le pictogramme compte au moins 1 (18/12 : filtre à 0 joueur sur hand).

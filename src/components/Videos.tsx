@@ -256,7 +256,7 @@ export function VideoSection({
     const v = videos.find((x) => x.id === focus.id)
     if (v && embedOf(v.url)) openVideo(owner, v)
   }, [focus, videos, played, owner])
-  // Ancien lien vers la section (…#videos ; le pictogramme « Vidéos » d'une ligne ouvre l'onglet Vidéos depuis le 30/10) :
+  // Ancien lien vers la section (…#videos ; le pictogramme « Vidéos » d'une ligne ouvre l'onglet Matchs depuis le 28/12) :
   // la section vient à l'écran.
   const loaded = !!videos
   useEffect(() => {

@@ -305,6 +305,14 @@ html { scrollbar-gutter: stable; }
   .page-md { max-width: 96rem; }
 }
 .md-list, .md-panel, .md-box { container-type: inline-size; }
+/* Lecteur de l'onglet Matchs (src/components/MatchList.tsx) : collé sous les onglets de la fiche, la liste défile dessous.
+   Écran bas (téléphone couché) : pas collé, il prendrait toute la hauteur. Posé sur tout l'écran (iPhone) : plus collé non
+   plus, sinon il resterait sous les onglets et l'en-tête. */
+@media (min-height: 560px) {
+  .lecteur-fixe { position: sticky; z-index: 9; }
+  .lecteur-fixe:has([data-lecteur-plein]) { position: static; z-index: auto; }
+  .lecteur-fixe-video { max-width: calc(40dvh * 16 / 9); }
+}
 .md-list .cols, .md-panel .cols { display: flex; }
 @container (min-width: 40rem) {
   .md-panel .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
