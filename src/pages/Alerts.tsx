@@ -461,7 +461,7 @@ function AlertForm({ alert, onDone }: { alert?: PlayerAlert; onDone: (a?: Player
         <p className="text-[10px] text-muted">Moyenne des avis validés {w(r.sex).duJoueur} sur ce critère.</p>
       </div>
 
-      <div className="sticky bottom-[var(--nav-b)] z-10 -mx-4 flex items-center gap-2 border-t border-line bg-bg px-4 py-2">
+      <div className="sticky bottom-[var(--nav-b)] z-10 -mx-4 flex items-center gap-2 border-t border-line bg-bg px-4 pt-2 pb-[calc(0.5rem+var(--nav-r))]">
         <span className="shrink-0 text-[11px] text-muted">
           <b className="text-fg">{count}</b> {accord('joueur', r.sex, count)} aujourd’hui
         </span>

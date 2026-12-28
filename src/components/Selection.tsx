@@ -271,7 +271,7 @@ export function BulkBar({
   onCancel: () => void
 }) {
   return (
-    <div role="group" aria-label="Sélection" className="sticky bottom-[calc(var(--nav-b)+0.5rem)] z-20 flex flex-wrap items-center gap-1.5 rounded-lg border border-accent bg-panel/95 p-2 shadow-lg backdrop-blur">
+    <div role="group" aria-label="Sélection" className="sticky bottom-[calc(var(--nav-b)+var(--nav-r)+0.5rem)] z-20 flex flex-wrap items-center gap-1.5 rounded-lg border border-accent bg-panel/95 p-2 shadow-lg backdrop-blur">
       <b className="mr-auto min-w-0 px-1 text-[11px] text-fg" aria-live="polite">
         {label}
       </b>
@@ -362,7 +362,7 @@ export function SelectionBar({ store, context }: { store: SelStore; context?: Se
 
   return (
     <>
-      <div className="@container/selbar sticky bottom-[calc(var(--nav-b)+0.5rem)] z-20 flex flex-col gap-1.5 rounded-lg border border-accent bg-panel/95 p-2 shadow-lg backdrop-blur">
+      <div className="@container/selbar sticky bottom-[calc(var(--nav-b)+var(--nav-r)+0.5rem)] z-20 flex flex-col gap-1.5 rounded-lg border border-accent bg-panel/95 p-2 shadow-lg backdrop-blur">
         {msg && (
           <p role="status" className="flex flex-wrap items-center gap-x-2 text-[11px] text-fg">
             <Icon name="check" className="h-4 w-4 shrink-0 text-emerald-400" />
