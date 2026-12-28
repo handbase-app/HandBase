@@ -262,20 +262,23 @@ html { scrollbar-gutter: stable; }
 .niv-comite { --niv: var(--niv-comite); }
 
 /* Place prise par la navigation (charte de la suite, 06/12) : en bas (barre de 74 px, rond « Demander » qui dépasse) ou à gauche (menu de 92 px). Les
-   barres d'action collées en bas des formulaires s'accrochent juste au-dessus (bottom: var(--nav-b)). */
+   barres d'action collées en bas des formulaires s'accrochent juste au-dessus (bottom: var(--nav-b)).
+   --nav-r : ce dont le rond dépasse de la barre du bas. Une barre flottante se pose au-dessus du rond (--nav-b + --nav-r),
+   une barre collée garde cette place vide sous ses boutons : ni l'une ni l'autre ne coupe le rond, ni l'inverse (28/12). */
 :root {
   --nav-b: calc(74px + env(safe-area-inset-bottom));
+  --nav-r: 20px;
   --nav-l: 0px;
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  :root { --nav-b: env(safe-area-inset-bottom); --nav-l: calc(56px + env(safe-area-inset-left)); }
+  :root { --nav-b: env(safe-area-inset-bottom); --nav-r: 0px; --nav-l: calc(56px + env(safe-area-inset-left)); }
 }
 @media (min-width: 1024px) and (min-height: 521px) {
-  :root { --nav-b: 0px; --nav-l: 92px; }
+  :root { --nav-b: 0px; --nav-r: 0px; --nav-l: 92px; }
 }
 /* Écran de notation sur téléphone tenu droit : menu du bas caché (App.tsx, data-nonav) ; la barre « Enregistrer » descend
    tout en bas et garde la marge du bord du téléphone (barre de gestes). */
-:root[data-nonav] { --nav-b: 0px; }
+:root[data-nonav] { --nav-b: 0px; --nav-r: 0px; }
 :root[data-nonav] .save-bar { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
 
 /* Listes de cartes : une colonne sur téléphone tenu droit ; 2 colonnes AU PLUS en paysage et sur ordinateur, quelle que

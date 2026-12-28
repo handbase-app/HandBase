@@ -162,7 +162,7 @@ export default function MeasureSession() {
       })}
 
       {/* Enregistrer : toujours visible, collé au-dessus de la barre du bas. */}
-      <div className="sticky bottom-[var(--nav-b)] z-10 -mx-4 flex gap-2 border-t border-line bg-bg px-4 py-2">
+      <div className="sticky bottom-[var(--nav-b)] z-10 -mx-4 flex gap-2 border-t border-line bg-bg px-4 pt-2 pb-[calc(0.5rem+var(--nav-r))]">
         <button className="btn-save-ghost" onClick={() => void cancel()}>
           Annuler
         </button>

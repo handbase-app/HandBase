@@ -878,7 +878,7 @@ export default function Evaluate() {
         </div>
           {/* Enregistrer : toujours visible, collé au-dessus de la barre du bas (comme la fiche joueur), ou tout en bas sur téléphone
               tenu droit, où le menu est caché pendant la notation (App.tsx) ; ne glisse pas avec la fiche. */}
-          <div className={`save-bar sticky bottom-[var(--nav-b)] z-10 flex flex-col gap-1 border-t border-line bg-bg py-2 ${listMode ? '-mx-2 px-2' : '-mx-4 px-4'}`}>
+          <div className={`save-bar sticky bottom-[var(--nav-b)] z-10 flex flex-col gap-1 border-t border-line bg-bg pt-2 pb-[calc(0.5rem+var(--nav-r))] ${listMode ? '-mx-2 px-2' : '-mx-4 px-4'}`}>
           <div className="flex items-center gap-2">
             {existing && !dirty && nextTodo ? (
               // Avis enregistré et rien de modifié : le bouton principal passe au joueur suivant à noter.

@@ -347,7 +347,7 @@ export function InstallationStyle({ editable }: { editable: boolean }) {
         <p className="text-[11px] text-muted">Réduit sur cet appareil (50 Ko au plus), montré en grand sur l’accueil. SVG ou PNG carré à fond transparent de préférence ; « Tuile blanche » si le logo est foncé et peu lisible en mode sombre.</p>
       </div>
       {changed && editable && (
-        <div className="sticky bottom-[calc(var(--nav-b)+0.5rem)] flex flex-wrap items-center gap-2 rounded-lg border border-accent bg-panel p-2 text-xs shadow-lg">
+        <div className="sticky bottom-[calc(var(--nav-b)+var(--nav-r)+0.5rem)] flex flex-wrap items-center gap-2 rounded-lg border border-accent bg-panel p-2 text-xs shadow-lg">
           <span className="min-w-0 flex-1">
             Aperçu sur cet appareil : <b>{styleById(draft.style).label}</b>. Les autres comptes ne voient rien tant que ce n’est pas appliqué.
           </span>

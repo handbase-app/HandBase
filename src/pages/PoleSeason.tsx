@@ -432,7 +432,7 @@ export default function PoleSeason() {
       )}
 
       {/* Barre du bas : récapitulatif court et « Enregistrer ». */}
-      <div className="sticky bottom-[var(--nav-b)] z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-line bg-bg px-4 py-2 text-xs">
+      <div className="sticky bottom-[var(--nav-b)] z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-line bg-bg px-4 pt-2 pb-[calc(0.5rem+var(--nav-r))] text-xs">
         <span className="min-w-0 flex-1 text-[11px] text-muted">{seasonSummary(batch, fem, transfers)}</span>
         <button className="btn-primary px-4" disabled={!changed || busy} onClick={() => setRecap(true)}>
           Enregistrer

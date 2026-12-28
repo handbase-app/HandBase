@@ -89,7 +89,7 @@ export function GlobalCompareBar() {
   const players = useLiveQuery(async (): Promise<(Player | undefined)[]> => (key ? db.players.bulkGet(key.split(',')) : []), [key])
   if (!pick.on || pathname === '/comparer' || !players) return null
   return (
-    <div className="fixed inset-x-0 bottom-[calc(var(--nav-b)+0.75rem)] z-30 px-4 wide:left-[var(--nav-l)]">
+    <div className="fixed inset-x-0 bottom-[calc(var(--nav-b)+var(--nav-r)+0.75rem)] z-30 px-4 wide:left-[var(--nav-l)]">
       <div className="mx-auto max-w-xl">
         <CompareBar
           pick={pick}
@@ -160,7 +160,7 @@ export function CompareBar({
   const one = chosen.length ? `${playerName(chosen[0])} ${w(chosen[0].sex).choisi}.` : ''
   return (
     <div
-      className={`${floating ? '' : 'sticky bottom-[calc(var(--nav-b)+0.75rem)] z-10'} flex items-center gap-2 rounded-lg border border-accent bg-panel/95 p-2 text-xs shadow-lg backdrop-blur`}
+      className={`${floating ? '' : 'sticky bottom-[calc(var(--nav-b)+var(--nav-r)+0.75rem)] z-10'} flex items-center gap-2 rounded-lg border border-accent bg-panel/95 p-2 text-xs shadow-lg backdrop-blur`}
     >
       <Icon name="users" className="h-4 w-4 shrink-0 text-accent" />
       <span className="min-w-0 flex-1 text-[11px]">
