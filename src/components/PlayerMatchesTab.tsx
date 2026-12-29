@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { db, type HBEvent, type Player, type Video } from '../db'
 import { shortDate, visibleFor, type FilmedMatch } from '../filmedMatches'
 import { filmedSource } from '../filmedMatchesApi'
+import { useSportHas } from '../installation'
 import { matchEntries } from '../matchEntries'
 import {
   isKeeper,
@@ -61,6 +62,8 @@ export function PlayerMatchesTab({
   videos: ReactNode
 }) {
   const role = useRole()
+  // Bulle d'aide : la feuille FFHB et les 7 m n'existent qu'au handball (une feuille déjà importée garde ses explications).
+  const sportSheets = useSportHas('feuilleMatchFFHB')
   // Liens vidéo des événements calés (▶).
   const synced = useMemo(() => events.filter((e) => !e.deleted && e.matchSheet?.sync).map((e) => e.id), [events])
   const videos = useLiveQuery(() => db.videos.where('targetId').anyOf(synced).toArray(), [synced.join(',')], NO_VIDEOS)
@@ -78,6 +81,7 @@ export function PlayerMatchesTab({
   }, [p, events, videos])
   const filmed = useMemo(() => visibleFor(role, films ?? []), [role, films])
   const entries = useMemo(() => matchEntries(lines, filmed), [lines, filmed])
+  const sheets = sportSheets || lines.length > 0
   const keeper = lines.length ? isKeeper(lines) : p.position === 'GB'
   // Matchs filmés pas encore lus : rien plutôt qu'un lecteur qui pousserait la liste.
   if (!films) return <div className="py-10 text-center text-sm text-muted">Chargement…</div>
@@ -107,17 +111,26 @@ export function PlayerMatchesTab({
           <div className="section-title -mb-1 flex items-center gap-2">
             Matchs<span className="text-muted">({entries.length})</span>
             <InfoButton title="Matchs">
-              <p>Chaque match où la fiche est reliée à la feuille de match FFHB importée, du plus récent au plus ancien, y compris les autres matchs de la poule archivés.</p>
+              {sheets ? (
+                <>
+                  <p>Chaque match où la fiche est reliée à la feuille de match FFHB importée, du plus récent au plus ancien, y compris les autres matchs de la poule archivés.</p>
+                  <p>
+                    Score : son équipe d’abord (V victoire, N nul, D défaite). Tirs : buts et tirs non marqués, 7 m compris. 2′ : exclusions de 2 minutes.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>Chaque match filmé où la fiche est reliée, du plus récent au plus ancien.</p>
+                  <p>Score : son équipe d’abord (V victoire, N nul, D défaite).</p>
+                </>
+              )}
               <p>
-                Score : son équipe d’abord (V victoire, N nul, D défaite). Tirs : buts et tirs non marqués, 7 m compris. 2′ : exclusions de 2 minutes.
+                ▶ : le match est filmé. Toucher la ligne montre ses actions dans l’ordre ; toucher une action la joue en haut, ▶ les enchaîne.
+                {sheets && ' Un match sans ▶ mène à sa page.'}
               </p>
               <p>
-                ▶ : le match est filmé. Toucher la ligne montre ses actions dans l’ordre ; toucher une action la joue en haut, ▶ les enchaîne. Un match sans ▶ mène à sa
-                page.
-              </p>
-              <p>
-                Seuls la vidéo et le découpage du match sont repris ici : jamais les conseils, dessins ni sélections des entraîneurs qui ont filmé. {p.sex === 'F' ? 'Elle est reliée' : 'Il est relié'} à
-                la feuille du match par son numéro de maillot ; une liaison pas encore confirmée par un encadrant est marquée « À confirmer ».
+                Seuls la vidéo et le découpage du match sont repris ici : jamais les conseils, dessins ni sélections des entraîneurs qui ont filmé. {p.sex === 'F' ? 'Elle est reliée' : 'Il est relié'} {sheets ? 'à la feuille du match' : 'au match'}{' '}
+                par son numéro de maillot ; une liaison pas encore confirmée par un encadrant est marquée « À confirmer ».
               </p>
             </InfoButton>
           </div>
