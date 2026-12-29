@@ -12,6 +12,7 @@ assert.equal(sorteOf({ type: 'tir', role: 'tireur' }), 'tir')
 assert.equal(sorteOf({ type: '7m', role: 'tireur' }), 'tir')
 assert.equal(sorteOf({ type: 'passe_decisive', role: 'passeur' }), 'passe')
 assert.equal(sorteOf({ type: 'perte', role: 'perte' }), 'autre')
+assert.equal(sorteOf({ type: 'defense', role: 'defenseur' }), 'defense')
 
 // Vidéo entière : proportion simple, pas de coupure ; sans durée : pas de frise.
 const e = echelle(3600)!

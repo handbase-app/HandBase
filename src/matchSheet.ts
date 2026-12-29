@@ -458,6 +458,29 @@ export interface MatchSync {
   skip?: Record<string, number>
   /** Moments générés en plus des buts : arrêts (gardiens), tirs. */
   opts?: { saves?: boolean; shots?: boolean }
+  /**
+   * Actions pointées ou vérifiées dans Studio (maquette 99, src/studioActions.ts), écrites par Studio seulement : a, celles
+   * que la feuille FFHB n'a pas ; d, ce qu'il sait de plus sur une ligne de la feuille (clé actionKeys).
+   */
+  studio?: { a?: StudioPoint[]; d?: Record<string, StudioDetail> }
+}
+
+/** Action de Studio absente de la feuille : instant vidéo (s), temps de jeu (s), type et précision, côté, n° de maillot. */
+export interface StudioPoint {
+  v: number
+  t?: number
+  /** Type de Studio (src/filmedMatches.ts, StudioType) ; un type inconnu est ignoré. */
+  k: string
+  s?: string
+  e?: Side
+  n?: number
+}
+
+/** Sur une ligne de la feuille : n° du passeur, zone du tir (« 9m_c », « aile_g », « ca »), issue (nc, pot, ctr). */
+export interface StudioDetail {
+  p?: number
+  z?: string
+  r?: string
 }
 
 export interface MatchSheet {

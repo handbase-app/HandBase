@@ -1,5 +1,6 @@
 import type { Encart } from './actionEncart'
 import type { Video, VideoMoment } from './db'
+import { motPrecis } from './studioActions'
 
 /*
  * « Matchs filmés » de l’onglet Matchs d’une fiche joueur (maquette 14 ; avec les chiffres depuis le 28/12, maquette 98 bis) : les matchs filmés et
@@ -61,6 +62,10 @@ export interface FilmedAction {
   scoreAvant?: [number, number]
   /** Équipe qui fait l'action. */
   equipe: Side
+  /** Précision de Studio (« marcher », « int »…) : src/studioActions.ts. */
+  sous?: string
+  /** Deuxième ligne de l'encart : « Passe de Léo R. · tir à 9 m ». */
+  plus?: string
 }
 
 /** Un match filmé où la fiche est reliée. */
@@ -122,7 +127,9 @@ export function scoreAfter(a: FilmedAction): [number, number] | undefined {
 }
 
 /** Libellé neutre de l'action, du point de vue du joueur relié (mêmes mots que Studio). */
-export function actionLabel(a: Pick<FilmedAction, 'type' | 'role'>): string {
+export function actionLabel(a: Pick<FilmedAction, 'type' | 'role' | 'sous'>): string {
+  const precis = motPrecis(a.type, a.sous)
+  if (precis) return precis
   switch (a.type) {
     case 'but':
       return 'But'
