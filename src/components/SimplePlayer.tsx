@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { VideoMoment } from '../db'
 import { embedOf } from '../videos'
+import { PAS_LUE, whyFailed } from '../clubVideo'
 import { atEnd, boundsOf, counter, FADE_AFTER, finished, indexAt, nextIndex, nextRate, prevIndex, rateLabel, reached, type PlayMode } from '../simplePlayer'
 import { ADAPTERS, type Ctl } from './videoAdapters'
 import { cutActive, cutControls, toCopy, toFull, type CutTable } from '../videoCut'
@@ -79,6 +80,7 @@ export default function SimplePlayer({
   const Adapter = embed ? ADAPTERS[embed.kind] : undefined
   const [ctl, setCtl] = useState<Ctl>()
   const [failed, setFailed] = useState(false)
+  const [why, setWhy] = useState('')
   const [idx, setIdx] = useState(mode === 'whole' ? -1 : start)
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
@@ -173,7 +175,11 @@ export default function SimplePlayer({
     if (fallback && src !== fallback) {
       setCtl(undefined)
       setSrc(fallback)
-    } else setFailed(true)
+    } else {
+      setFailed(true)
+      // Copie du match absente, ou réseau : pas le même message.
+      void whyFailed(url).then(setWhy)
+    }
   }
 
   // Suivi de la lecture : fin d'une action (arrêt ou suivante), action en cours du match entier.
@@ -446,7 +452,7 @@ export default function SimplePlayer({
             <canvas ref={toile} hidden className="pointer-events-none absolute inset-0 h-full w-full object-contain" aria-hidden />
           </div>
         ) : (
-          <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/80">La vidéo n’a pas pu être lue ici. Réessaie plus tard.</div>
+          <div className="flex h-full items-center justify-center p-4 text-center text-xs text-white/80" role="status">{Adapter && failed ? why : PAS_LUE}</div>
         )}
 
         {!failed && (
