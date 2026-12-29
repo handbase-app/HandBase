@@ -188,9 +188,9 @@ function PlayerZone({
   const now = (cur !== undefined && caption(cur)) || (opened?.mode === 'whole' ? 'Match entier' : `${actions.length} action${actions.length > 1 ? 's' : ''}`)
   const noir = 'aspect-video w-full bg-black @2xl:rounded-md'
   return (
-    <div className="flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-4 @2xl:px-4 @2xl:py-3">
-      {/* Largeur bornée par la hauteur de l'écran : la liste garde toujours sa place dessous. */}
-      <div className="lecteur-fixe-video mx-auto w-full shrink-0 @2xl:mx-0 @2xl:w-[62%]">
+    <div className="flex flex-col @2xl:px-4 @2xl:pt-3">
+      {/* Toute la largeur (29/12, Geoffroy) ; bornée seulement si l'écran est bas : la liste garde sa place dessous. */}
+      <div className="lecteur-fixe-video mx-auto w-full shrink-0">
         {opened ? (
           <Suspense fallback={<div className={noir} />}>
             <SimplePlayer key={opened.n} url={opened.url} cut={opened.cut} fallback={opened.fallback} moments={moments} start={opened.start} mode={opened.mode} caption={caption} onIndex={onIndex} frise={frise} encarts={encarts} colle />
@@ -207,21 +207,26 @@ function PlayerZone({
           </button>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-2 @2xl:p-0">
-        <div className="truncate text-[11.5px] text-muted @2xl:whitespace-normal" title={matchTitle(m)}>
-          Contre {entryHead(e).opponent} · {shortDate(m.date)}
-        </div>
-        <div className="truncate text-sm font-bold @2xl:mt-0.5 @2xl:text-lg @2xl:whitespace-normal" aria-live="polite">
-          {now}
-        </div>
-        <div className="mt-1.5 flex gap-1.5 @2xl:mt-3 @2xl:flex-col @2xl:items-start @2xl:gap-2">
-          <button type="button" disabled={busy} onClick={() => onPlay(0, 'chain')} className="btn btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap">
-            <Icon name="play" className="h-3.5 w-3.5" filled />
-            Tout enchaîner
-          </button>
-          <button type="button" disabled={busy} onClick={() => onPlay(0, 'whole')} className="btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap" title="Toute la vidéo du match, d’un bout à l’autre">
-            Match entier
-          </button>
+      {/* Sous la vidéo : l'action en cours, puis les boutons (à droite sur la même ligne quand il y a la place). */}
+      <div className="px-4 py-2 @2xl:px-0">
+        <div className="flex min-w-0 flex-col @2xl:flex-row @2xl:items-center @2xl:gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[11.5px] text-muted" title={matchTitle(m)}>
+              Contre {entryHead(e).opponent} · {shortDate(m.date)}
+            </div>
+            <div className="truncate text-sm font-bold @2xl:text-base" aria-live="polite">
+              {now}
+            </div>
+          </div>
+          <div className="mt-1.5 flex shrink-0 gap-1.5 @2xl:mt-0">
+            <button type="button" disabled={busy} onClick={() => onPlay(0, 'chain')} className="btn btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap">
+              <Icon name="play" className="h-3.5 w-3.5" filled />
+              Tout enchaîner
+            </button>
+            <button type="button" disabled={busy} onClick={() => onPlay(0, 'whole')} className="btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap" title="Toute la vidéo du match, d’un bout à l’autre">
+              Match entier
+            </button>
+          </div>
         </div>
         {note && (
           <p className="mt-1.5 text-[11px] text-amber-200" role="status">

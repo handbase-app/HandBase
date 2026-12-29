@@ -311,7 +311,8 @@ html { scrollbar-gutter: stable; }
 @media (min-height: 560px) {
   .lecteur-fixe { position: sticky; z-index: 9; }
   .lecteur-fixe:has([data-lecteur-plein]) { position: static; z-index: auto; }
-  .lecteur-fixe-video { max-width: calc(40dvh * 16 / 9); }
+  /* Hauteur de l'image : au plus l'écran moins 25rem (en-tête, onglets, boutons et au moins deux lignes de la liste). */
+  .lecteur-fixe-video { max-width: calc(max(40dvh, 100dvh - 25rem) * 16 / 9); }
 }
 .md-list .cols, .md-panel .cols { display: flex; }
 @container (min-width: 40rem) {
