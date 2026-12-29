@@ -34,6 +34,22 @@ async function cutOf(url: string): Promise<CutTable | null | undefined> {
   return cutValid(T) ? T : undefined
 }
 
+/** Message du lecteur quand rien ne se lit : la copie du match n'existe pas (404 : réessayer n'y changera rien), ou autre chose. */
+export const PAS_EN_LIGNE = 'La vidéo de ce match n’est pas encore en ligne.'
+export const PAS_LUE = 'La vidéo n’a pas pu être lue ici. Réessaie plus tard.'
+
+/** Pourquoi la vidéo ne se lit pas : demande un octet à l'adresse, seulement si c'est une copie de Cloudflare (/cl/). */
+export async function whyFailed(url: string, get: typeof fetch = fetch): Promise<string> {
+  if (!/^https:\/\/[^/]+\/cl\/[A-Z0-9]{4,20}\.mp4\?/.test(url)) return PAS_LUE
+  try {
+    const res = await get(url, { headers: { Range: 'bytes=0-0' }, signal: AbortSignal.timeout(6000) })
+    void res.body?.cancel()
+    return res.status === 404 ? PAS_EN_LIGNE : PAS_LUE
+  } catch {
+    return PAS_LUE
+  }
+}
+
 /** Copie 720p du match (code de la feuille FFHB) : adresse signée et table de coupe, ou undefined. */
 export async function clubVideoUrl(code: string | undefined): Promise<ClubVideo | undefined> {
   if (!code || !CODE.test(code) || !supabase || !baseUrl) return undefined

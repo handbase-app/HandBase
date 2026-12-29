@@ -4,6 +4,7 @@
 //
 //   npx jiti tools/test-video-club.ts
 import assert from 'node:assert/strict'
+import { PAS_EN_LIGNE, PAS_LUE, whyFailed } from '../src/clubVideo'
 import { adresseSignee, finDeValidite, jeton, origineWorker } from '../supabase/functions/video-club/signer'
 
 const SECRET = 'secret-essai-0123456789'
@@ -34,5 +35,13 @@ assert.equal(await adresseSignee('https://matchs.nextar.fr', SECRET, 'wagrqwh', 
 assert.equal(await adresseSignee('https://matchs.nextar.fr', SECRET, 'ESSAI1-abc', 0), undefined)
 assert.equal(await adresseSignee('https://matchs.nextar.fr', 'court', 'WAGRQWH', 0), undefined) // secret trop court
 assert.equal(await adresseSignee(undefined, SECRET, 'WAGRQWH', 0), undefined)
+
+// Message du lecteur : « pas encore en ligne » seulement si la copie n'existe pas (404)
+const rep = (status: number) => (async () => new Response(null, { status })) as unknown as typeof fetch
+const lien = 'https://matchs.nextar.fr/cl/WAGRQWH.mp4?e=1&t=x'
+assert.equal(await whyFailed(lien, rep(404)), PAS_EN_LIGNE)
+for (const st of [200, 403, 500, 503]) assert.equal(await whyFailed(lien, rep(st)), PAS_LUE)
+assert.equal(await whyFailed(lien, (async () => { throw new TypeError('réseau') }) as unknown as typeof fetch), PAS_LUE)
+assert.equal(await whyFailed('https://www.youtube.com/watch?v=abc', rep(404)), PAS_LUE) // pas une copie : rien n'est demandé
 
 console.log('test-video-club : OK')
