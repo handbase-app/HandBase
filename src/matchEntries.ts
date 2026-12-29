@@ -58,5 +58,8 @@ export function entryFacts(e: MatchEntry, keeper: boolean): string {
     .join(' · ')
 }
 
+/** Volley : le score de chaque set, son équipe d'abord (« 25–21 · 22–25 · 25–18 ») ; vide sinon. */
+export const entrySets = (e: MatchEntry) => (e.filmed?.sets ?? []).map(([r, v]) => (e.filmed!.cote === 'R' ? `${r}–${v}` : `${v}–${r}`)).join(' · ')
+
 /** « V 34–26 », « 34–26 » si le résultat manque, « – » sans score. */
 export const entryScore = (h: { score?: [number, number]; result?: Result }) => (h.score ? [h.result, scoreText(h.score)].filter(Boolean).join(' ') : '–')

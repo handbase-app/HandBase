@@ -1,5 +1,5 @@
 import type { FilmedAction } from './filmedMatches'
-import { isGoal } from './filmedMatches'
+import { isGoal, skillOf } from './filmedMatches'
 import { cutActive, toCopy, toFull, type CutTable } from './videoCut'
 
 /*
@@ -12,11 +12,13 @@ import { cutActive, toCopy, toFull, type CutTable } from './videoCut'
  * Calculs purs (test : npx jiti tools/test-frise-actions.ts) ; affichage : src/components/SimplePlayer.tsx.
  */
 
-/** Sortes de traits (couleurs de la frise). */
-export type Sorte = 'but' | 'tir' | 'passe' | 'arret' | 'defense' | 'autre'
+/** Sortes de traits (couleurs de la frise) ; volley : une par geste (« passeur » = la passe). */
+export type Sorte = 'but' | 'tir' | 'passe' | 'arret' | 'autre' | 'attaque' | 'service' | 'contre' | 'reception' | 'passeur' | 'defense' | 'defense_volley'
 
 /** Sorte d'une action du point de vue du joueur relié. */
-export function sorteOf(a: Pick<FilmedAction, 'type' | 'role'>): Sorte {
+export function sorteOf(a: Pick<FilmedAction, 'type' | 'role' | 'geste'>): Sorte {
+  const g = skillOf(a)
+  if (g) return g === 'passe' ? 'passeur' : g === 'defense' ? 'defense_volley' : g
   if (isGoal(a)) return 'but'
   if (a.type === 'arret' || (a.type === '7m' && a.role === 'gardien')) return 'arret'
   if (a.type === 'tir' || a.type === '7m') return 'tir'
@@ -26,8 +28,8 @@ export function sorteOf(a: Pick<FilmedAction, 'type' | 'role'>): Sorte {
 }
 
 /** Libellés de la légende, dans l'ordre. */
-export const SORTE_LABEL: Record<Sorte, string> = { but: 'But', tir: 'Tir', passe: 'Passe décisive', arret: 'Arrêt', defense: 'Défense', autre: 'Autre action' }
-export const SORTES: Sorte[] = ['but', 'tir', 'passe', 'arret', 'defense', 'autre']
+export const SORTE_LABEL: Record<Sorte, string> = { but: 'But', tir: 'Tir', passe: 'Passe décisive', arret: 'Arrêt', attaque: 'Attaque', service: 'Service', contre: 'Contre', reception: 'Réception', passeur: 'Passe', defense: 'Défense', defense_volley: 'Défense', autre: 'Autre action' }
+export const SORTES: Sorte[] = ['but', 'tir', 'passe', 'arret', 'defense', 'service', 'reception', 'passeur', 'attaque', 'contre', 'defense_volley', 'autre']
 
 /** Échelle de la frise : instant de la vidéo entière ↔ position 0…1. */
 export interface Echelle {

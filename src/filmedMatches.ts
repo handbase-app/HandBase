@@ -1,6 +1,7 @@
 import type { Encart } from './actionEncart'
 import type { Video, VideoMoment } from './db'
 import { motPrecis } from './studioActions'
+import { VOLLEY_PILLS, VOLLEY_SKILLS, type VolleyActionKind, type VolleySkill } from './volleyActions'
 
 /*
  * « Matchs filmés » de l’onglet Matchs d’une fiche joueur (maquette 14 ; avec les chiffres depuis le 28/12, maquette 98 bis) : les matchs filmés et
@@ -42,6 +43,8 @@ export type StudioType =
   | 'combinaison'
   | 'jet_franc'
   | 'intervalle'
+  /** Volley : un geste et son résultat (FilmedAction.geste, src/volleyActions.ts). */
+  | 'geste'
 
 /** Rôle du joueur relié dans l'action (catalogue : joueurs[].role). */
 export type StudioRole = 'buteur' | 'tireur' | 'passeur' | 'gardien' | 'sanctionne' | 'perte' | 'defenseur' | 'joueur' | 'gestes'
@@ -66,6 +69,10 @@ export interface FilmedAction {
   sous?: string
   /** Deuxième ligne de l'encart : « Passe de Léo R. · tir à 9 m ». */
   plus?: string
+  /** Volley (type « geste ») : le geste et son résultat, le set, et le score du set après l'échange [recevant, visiteur]. */
+  geste?: VolleyActionKind
+  set?: number
+  scoreSet?: [number, number]
 }
 
 /** Un match filmé où la fiche est reliée. */
@@ -77,7 +84,10 @@ export interface FilmedMatch {
   /** Catégorie ou compétition (« U17 M »). */
   competition?: string
   equipes: { R: string; V: string }
+  /** Score final ; volley : sets gagnés, le détail dans `sets`. */
   score?: [number, number]
+  /** Volley : score de chaque set [recevant, visiteur]. */
+  sets?: [number, number][]
   /** Côté et n° de maillot du joueur relié. */
   cote: Side
   numero: number
@@ -115,11 +125,22 @@ export const scoreText = (s?: [number, number]) => (s ? `${s[0]}–${s[1]}` : ''
 /** Minute en cours (convention de Studio : 0 à 59 s = 1′). */
 export const minuteOf = (temps?: number) => (temps === undefined || temps < 0 ? undefined : Math.floor(temps / 60) + 1)
 
+/** Quand, dans le match : « 21′ », ou « Set 2 » au volley ; vide si on ne sait pas. `mark` : signe des minutes. */
+export function whenOf(a: Pick<FilmedAction, 'temps' | 'set'>, mark = '′'): string {
+  if (a.set) return `Set ${a.set}`
+  const min = minuteOf(a.temps)
+  return min ? `${min}${mark}` : ''
+}
+
+/** Geste du volley, sans son résultat (« attaque_reussi » → attaque) ; undefined pour une action de handball. */
+export const skillOf = (a: Pick<FilmedAction, 'geste'>) => a.geste?.split('_')[0] as VolleySkill | undefined
+
 /** L'action fait marquer un but à son équipe. */
 export const isGoal = (a: Pick<FilmedAction, 'type' | 'role'>) => a.type === 'but' || (a.type === '7m' && a.role === 'buteur')
 
-/** Score après l'action (but : +1 à l'équipe qui l'a fait), ou undefined. */
+/** Score après l'action (but : +1 à l'équipe qui l'a fait ; volley : score du set), ou undefined. */
 export function scoreAfter(a: FilmedAction): [number, number] | undefined {
+  if (a.scoreSet) return a.scoreSet
   if (!a.scoreAvant) return undefined
   const [r, v] = a.scoreAvant
   if (!isGoal(a)) return [r, v]
@@ -127,10 +148,12 @@ export function scoreAfter(a: FilmedAction): [number, number] | undefined {
 }
 
 /** Libellé neutre de l'action, du point de vue du joueur relié (mêmes mots que Studio). */
-export function actionLabel(a: Pick<FilmedAction, 'type' | 'role' | 'sous'>): string {
+export function actionLabel(a: Pick<FilmedAction, 'type' | 'role' | 'sous' | 'geste'>): string {
   const precis = motPrecis(a.type, a.sous)
   if (precis) return precis
   switch (a.type) {
+    case 'geste':
+      return (a.geste && VOLLEY_PILLS[a.geste]?.long) || 'Action'
     case 'but':
       return 'But'
     case 'tir':
@@ -191,8 +214,7 @@ function kindPrefix(a: FilmedAction): string | undefined {
 export function momentNote(a: FilmedAction): string {
   const s = scoreAfter(a)
   const score = s ? `${s[0]}-${s[1]}` : ''
-  const min = minuteOf(a.temps)
-  const minute = min ? `${min}′` : ''
+  const minute = whenOf(a)
   const prefix = kindPrefix(a)
   const parts = prefix && score ? [`${prefix} ${score}`, minute] : [actionLabel(a), minute, score]
   return parts.filter(Boolean).join(' · ').slice(0, 120)
@@ -228,6 +250,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
  */
 export function summary(m: Pick<FilmedMatch, 'actions'>): string {
   const as = playable(m)
+  if (as.some((a) => a.geste)) return gestesSummary(as)
   const buts = as.filter(isGoal).length
   const tirs = buts + as.filter((a) => a.type === 'tir' || (a.type === '7m' && a.role === 'tireur')).length
   const passes = as.filter((a) => a.type === 'passe_decisive').length
@@ -238,6 +261,22 @@ export function summary(m: Pick<FilmedMatch, 'actions'>): string {
     arrets ? plural(arrets, 'arrêt', 'arrêts') : '',
   ].filter(Boolean)
   return parts.length ? parts.join(' · ') : plural(as.length, 'action', 'actions')
+}
+
+/**
+ * Volley : les gestes les plus notés du match, trois au plus, réussis sur notés (« 4 attaques réussies sur 6 · 2 contres
+ * réussis sur 3 »). Des faits seulement, comme les buts sur tirs.
+ */
+function gestesSummary(as: FilmedAction[]): string {
+  return VOLLEY_SKILLS.map((s) => {
+    const mine = as.filter((a) => skillOf(a) === s.id)
+    return { s, n: mine.length, ok: mine.filter((a) => a.geste?.endsWith('_reussi')).length }
+  })
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n || b.ok - a.ok)
+    .slice(0, 3)
+    .map(({ s, n, ok }) => `${ok} ${ok > 1 ? s.plural : s.label.toLowerCase()} réussi${s.fem ? 'e' : ''}${ok > 1 ? 's' : ''} sur ${n}`)
+    .join(' · ')
 }
 
 /** Publié depuis moins de NEW_DAYS jours. */

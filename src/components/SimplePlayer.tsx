@@ -14,7 +14,21 @@ import { echelle, plusProche, SORTE_LABEL, SORTES, type Sorte } from '../actionF
 import { encartAt, type Encart, type Teinte } from '../actionEncart'
 
 /** Couleur de chaque sorte de trait de la frise (maquette 75). */
-const SORTE_BG: Record<Sorte, string> = { but: 'bg-[#4CC3F5]', tir: 'bg-white/85', passe: 'bg-[#FFC857]', arret: 'bg-[#7FE3A8]', defense: 'bg-[#7FE3A8]', autre: 'bg-white/45' }
+const SORTE_BG: Record<Sorte, string> = {
+  but: 'bg-[#4CC3F5]',
+  tir: 'bg-white/85',
+  passe: 'bg-[#FFC857]',
+  arret: 'bg-[#7FE3A8]',
+  defense: 'bg-[#7FE3A8]',
+  autre: 'bg-white/45',
+  // Volley : une couleur par geste.
+  attaque: 'bg-[#4CC3F5]',
+  service: 'bg-[#FFC857]',
+  contre: 'bg-[#7FE3A8]',
+  reception: 'bg-white/85',
+  passeur: 'bg-[#C9A7FF]',
+  defense_volley: 'bg-[#FF9F68]',
+}
 /** Point de l'encart (maquette 76) : couleurs de la frise, sanctions en rouge. */
 const TEINTE_BG: Record<Teinte, string> = { ...SORTE_BG, sanction: 'bg-[#FF6B6B]' }
 
@@ -493,8 +507,8 @@ export default function SimplePlayer({
                     {encVu.qui && <span className="shrink-0"> · {encVu.qui}</span>}
                   </span>
                   {encVu.club && <span className="min-w-9 shrink-[9999] truncate rounded-md bg-white/15 px-1.5 text-[0.8em] font-bold">{encVu.club}</span>}
-                  {(encVu.minute || encVu.score) && (
-                    <span className="shrink-0 text-[0.9em] font-semibold text-white/70 tabular-nums">{[encVu.minute ? `${encVu.minute}’` : '', encVu.score].filter(Boolean).join(' · ')}</span>
+                  {(encVu.set || encVu.minute || encVu.score) && (
+                    <span className="shrink-0 text-[0.9em] font-semibold text-white/70 tabular-nums">{[encVu.set ? `Set ${encVu.set}` : encVu.minute ? `${encVu.minute}’` : '', encVu.score].filter(Boolean).join(' · ')}</span>
                   )}
                 </div>
                 {encVu.plus && <div className="truncate pl-3.5 text-[0.92em] font-semibold text-[#cfe6f7]">{encVu.plus}</div>}
@@ -586,7 +600,7 @@ export default function SimplePlayer({
         <div className={`mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted ${colle ? 'px-4 @2xl:px-0.5' : 'px-0.5'}`}>
           {SORTES.filter((k) => frise.sortes.includes(k)).map((k) => (
             <span key={k} className="flex items-center gap-1">
-              <i className={`inline-block h-3 w-1 rounded-sm ${SORTE_BG[k]} ${k === 'tir' || k === 'autre' ? 'ring-1 ring-black/25' : ''}`} />
+              <i className={`inline-block h-3 w-1 rounded-sm ${SORTE_BG[k]} ${k === 'tir' || k === 'reception' || k === 'autre' ? 'ring-1 ring-black/25' : ''}`} />
               {SORTE_LABEL[k]}
             </span>
           ))}

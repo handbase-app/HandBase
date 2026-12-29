@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { db, type HBEvent, type Player, type Video } from '../db'
 import { shortDate, visibleFor, type FilmedMatch } from '../filmedMatches'
 import { filmedSource } from '../filmedMatchesApi'
-import { useSportHas } from '../installation'
+import { useSportConfig, useSportHas } from '../installation'
 import { matchEntries } from '../matchEntries'
 import {
   isKeeper,
@@ -64,6 +64,7 @@ export function PlayerMatchesTab({
   const role = useRole()
   // Bulle d'aide : la feuille FFHB et les 7 m n'existent qu'au handball (une feuille déjà importée garde ses explications).
   const sportSheets = useSportHas('feuilleMatchFFHB')
+  const volley = useSportConfig().sport === 'volley'
   // Liens vidéo des événements calés (▶).
   const synced = useMemo(() => events.filter((e) => !e.deleted && e.matchSheet?.sync).map((e) => e.id), [events])
   const videos = useLiveQuery(() => db.videos.where('targetId').anyOf(synced).toArray(), [synced.join(',')], NO_VIDEOS)
@@ -121,7 +122,11 @@ export function PlayerMatchesTab({
               ) : (
                 <>
                   <p>Chaque match filmé où la fiche est reliée, du plus récent au plus ancien.</p>
-                  <p>Score : son équipe d’abord (V victoire, N nul, D défaite).</p>
+                  <p>
+                    {volley
+                      ? 'Score : les sets, son équipe d’abord (V victoire, D défaite), puis chaque set. Chiffres : ses gestes réussis sur ses gestes notés dans la vidéo (service, réception, passe, attaque, contre, défense).'
+                      : 'Score : son équipe d’abord (V victoire, N nul, D défaite).'}
+                  </p>
                 </>
               )}
               <p>

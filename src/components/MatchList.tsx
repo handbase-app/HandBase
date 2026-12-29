@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Player } from '../db'
-import { actionLabel, isNew, matchTitle, minuteOf, momentsFor, playable, scoreAfter, scoreText, shortDate, type FilmedAction, type FilmedMatch } from '../filmedMatches'
+import { actionLabel, isNew, matchTitle, minuteOf, momentsFor, playable, scoreAfter, scoreText, shortDate, whenOf, type FilmedAction, type FilmedMatch } from '../filmedMatches'
 import { filmedSource } from '../filmedMatchesApi'
 import { sorteOf } from '../actionFrise'
 import { nomCourt, type Encart } from '../actionEncart'
-import { entryFacts, entryHead, entryScore, type MatchEntry } from '../matchEntries'
+import { entryFacts, entryHead, entryScore, entrySets, type MatchEntry } from '../matchEntries'
 import type { Result } from '../playerMatchStats'
 import type { PlayMode } from '../simplePlayer'
 import type { CutTable } from '../videoCut'
@@ -171,6 +171,7 @@ function PlayerZone({
         texte: actionLabel(a),
         qui,
         minute: minuteOf(a.temps),
+        set: a.set,
         score: scoreText(scoreAfter(a)) || undefined,
         plus: a.plus,
         teinte: sorteOf(a),
@@ -178,13 +179,12 @@ function PlayerZone({
     [actions, qui],
   )
   const encarts = opened?.mode === 'whole' && m.deroule?.length ? m.deroule : siens
-  // « Tir · 7’ · 3–3 » (mêmes mots que la liste).
+  // « Tir · 7’ · 3–3 », volley « Attaque réussie · Set 2 · 14–11 » (mêmes mots que la liste).
   const caption = (i: number) => {
     const a = actions[i]
     if (!a) return null
-    const min = minuteOf(a.temps)
     // ’ plutôt que ′ : le ′ de Barlow laisse un blanc avant le « · » (même choix que la maquette 62).
-    return [actionLabel(a), min ? `${min}’` : '', scoreText(scoreAfter(a))].filter(Boolean).join(' · ')
+    return [actionLabel(a), whenOf(a, '’'), scoreText(scoreAfter(a))].filter(Boolean).join(' · ')
   }
   const now = (cur !== undefined && caption(cur)) || (opened?.mode === 'whole' ? 'Match entier' : `${actions.length} action${actions.length > 1 ? 's' : ''}`)
   const noir = 'aspect-video w-full bg-black @2xl:rounded-md'
@@ -263,6 +263,7 @@ function MatchRow({
   const h = entryHead(e)
   const r = h.result ? RESULT[h.result] : undefined
   const facts = entryFacts(e, keeper)
+  const sets = entrySets(e)
   const where = [shortDate(e.date), h.home ? 'dom.' : 'ext.', h.competition, h.num ? `n° ${h.num}` : ''].filter(Boolean).join(' · ')
   const head = (
     <>
@@ -273,6 +274,7 @@ function MatchRow({
           {m && !m.confirme && canConfirm && <span className="rounded-full border border-line px-1.5 py-px text-[9px] font-bold text-muted">À confirmer</span>}
         </span>
         <span className="mt-0.5 block text-[11px] text-muted">{where}</span>
+        {sets && <span className="mt-0.5 block text-[11px] text-muted tabular-nums">{sets}</span>}
         {facts && <span className="mt-0.5 block text-[11.5px]">{facts}</span>}
       </span>
       <span className={`shrink-0 text-[13px] font-bold whitespace-nowrap tabular-nums ${r?.cls ?? ''}`} title={r && h.score ? `${r.label} ${scoreText(h.score)}` : undefined}>
@@ -341,9 +343,9 @@ function ActionRow({ a, disabled, on, onPlay }: { a: FilmedAction; disabled: boo
       onClick={onPlay}
       aria-current={on || undefined}
       className={`flex min-h-[40px] w-full items-center gap-2.5 rounded border bg-panel px-2 py-1.5 text-left text-xs hover:border-accent ${on ? 'border-accent bg-accent/10' : 'border-transparent'}`}
-      title={`${label}${min ? ` à la ${min}e minute` : ''} — jouer ce passage`}
+      title={`${label}${a.set ? ` au set ${a.set}` : min ? ` à la ${min}e minute` : ''} — jouer ce passage`}
     >
-      <span className="w-9 shrink-0 text-right font-bold text-muted tabular-nums">{min ? `${min}′` : ''}</span>
+      <span className="w-9 shrink-0 text-right font-bold text-muted whitespace-nowrap tabular-nums">{whenOf(a)}</span>
       <span className="min-w-0 flex-1 truncate font-bold">{label}</span>
       {s && <span className="shrink-0 text-muted tabular-nums">{s}</span>}
       <Icon name="play" className="h-3.5 w-3.5 shrink-0 text-accent" filled />

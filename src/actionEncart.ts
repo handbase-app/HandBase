@@ -28,6 +28,8 @@ export interface Encart {
   club?: string
   /** Minute de jeu (1 = première minute). */
   minute?: number
+  /** Volley : le set, à la place de la minute. */
+  set?: number
   /** Score après l'action, « 21–18 ». */
   score?: string
   /** Deuxième ligne : « Passe de Léo R. · tir à 9 m ». */
