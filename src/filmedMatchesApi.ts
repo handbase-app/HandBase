@@ -4,12 +4,15 @@ import { filmedFromEvents, matchVideo } from './playerMatchStats'
 import { clubVideoUrl } from './clubVideo'
 import { nomCourt } from './actionEncart'
 import type { CutTable } from './videoCut'
+import { demoVolleyMatches } from './demoVolleyMatches'
+import { currentSport } from './sportConfig'
 
 /*
  * Source des « Matchs filmés » (src/filmedMatches.ts).
  *
  * - Version d'essai et démonstration : trois matchs fictifs (clubs fictifs de la démonstration), lus sur une petite vidéo
- *   d'essai de 3 minutes servie par l'appli (public/essai/match-essai.mp4 : un terrain dessiné et un chronomètre).
+ *   d'essai de 3 minutes servie par l'appli (public/essai/match-essai.mp4 : un terrain dessiné et un chronomètre). Au volley
+ *   (29/12) : trois matchs de volley, score en sets et gestes notés (src/demoVolleyMatches.ts, match-essai-volley.mp4).
  * - Installation réelle (depuis le 16/12, maquette 61) : les événements de l'appareil dont la feuille de match relie la
  *   fiche et qui sont calés sur leur lien vidéo (HBEvent.matchSheet.sync + Video targetKind 'event', YouTube le plus
  *   souvent) : src/playerMatchStats.ts filmedFromEvents. Seulement la vidéo et les actions du joueur placées par le calage
@@ -179,10 +182,13 @@ export function demoMatches(p: Pick<Player, 'id' | 'club' | 'position' | 'sex'>,
 /** Adresse de la petite vidéo d'essai servie par l'appli (matchs fictifs, événements de la démonstration). */
 export const essaiVideoUrl = () => new URL(`${import.meta.env.BASE_URL}essai/match-essai.mp4`, window.location.href).href
 
+const volley = () => currentSport().sport === 'volley'
+const essaiVolleyUrl = () => new URL(`${import.meta.env.BASE_URL}essai/match-essai-volley.mp4`, window.location.href).href
+
 const demo: FilmedSource = {
   // Les événements calés (démonstration, ou ceux qu'on a créés dans l'essai) d'abord, puis les trois matchs fictifs.
-  list: async (p) => [...(await fromEvents(p)), ...demoMatches(p)],
-  videoUrl: async (code) => (code.startsWith('ESSAI') ? { url: essaiVideoUrl() } : eventVideoUrl(code)),
+  list: async (p) => [...(await fromEvents(p)), ...(volley() ? demoVolleyMatches(p) : demoMatches(p))],
+  videoUrl: async (code) => (code.startsWith('ESSAI') ? { url: volley() ? essaiVolleyUrl() : essaiVideoUrl() } : eventVideoUrl(code)),
 }
 
 /** Essai et démonstration : chaque fiche a ses trois matchs filmés fictifs, même sans feuille de match. */
