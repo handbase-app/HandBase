@@ -41,6 +41,10 @@ assert.equal(scoreAfter(a({})), undefined)
 
 // Libellés neutres
 assert.equal(actionLabel({ type: 'perte' }), 'Possession perdue')
+// Précisions de Studio (maquette 99) ; sans mot prévu, le mot neutre reste.
+assert.equal(actionLabel({ type: 'perte', sous: 'marcher' }), 'Marcher')
+assert.equal(actionLabel({ type: 'perte', sous: 'passe' }), 'Possession perdue')
+assert.equal(actionLabel({ type: 'defense', sous: 'int' }), 'Interception')
 assert.equal(actionLabel({ type: '7m', role: 'tireur' }), 'Tir 7 m')
 assert.equal(actionLabel({ type: '7m', role: 'gardien' }), 'Arrêt 7 m')
 assert.equal(actionLabel({ type: 'intervalle' }), 'Action')

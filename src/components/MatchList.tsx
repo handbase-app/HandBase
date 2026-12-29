@@ -172,6 +172,7 @@ function PlayerZone({
         qui,
         minute: minuteOf(a.temps),
         score: scoreText(scoreAfter(a)) || undefined,
+        plus: a.plus,
         teinte: sorteOf(a),
       })),
     [actions, qui],

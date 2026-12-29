@@ -1,6 +1,7 @@
 // Test de l'encart de l'action en cours (maquette 76) : npx jiti tools/test-encart-actions.ts
 import { APRES, AVANT, derouleOf, encartAt, nomCourt, type Encart } from '../src/actionEncart'
-import type { MatchSheet } from '../src/matchSheet'
+import { toStored, type MatchSheet } from '../src/matchSheet'
+import { filmedFromEvent, matchLineOf } from '../src/playerMatchStats'
 
 let fail = 0
 const eq = (what: string, got: unknown, want: unknown) => {
@@ -52,6 +53,61 @@ eq('son but', d[0], { instant: 300, texte: 'But', qui: 'Hugo M.', minute: 3, sco
 eq('adversaire avec club', d[1], { instant: 2600, texte: '2 minutes', qui: 'Léo R.', club: 'Lorgues', minute: 38, score: '18–17', teinte: 'sanction' })
 eq('sans fiche : numéro', d[2].qui, 'n° 11')
 eq('temps mort : équipe', [d[3].qui, d[3].club], [undefined, 'Lorgues'])
+
+// Actions pointées dans Studio (maquette 99, idée B) : deuxième ligne, actions absentes de la feuille, tir et arrêt réunis.
+const ms2: MatchSheet = {
+  v: 1,
+  halfMin: 30,
+  importedAt: '',
+  home: 'Saint-Raphaël',
+  away: 'Lorgues',
+  players: [...ms.players, { side: 'home', num: '16', playerId: 'p-sacha', gk: true }, { side: 'home', num: '4', playerId: 'p-adam' }],
+  actions: [
+    { t: 60, p: 1, s: [1, 0], k: 'but', side: 'home', pl: 0 },
+    { t: 200, p: 1, s: [1, 0], k: 'tir', side: 'away', pl: 1 },
+    { t: 202, p: 1, s: [1, 0], k: 'arret', side: 'home', pl: 3 },
+    { t: 300, p: 1, s: [1, 0], k: 'tir', side: 'away', pl: 2 },
+    { t: 301, p: 1, s: [1, 0], k: 'arret', side: 'home', pl: 3 },
+    { t: 400, p: 1, s: [1, 1], k: 'but', side: 'away', pl: 2 },
+  ],
+  sync: {
+    url: 'https://exemple.fr/v.mp4',
+    marks: { s1: 0 },
+    studio: {
+      a: [
+        { v: 330.4, t: 330, k: 'defense', s: 'int', e: 'home', n: 9 },
+        { v: 310, t: 310, k: 'perte', s: 'marcher', e: 'away', n: 7 },
+        { v: 350, t: 350, k: 'perte', e: 'home' },
+        { v: 360, t: 360, k: 'type_futur', e: 'home', n: 9 },
+      ],
+      d: { '1:60:1-0:but:0': { p: 4, z: '9m_c' }, '1:200:1-0:tir:0': { z: 'aile_g' }, '1:300:1-0:tir:0': { r: 'pot' }, '1:400:1-1:but:0': { p: 99, z: 'ca' } },
+    },
+  },
+}
+Object.assign(names, { 'p-sacha': 'Sacha P.', 'p-adam': 'Adam B.' })
+const nom = (id: string) => names[id]
+const d2 = derouleOf(ms2, (i) => ms2.actions[i].t, 'home', nom)
+eq('déroulé avec Studio', d2.map((e) => [e.texte, e.qui, e.club, e.plus].filter(Boolean).join(' | ')), [
+  'But | Hugo M. | Passe d’Adam B. · tir à 9 m',
+  'Tir | Léo R. | Lorgues | Arrêté par Sacha P. · aile gauche',
+  'Tir | n° 11 | Lorgues | Sur le poteau',
+  'Arrêt | Sacha P.',
+  'Marcher | Léo R. | Lorgues',
+  'Interception | Hugo M.',
+  'Possession perdue | Saint-Raphaël',
+  'But | n° 11 | Lorgues | Contre-attaque',
+])
+eq('action pointée : minute, pas de score', d2[5], { instant: 330, texte: 'Interception', qui: 'Hugo M.', minute: 6, teinte: 'defense' })
+
+const ev = { id: 'ev1', date: '2026-11-28', matchSheet: ms2 }
+const de = (id: string, avecNoms = true) => filmedFromEvent(ev, [], id, undefined, avecNoms ? nom : undefined)!.actions
+eq('ses passages : but et interception', de('p-hugo').map((a) => [a.type, a.sous, a.plus]), [['but', undefined, 'Passe d’Adam B. · tir à 9 m'], ['defense', 'int', undefined]])
+eq('passeur', de('p-adam').map((a) => [a.type, a.role, a.instant, a.plus]), [['passe_decisive', 'passeur', 60, 'But de Hugo M.']])
+eq('gardien : ses deux arrêts', de('p-sacha').map((a) => [a.type, a.plus]), [['arret', 'Tir de Léo R. · aile gauche'], ['arret', undefined]])
+eq('adversaire', de('p-leo').map((a) => a.type), ['tir', 'perte'])
+eq('sans noms : pas de deuxième ligne', de('p-hugo', false).map((a) => a.plus), [undefined, undefined])
+eq('chiffres du match : ceux de la feuille', matchLineOf(ev, [], 'p-hugo')?.tirs, 1)
+eq('réimport de la feuille : gardées', toStored({ home: '', away: '', roster: [], actions: [], warnings: [] }, [], ms2).sync?.studio, ms2.sync!.studio)
 
 if (fail) {
   console.error(`test-encart-actions : ${fail} échec(s)`)

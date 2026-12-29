@@ -1,5 +1,5 @@
 import type { HBEvent, Player, Video } from './db'
-import type { MatchSheet, Side, StoredAction, StoredPlayer } from './matchSheet'
+import { actionKeys, type MatchSheet, type MatchSync, type Side, type StoredAction, type StoredPlayer, type StudioDetail, type StudioPoint } from './matchSheet'
 
 /*
  * Démonstration et essai (16/12, maquette 61) : une poule FICTIVE de 4 clubs fictifs (ceux de src/demo.ts), aller-retour,
@@ -133,6 +133,28 @@ export function buildDemoSheet(home: { name: string; ids: { id: string; gk: bool
   return { v: 1, code, competition: DEMO_COMPETITION, home: home.name, away: away.name, score: [score[0], score[1]], time: '16:00', halfMin: HALF, players, actions, importedAt: '2026-12-13T08:00:00.000Z' }
 }
 
+/** Quelques actions « pointées dans Studio » (src/studioActions.ts) : passeurs et endroits des buts, et une action sur huit. */
+function demoStudio(ms: MatchSheet, side: Side): NonNullable<MatchSync['studio']> {
+  const keys = actionKeys(ms.actions)
+  const nums = ms.players.filter((p) => p.side === side && !p.gk).map((p) => Number(p.num))
+  const zones = ['9m_c', 'aile_g', '6m_c', 'aile_d', '9m_g']
+  const sortes: [string, string?][] = [['perte', 'marcher'], ['defense', 'int'], ['7m_obtenu'], ['perte', 'faute'], ['perte'], ['defense', 'ctr']]
+  const d: Record<string, StudioDetail> = {}
+  const a: StudioPoint[] = []
+  ms.actions.forEach((x, i) => {
+    if (x.k === 'but' && x.side === side && x.pl !== undefined) {
+      const p = nums[(i * 3) % nums.length]
+      d[keys[i]] = { ...(p !== Number(ms.players[x.pl].num) ? { p } : {}), z: zones[i % zones.length] }
+    }
+    if (i % 8 !== 4) return
+    const [k, s] = sortes[a.length % sortes.length]
+    const demi = HALF * 60
+    const v = x.t < demi ? 4 + (x.t * 82) / demi : 92 + ((x.t - demi) * 82) / demi
+    a.push({ v: Math.round(v * 10) / 10 + 1, t: x.t + 20, k, ...(s ? { s } : {}), e: side, n: nums[a.length % 3] })
+  })
+  return { a, d }
+}
+
 /**
  * Les 12 matchs de la poule fictive (événements) et les liens vidéo des 3 derniers matchs du premier club. `players` : les
  * fiches fictives de la démonstration (club, poste) ; `videoUrl` : la vidéo d'essai servie par l'appli.
@@ -169,7 +191,7 @@ export function buildDemoMatches(players: Pick<Player, 'id' | 'club' | 'position
       if (filmed) {
         const vid = `${PREFIX}vid-match-${n}`
         // Repères de période ramenés dans la vidéo d'essai (3 minutes) : chaque action y tombe dans l'ordre du match.
-        ev.matchSheet = { ...sheet, sync: { videoId: vid, url: videoUrl, marks: { s1: 4, e1: 86, s2: 92, e2: 174 } } }
+        ev.matchSheet = { ...sheet, sync: { videoId: vid, url: videoUrl, marks: { s1: 4, e1: 86, s2: 92, e2: 174 }, studio: demoStudio(sheet, x === 0 ? 'home' : 'away') } }
         videos.push({ id: vid, targetKind: 'event', targetId: id, url: videoUrl, title: `${clubs[x]} – ${clubs[y]} (vidéo d’essai)`, createdByName: 'Coach Paul', updatedAt: now })
       }
       events.push(ev)

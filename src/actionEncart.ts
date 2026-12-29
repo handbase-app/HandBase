@@ -1,5 +1,7 @@
-import type { Sorte } from './actionFrise'
+import { sorteOf, type Sorte } from './actionFrise'
+import { actionLabel } from './filmedMatches'
 import type { ActionKind, MatchSheet, Side } from './matchSheet'
+import { joueurDe, nomDe, pointsOf, precisionsOf } from './studioActions'
 
 /*
  * Encart de l'action en cours, en bas au milieu de la vidéo (maquette 76, validée le 21/12 : « Oui à tout »).
@@ -7,6 +9,8 @@ import type { ActionKind, MatchSheet, Side } from './matchSheet'
  * après. Ses actions quand on les enchaîne ; tout le déroulé de la feuille (les deux équipes) sur le match entier, la frise
  * restant celle du joueur. Noms : prénom + initiale, adversaires compris, avec leur club ; un joueur sans fiche reliée :
  * son numéro. Un point de la couleur de la frise (sanctions en rouge).
+ * Deuxième ligne, seulement si l'on en sait plus (maquette 99, idée B, 29/12) : « Passe de Léo R. · tir à 9 m », « Arrêté par
+ * Sacha P. » ; et les actions pointées dans Studio que la feuille n'a pas (« Marcher », « Interception ») : studioActions.ts.
  * Calculs purs (test : npx jiti tools/test-encart-actions.ts) ; affichage : src/components/SimplePlayer.tsx.
  */
 
@@ -26,6 +30,8 @@ export interface Encart {
   minute?: number
   /** Score après l'action, « 21–18 ». */
   score?: string
+  /** Deuxième ligne : « Passe de Léo R. · tir à 9 m ». */
+  plus?: string
   teinte: Teinte
 }
 
@@ -84,25 +90,37 @@ const minuteDe = (t: number) => (t < 0 ? undefined : Math.floor(t / 60) + 1)
 
 /**
  * Déroulé complet d'une feuille calée, en encarts : chaque ligne placée sur la vidéo (`instantOf(i)`, vidéo entière), les
- * deux équipes. `cote` : côté du joueur de la fiche (le club est écrit pour l'autre côté) ; `nameOf` : nom court d'une fiche.
+ * deux équipes, et les actions pointées dans Studio. Un tir et l'arrêt du même moment : un seul encart, celui du tir. `cote` : côté du joueur de la fiche (le club est écrit pour l'autre côté) ; `nameOf` : nom court d'une fiche.
  */
 export function derouleOf(
-  ms: Pick<MatchSheet, 'actions' | 'players' | 'home' | 'away'>,
+  ms: Pick<MatchSheet, 'actions' | 'players' | 'home' | 'away' | 'sync'>,
   instantOf: (i: number) => number | undefined,
   cote: Side,
   nameOf: (playerId: string) => string | undefined,
 ): Encart[] {
   const out: Encart[] = []
+  const pr = precisionsOf(ms)
+  const equipe = (side?: Side) => (side === 'home' ? ms.home : side === 'away' ? ms.away : undefined)
+  const fondus = new Set<number>()
+  for (const [tir, arret] of pr.arretDe) {
+    const [v, w] = [instantOf(tir), instantOf(arret)]
+    if (v !== undefined && w !== undefined && Math.abs(v - w) <= AVANT + APRES) fondus.add(arret)
+  }
   ms.actions.forEach((a, i) => {
     const texte = TEXTE[a.k]
     const v = instantOf(i)
-    if (!texte || v === undefined || !isFinite(v)) return
+    if (!texte || fondus.has(i) || v === undefined || !isFinite(v)) return
     const sp = a.pl !== undefined ? ms.players[a.pl] : undefined
     const side = sp?.side ?? a.side
-    const qui = sp ? ((sp.playerId && nameOf(sp.playerId)) || (sp.num ? `n° ${sp.num}` : undefined)) : undefined
-    const team = side === 'home' ? ms.home : side === 'away' ? ms.away : undefined
+    const qui = nomDe(ms, a.pl, nameOf)
+    const team = equipe(side)
     const club = team && (side !== cote || !sp) ? team : undefined
-    out.push({ instant: Math.round(v), texte, qui, club, minute: minuteDe(a.t), score: `${a.s[0]}–${a.s[1]}`, teinte: TEINTE[a.k] })
+    out.push({ instant: Math.round(v), texte, qui, club, minute: minuteDe(a.t), score: `${a.s[0]}–${a.s[1]}`, plus: pr.plus(i, nameOf), teinte: TEINTE[a.k] })
   })
+  for (const p of pointsOf(ms.sync)) {
+    const pl = joueurDe(ms, p.e, p.n)
+    const club = p.e !== cote || pl === undefined ? equipe(p.e) : undefined
+    out.push({ instant: Math.round(p.v), texte: actionLabel({ type: p.k, sous: p.s }), qui: nomDe(ms, pl, nameOf), club, minute: p.t === undefined ? undefined : minuteDe(p.t), teinte: sorteOf({ type: p.k }) })
+  }
   return out.sort((x, y) => x.instant - y.instant)
 }

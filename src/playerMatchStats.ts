@@ -1,6 +1,7 @@
 import { CLIP_DUR, CLIP_LEAD, sheetPlayersOf, timelineOf, type ActionKind, type MatchSheet, type Side, type StoredAction } from './matchSheet'
 import type { FilmedAction, FilmedMatch } from './filmedMatches'
 import { derouleOf } from './actionEncart'
+import { joueurDe, pointsOf, precisionsOf } from './studioActions'
 import type { StudioRole, StudioType } from './filmedMatches'
 
 /*
@@ -405,15 +406,33 @@ export function filmedFromEvent(
   // Action absente de la vidéo (« Ignorer » du séquençage, ou vidéo commencée après le coup d'envoi) : ni passage à lire, ni
   // encart, ni trait de frise ; elle reste dans les statistiques du match.
   const at = (i: number) => (ms.sync?.skip?.[tl.keys[i]] ? undefined : tl.at(i))
-  const actions: FilmedAction[] = ms.actions.flatMap((a, i) => {
+  const pr = precisionsOf(ms)
+  const passage = (v: number) => {
+    const debut = Math.max(0, Math.round(v - CLIP_LEAD))
+    return { instant: Math.round(v), debut, fin: debut + CLIP_DUR }
+  }
+  const equipe = sp.side === 'home' ? 'R' : 'V'
+  // Deuxième ligne de l'encart : seulement avec les noms (elle n'est pas lue pour compter).
+  const plusDe = (plus?: string) => (nameOf && plus ? { plus } : {})
+  const actions: FilmedAction[] = ms.actions.flatMap((a, i): FilmedAction[] => {
+    const v = at(i)
+    if (v === undefined) return []
+    // Passeur du but (Studio) : une action de plus pour lui, au moment du but.
+    const passeur = pr.passeurDe(i)
+    if (passeur !== undefined && pls.includes(passeur))
+      return [{ ...passage(v), temps: a.t, type: 'passe_decisive', role: 'passeur', equipe, ...plusDe(pr.plusPasseur(i, nameOf)) }]
     if (a.pl === undefined || !pls.includes(a.pl)) return []
     const st = studioOf(a.k)
-    const v = at(i)
-    if (!st || v === undefined) return []
+    if (!st) return []
     const side: Side = a.side ?? ms.players[a.pl]?.side ?? sp.side
-    const debut = Math.max(0, Math.round(v - CLIP_LEAD))
-    return [{ instant: Math.round(v), debut, fin: debut + CLIP_DUR, temps: a.t, type: st.type, role: st.role, scoreAvant: scoreBefore(a, side), equipe: side === 'home' ? 'R' : 'V' }]
+    return [{ ...passage(v), ...plusDe(pr.plus(i, nameOf)), temps: a.t, type: st.type, role: st.role, scoreAvant: scoreBefore(a, side), equipe: side === 'home' ? 'R' : 'V' }]
   })
+  // Ses actions pointées dans Studio, absentes de la feuille : passages à regarder et traits de frise ; jamais comptées dans
+  // les chiffres du match, qui restent ceux de la feuille.
+  for (const p of pointsOf(ms.sync)) {
+    const pl = joueurDe(ms, p.e, p.n)
+    if (pl !== undefined && pls.includes(pl)) actions.push({ ...passage(p.v), ...(p.t !== undefined ? { temps: p.t } : {}), type: p.k, ...(p.s ? { sous: p.s } : {}), equipe })
+  }
   const num = Number(sp.num)
   return {
     code: ev.id,

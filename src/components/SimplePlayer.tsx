@@ -14,7 +14,7 @@ import { echelle, plusProche, SORTE_LABEL, SORTES, type Sorte } from '../actionF
 import { encartAt, type Encart, type Teinte } from '../actionEncart'
 
 /** Couleur de chaque sorte de trait de la frise (maquette 75). */
-const SORTE_BG: Record<Sorte, string> = { but: 'bg-[#4CC3F5]', tir: 'bg-white/85', passe: 'bg-[#FFC857]', arret: 'bg-[#7FE3A8]', autre: 'bg-white/45' }
+const SORTE_BG: Record<Sorte, string> = { but: 'bg-[#4CC3F5]', tir: 'bg-white/85', passe: 'bg-[#FFC857]', arret: 'bg-[#7FE3A8]', defense: 'bg-[#7FE3A8]', autre: 'bg-white/45' }
 /** Point de l'encart (maquette 76) : couleurs de la frise, sanctions en rouge. */
 const TEINTE_BG: Record<Teinte, string> = { ...SORTE_BG, sanction: 'bg-[#FF6B6B]' }
 
@@ -479,17 +479,25 @@ export default function SimplePlayer({
             )}
 
             {encVu && (
-              // Encart de l'action en cours (maquette 76) : en bas au milieu, au-dessus de la frise, entre ralenti et plein écran.
+              // Encart de l'action en cours (maquette 76) : en bas au milieu, au-dessus de la frise, entre ralenti et plein écran ;
+              // deuxième ligne seulement si l'on en sait plus (maquette 99, idée B).
               <div
                 aria-live="polite"
-                className={`pointer-events-none absolute left-1/2 flex max-w-[calc(100%-7rem)] -translate-x-1/2 items-center gap-1 rounded-2xl bg-[rgba(10,18,32,0.82)] py-1 pr-2 pl-1.5 whitespace-nowrap text-white shadow-lg backdrop-blur-sm transition-opacity duration-300 ${E ? 'bottom-11' : 'bottom-3'} ${fs ? 'text-base' : 'text-xs'} ${enc ? 'opacity-100' : 'opacity-0'}`}
+                className={`pointer-events-none absolute left-1/2 max-w-[calc(100%-7rem)] -translate-x-1/2 rounded-2xl bg-[rgba(10,18,32,0.82)] py-1 pr-2 pl-1.5 whitespace-nowrap text-white shadow-lg backdrop-blur-sm transition-opacity duration-300 ${E ? 'bottom-11' : 'bottom-3'} ${fs ? 'text-base' : 'text-xs'} ${enc ? 'opacity-100' : 'opacity-0'}`}
               >
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${TEINTE_BG[encVu.teinte]}`} aria-hidden />
-                <span className="truncate font-bold">{[encVu.texte, encVu.qui].filter(Boolean).join(' · ')}</span>
-                {encVu.club && <span className="shrink-0 truncate rounded-md bg-white/15 px-1.5 text-[0.8em] font-bold">{encVu.club}</span>}
-                {(encVu.minute || encVu.score) && (
-                  <span className="shrink-0 text-[0.9em] font-semibold text-white/70 tabular-nums">{[encVu.minute ? `${encVu.minute}’` : '', encVu.score].filter(Boolean).join(' · ')}</span>
-                )}
+                <div className="flex items-center gap-1">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${TEINTE_BG[encVu.teinte]}`} aria-hidden />
+                  {/* Place comptée : le club se raccourcit d'abord, puis l'action ; le nom du joueur reste entier. */}
+                  <span className="flex min-w-0 font-bold whitespace-pre">
+                    <span className="truncate">{encVu.texte}</span>
+                    {encVu.qui && <span className="shrink-0"> · {encVu.qui}</span>}
+                  </span>
+                  {encVu.club && <span className="min-w-9 shrink-[9999] truncate rounded-md bg-white/15 px-1.5 text-[0.8em] font-bold">{encVu.club}</span>}
+                  {(encVu.minute || encVu.score) && (
+                    <span className="shrink-0 text-[0.9em] font-semibold text-white/70 tabular-nums">{[encVu.minute ? `${encVu.minute}’` : '', encVu.score].filter(Boolean).join(' · ')}</span>
+                  )}
+                </div>
+                {encVu.plus && <div className="truncate pl-3.5 text-[0.92em] font-semibold text-[#cfe6f7]">{encVu.plus}</div>}
               </div>
             )}
             {E && frise && (
