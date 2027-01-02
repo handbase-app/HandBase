@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { useSessionState } from '../components/PlayerFilter'
 import { Link } from 'react-router-dom'
+import { useEntryState } from '../backNav'
 import { buildFeed, FEED_KINDS, FEED_TABLES, feedSeen, markFeedSeen, upcomingEvents, type FeedItem, type FeedKind } from '../feed'
 import { myDepartments } from '../roles'
 import { useAlerts } from '../alerts'
@@ -10,8 +11,16 @@ import { useThrottledQuery } from '../live'
 import { localDay } from '../db'
 import { EVENT_TYPES } from './Evaluate'
 import { Icon } from '../components/ui'
+import { LoadMore, useGrowth } from '../components/InfiniteList'
+import { olderDays } from '../listWindow'
+import { useLevels, useUnits } from '../installation'
+import { eventLevelOrStage } from '../eventLevels'
+import { LevelStripe } from '../components/LevelRing'
 
-const PREFS_KEY = 'handbase.feedPrefs'
+/** Période la plus longue lue en descendant (le fil s'arrête là : trois ans). */
+const OLDEST_DAYS = 3 * 365
+
+const PREFS_KEY = 'nextar.feedPrefs'
 type Prefs = { kinds: FeedKind[]; hideMine: boolean; sector: boolean; follows: boolean }
 const DEFAULT_PREFS: Prefs = { kinds: [], hideMine: false, sector: false, follows: false }
 const readPrefs = (): Prefs => {
@@ -40,20 +49,22 @@ function dayLabel(day: string) {
 /** `withDay` : l'heure seule aujourd'hui, sinon « hier » ou la date (encadré de l'accueil). */
 function Row({ it, seen, withDay = false }: { it: FeedItem; seen: number; withDay?: boolean }) {
   const today = it.day === localDay(Date.now())
+  // Groupe ou événement : liseré de son niveau à gauche (maquette 13), le contenu un peu en retrait pour ne pas le toucher.
   const body = (
-    <div className="flex gap-2.5 py-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-panel-2 text-muted">
-        <Icon name={icon(it.kind)} />
+    <div className={`relative flex items-start gap-[11px] overflow-hidden py-[9px] ${it.level ? 'pl-3' : ''}`}>
+      <LevelStripe level={it.level} />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-panel-2 text-muted">
+        <Icon name={icon(it.kind)} className="h-[17px] w-[17px]" />
       </span>
-      <div className="min-w-0 flex-1 text-xs">
+      <div className="min-w-0 flex-1 text-[13.5px] leading-[1.3]">
         <div>
           {it.author && <b>{it.author} · </b>}
           {it.author ? it.text : it.text.charAt(0).toUpperCase() + it.text.slice(1)}
-          {it.time > seen && !it.mine && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" title="Nouveau" />}
+          {it.time > seen && !it.mine && <span className="ml-[5px] inline-block h-[7px] w-[7px] rounded-full bg-marque align-middle" title="Nouveau" />}
         </div>
-        {it.detail && <div className="truncate text-[11px] text-muted">{it.detail}</div>}
+        {it.detail && <div className="mt-px truncate text-xs text-muted">{it.detail}</div>}
       </div>
-      <span className="shrink-0 text-[10px] text-muted">
+      <span className="shrink-0 pt-0.5 text-[11px] text-muted">
         {!withDay || today ? time(it.time) : dayLabel(it.day) === 'Hier' ? 'hier' : new Date(it.time).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
       </span>
     </div>
@@ -69,33 +80,40 @@ function Row({ it, seen, withDay = false }: { it: FeedItem; seen: number; withDa
 
 function Upcoming({ n, className = '' }: { n: number; className?: string }) {
   const evs = useLiveQuery(() => upcomingEvents(n), [n], [])
+  // Niveau de l'organisateur : liseré de la carte (maquette 13), comme la liste des événements.
+  const units = useUnits()
+  const levels = useLevels()
   const today = localDay(Date.now())
   if (!evs.length) return null
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       {evs.map((e) => {
         const d = new Date(e.date + 'T00:00:00')
+        const isToday = e.date === today
         return (
-          <div key={e.id} className="flex items-center gap-2 rounded-lg border border-line bg-panel-2 pr-2 hover:border-accent">
-          <Link to={`/evenements/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2">
-            <div className="w-10 shrink-0 text-center leading-tight">
-              <div className="text-[9px] font-bold text-muted uppercase">{d.toLocaleDateString('fr-FR', { weekday: 'short' })}</div>
-              <div className="text-base font-extrabold text-accent">{d.getDate()}</div>
-              <div className="text-[9px] text-muted">{d.toLocaleDateString('fr-FR', { month: 'short' })}</div>
-            </div>
-            <div className="min-w-0 text-xs">
-              <div className="truncate font-bold">{e.name}</div>
-              <div className="truncate text-[11px] text-muted">
-                {[EVENT_TYPES.find((t) => t.value === e.type)?.label, e.place].filter(Boolean).join(' · ')}
+          // Charte de la suite (06/12/2026) : carte d'événement sur le fond de l'écran, le jour en gros (Barlow Condensed),
+          // « auj. » et la marque le jour même ; « Évaluer » sur la carte du jour (plus d'onglet Évaluer).
+          <div key={e.id} className="relative flex items-center gap-2 overflow-hidden rounded-[14px] border border-line bg-bg pr-3 transition hover:border-marque/60">
+            <LevelStripe level={eventLevelOrStage(e, units, levels)} />
+            <Link to={`/evenements/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3">
+              <div className={`w-[46px] shrink-0 text-center leading-none ${isToday ? 'text-marque-forte' : ''}`}>
+                <b className="block font-cond text-2xl leading-none font-extrabold">{d.getDate()}</b>
+                <small className={`text-[10.5px] font-bold tracking-[0.6px] uppercase ${isToday ? '' : 'text-muted'}`}>
+                  {isToday ? 'auj.' : d.toLocaleDateString('fr-FR', { month: 'short' })}
+                </small>
               </div>
-            </div>
-          </Link>
-          {/* Le jour J : on note directement (il n'y a plus d'onglet Évaluer). */}
-          {e.date === today && (
-            <Link to={`/evaluer?evenement=${e.id}`} className="btn-primary shrink-0 px-3 py-1.5 text-xs">
-              Évaluer
+              <div className="min-w-0">
+                <div className="truncate text-[14.5px] font-bold">{e.name}</div>
+                <div className="truncate text-[13px] text-muted">
+                  {[isToday ? null : d.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()), EVENT_TYPES.find((t) => t.value === e.type)?.label, e.place].filter(Boolean).join(' · ')}
+                </div>
+              </div>
             </Link>
-          )}
+            {isToday && (
+              <Link to={`/evaluer?evenement=${e.id}`} className="btn-primary min-h-[34px] shrink-0 rounded-[11px] px-3 text-[13.5px]">
+                Évaluer
+              </Link>
+            )}
           </div>
         )
       })}
@@ -110,14 +128,16 @@ export function HomeFeed() {
   const items = useThrottledQuery(() => buildFeed({ days: 14, alerts }), [alerts], FEED_TABLES, undefined, [])
   const fresh = items.filter((i) => i.time > seen && !i.mine).length
   return (
-    <div className="card flex w-full flex-col gap-3 p-4">
+    <div className="card flex w-full flex-col gap-2 p-3.5">
       <div className="flex items-center justify-between">
-        <div className="section-title mb-0">
+        {/* Sur-titre de la charte : petites capitales espacées, éclair devant, pastille « n nouveaux ». */}
+        <div className="surtitre">
+          <Icon name="famBolt" className="h-[15px] w-[15px]" />
           Quoi de neuf
-          {fresh > 0 && <span className="ml-2 rounded-full bg-accent px-1.5 py-px text-[10px] text-white normal-case">{fresh > 99 ? '99+' : fresh} nouveau{fresh > 1 ? 'x' : ''}</span>}
+          {fresh > 0 && <span className="chip-m px-[7px] py-px text-[11.5px] tracking-normal normal-case">{fresh > 99 ? '99+' : fresh} nouveau{fresh > 1 ? 'x' : ''}</span>}
         </div>
-        <Link to="/actualite" className="text-[11px] font-bold text-accent">
-          Tout voir →
+        <Link to="/actualite" className="text-[13px] font-bold text-marque-forte">
+          Tout voir
         </Link>
       </div>
       {/* Ordinateur : prochains événements à gauche, nouveautés à droite (le cadre prend toute la largeur). */}
@@ -140,10 +160,11 @@ export function HomeFeed() {
 /** Page « Quoi de neuf » : tout le fil, jour par jour. */
 export default function Feed() {
   // La pastille compte ce qui est arrivé depuis la visite précédente.
-  const [seen] = useState(feedSeen)
+  // Gardée avec l'entrée de l'historique : au retour d'une fiche, les mêmes nouveautés restent marquées.
+  const [seen] = useEntryState('actualite.vu', feedSeen)
   useEffect(() => markFeedSeen(), [])
   // Période affichée : retrouvée au retour d'une fiche (pendant la session).
-  const [days, setDays] = useSessionState('handbase.actualite.days', 30)
+  const [days, setDays] = useSessionState('nextar.actualite.days', 30)
   const [prefs, setPrefs] = useState(readPrefs)
   useEffect(() => {
     try {
@@ -157,11 +178,14 @@ export default function Feed() {
   // « Mes suivis » : seulement les joueurs suivis (un par un ou par leurs groupes).
   const follows = useFollows()
   const only = prefs.follows ? (follows?.followed ?? NO_ONE) : undefined
-  const items = useThrottledQuery(
-    () => buildFeed({ days, sector: hasSector && prefs.sector, alerts, only }),
+  // Période lue avec son résultat : tant que la nouvelle n'est pas là, on n'en demande pas une autre.
+  const feed = useThrottledQuery(
+    async () => ({ days, items: await buildFeed({ days, sector: hasSector && prefs.sector, alerts, only }) }),
     [days, prefs.sector, hasSector, alerts, only],
     FEED_TABLES,
   )
+  const items = feed?.items
+  const grew = useGrowth()
   const shown = (items ?? []).filter((i) => (!prefs.kinds.length || prefs.kinds.includes(i.kind)) && !(prefs.hideMine && i.mine))
   const byDay = new Map<string, FeedItem[]>()
   for (const it of shown) byDay.set(it.day, [...(byDay.get(it.day) ?? []), it])
@@ -231,9 +255,8 @@ export default function Feed() {
               )}
             </p>
           )}
-          <button className="btn-ghost text-xs" onClick={() => setDays((d) => d + 60)}>
-            Voir plus ancien
-          </button>
+          {/* Plus ancien en descendant : 60 jours de plus à l'approche du bas (jusqu'à OLDEST_DAYS). */}
+          <LoadMore more={days < OLDEST_DAYS} busy={feed?.days !== days} at={feed?.days} onMore={() => setDays((d) => olderDays(d, grew(items?.length ?? 0), OLDEST_DAYS))} label="Voir plus ancien" />
         </>
       )}
     </div>

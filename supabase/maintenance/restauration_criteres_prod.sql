@@ -1,4 +1,4 @@
--- HandBase (base réelle) : restauration des critères modifiés par un administrateur, écrasés par l'import
+-- Nextar (base réelle) : restauration des critères modifiés par un administrateur, écrasés par l'import
 -- du fichier de démo le 12/10/2026 vers 16 h 07. Valeurs reprises du journal (hb_audit, colonne « avant »).
 -- On garde l'ordre issu de l'import et le champ importedAt ; on remet libellés, descriptions, postes et mode rapide,
 -- et on réaffiche les 5 critères créés par l'administrateur que l'import en mode « Remplacer » avait masqués.

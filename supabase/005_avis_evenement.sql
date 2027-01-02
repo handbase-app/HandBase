@@ -1,4 +1,4 @@
--- HandBase : un avis doit toujours être rattaché à un événement.
+-- Nextar : un avis doit toujours être rattaché à un événement.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 004_audit.sql.
 -- (Les avis existants sans événement restent lisibles et peuvent être supprimés.)
 

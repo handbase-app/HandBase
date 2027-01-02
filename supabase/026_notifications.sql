@@ -1,4 +1,4 @@
--- HandBase : notifications sur le téléphone (web push).
+-- Nextar : notifications sur le téléphone (web push).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 025_nom_prenom.sql,
 -- et APRÈS avoir déployé la fonction « notify » et créé ses secrets (voir README, « Notifications »).
 --
@@ -232,7 +232,7 @@ begin
     raise exception 'Aucun téléphone abonné pour ce compte';
   end if;
   insert into public.hb_notifications (user_id, kind, group_key, title, body, url)
-  values (auth.uid(), 'test', 'test', 'HandBase', 'Les notifications fonctionnent sur ce téléphone.', '/');
+  values (auth.uid(), 'test', 'test', 'Nextar', 'Les notifications fonctionnent sur ce téléphone.', '/');
 end $$;
 
 revoke all on function public.hb_notify(uuid, text, text, text, text, text, text) from public, anon, authenticated;
@@ -251,8 +251,8 @@ do $$
 begin
   create extension if not exists pg_cron;
   create extension if not exists pg_net;
-  perform cron.unschedule('handbase-notify') where exists (select 1 from cron.job where jobname = 'handbase-notify');
-  perform cron.schedule('handbase-notify', '*/2 * * * *', $job$
+  perform cron.unschedule('nextar-notify') where exists (select 1 from cron.job where jobname = 'nextar-notify');
+  perform cron.schedule('nextar-notify', '*/2 * * * *', $job$
     select net.http_post(
       url := (select decrypted_secret from vault.decrypted_secrets where name = 'hb_notify_url'),
       headers := jsonb_build_object('Content-Type', 'application/json',
@@ -260,8 +260,8 @@ begin
       body := '{}'::jsonb)
     where exists (select 1 from public.hb_notifications where sent_at is null)
   $job$);
-  perform cron.unschedule('handbase-rappels') where exists (select 1 from cron.job where jobname = 'handbase-rappels');
-  perform cron.schedule('handbase-rappels', '0 16 * * *', 'select public.hb_enqueue_reminders()');
+  perform cron.unschedule('nextar-rappels') where exists (select 1 from cron.job where jobname = 'nextar-rappels');
+  perform cron.schedule('nextar-rappels', '0 16 * * *', 'select public.hb_enqueue_reminders()');
   raise notice 'Tâches programmées : envoi toutes les 2 minutes, rappels chaque jour.';
 exception when others then
   raise notice 'Tâches non programmées (%) : activer pg_cron et pg_net (Database > Extensions), puis relancer ce script.', sqlerrm;

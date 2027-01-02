@@ -1,5 +1,5 @@
 {
-  "name": "handbase",
+  "name": "nextar",
   "private": true,
   "license": "UNLICENSED",
   "version": "0.0.0",
@@ -12,6 +12,8 @@
     "dev:test": "vite --mode test --port 5176 --host"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@supabase/supabase-js": "^2.109.0",
     "d3-geo": "^3.1.1",
     "dexie": "^4.4.6",
@@ -20,7 +22,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "sql.js": "^1.14.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

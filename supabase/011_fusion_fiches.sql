@@ -1,4 +1,4 @@
--- HandBase : fusion de deux fiches joueur (doublons, fiche proposée qui obtient une licence…).
+-- Nextar : fusion de deux fiches joueur (doublons, fiche proposée qui obtient une licence…).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 010_secteurs.sql.
 --
 -- hb_merge_players(source, cible) : la fiche « source » est fondue dans la fiche « cible », qui reste.

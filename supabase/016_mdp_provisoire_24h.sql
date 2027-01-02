@@ -1,4 +1,4 @@
--- HandBase : le mot de passe provisoire expire au bout de 24 h.
+-- Nextar : le mot de passe provisoire expire au bout de 24 h.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 015_telephone_mdp_provisoire.sql.
 --
 -- Quand un administrateur crée un compte ou donne un nouveau mot de passe (provisoire), la personne a

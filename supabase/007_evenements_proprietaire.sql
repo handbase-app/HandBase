@@ -1,4 +1,4 @@
--- HandBase : un encadrant ne peut modifier ou supprimer que les événements qu'il a créés.
+-- Nextar : un encadrant ne peut modifier ou supprimer que les événements qu'il a créés.
 -- L'administrateur peut tout faire. Les événements sans créateur connu (créés avant
 -- 004_audit.sql) restent modifiables par tous les encadrants.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 006_realtime.sql.

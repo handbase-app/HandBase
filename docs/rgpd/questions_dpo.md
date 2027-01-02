@@ -1,6 +1,6 @@
-# HandBase — Questions pour le délégué à la protection des données (DPO)
+# Nextar — Questions pour le délégué à la protection des données (DPO)
 
-**HandBase** est une application (web, installable sur téléphone, utilisable sans réseau) qui sert au staff de
+**Nextar** est une application (web, installable sur téléphone, utilisable sans réseau) qui sert au staff de
 détection (administrateurs, encadrants, observateurs) à repérer et suivre de jeunes handballeuses et handballeurs,
 **mineurs pour la plupart** : fiche du joueur, mesures et tests physiques, avis des observateurs, rassemblements.
 Elle a été développée par Geoffroy Krantz et Stef Bascher.
@@ -145,7 +145,7 @@ Pour chaque point : **ce que fait l'appli aujourd'hui**, puis **notre propositio
   PDF, avis compris) ; un admin peut corriger ou supprimer la fiche.
 - Proposition : toute demande est transmise à [À COMPLÉTER : contact DPO / adresse dédiée] ; vérification de
   l'identité (parent ou joueur) ; réponse **sous un mois** ; une trace de la demande et de la réponse est gardée
-  [À VALIDER : 3 ans]. Qui répond : le DPO ou un administrateur HandBase ?
+  [À VALIDER : 3 ans]. Qui répond : le DPO ou un administrateur Nextar ?
 
 **19. Violation de données (perte de téléphone, fuite).**
 - Proposition : le membre prévient un admin tout de suite ; l'admin coupe le compte et prévient le DPO, qui juge

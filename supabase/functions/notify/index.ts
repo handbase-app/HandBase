@@ -1,4 +1,4 @@
-// HandBase : envoi des notifications (web push) en attente dans hb_notifications (supabase/026_notifications.sql).
+// Nextar : envoi des notifications (web push) en attente dans hb_notifications (supabase/026_notifications.sql).
 // Fonction Supabase « notify », appelée toutes les 2 minutes par pg_cron (en-tête x-hb-secret).
 // Regroupe par personne et par sujet (« 3 avis à valider (Tournoi X) »). « Ne pas déranger » : chacun choisit
 // son créneau (par défaut 21 h – 8 h, heure de Paris, supabase/027) ; ses notifications attendent la fin du

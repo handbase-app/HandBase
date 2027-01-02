@@ -1,4 +1,4 @@
--- HandBase : « Voir comme… » (outil administrateur) tracé dans le journal d'activité.
+-- Nextar : « Voir comme… » (outil administrateur) tracé dans le journal d'activité.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 034_equipes_encadrants.sql.
 -- Peut être relancé sans risque.
 --

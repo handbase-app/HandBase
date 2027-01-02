@@ -1,4 +1,4 @@
--- HandBase : renforcement de la sécurité (suite à l'audit).
+-- Nextar : renforcement de la sécurité (suite à l'audit).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 028_purge_suppressions.sql.
 -- Peut être relancé sans risque.
 --
@@ -774,14 +774,14 @@ begin
   return v_total;
 end $$;
 
--- Tout de suite : les vieilles notifications (la tâche de nuit 'handbase-purge' de 028 s'en charge ensuite).
+-- Tout de suite : les vieilles notifications (la tâche de nuit 'nextar-purge' de 028 s'en charge ensuite).
 delete from public.hb_notifications where coalesce(sent_at, created_at) < now() - interval '30 days';
 
 -- La tâche de nuit de 028 lance hb_purge_deleted() : on la reprogramme au cas où (sans pg_cron : rien de grave).
 do $$
 begin
-  perform cron.unschedule('handbase-purge') where exists (select 1 from cron.job where jobname = 'handbase-purge');
-  perform cron.schedule('handbase-purge', '27 3 * * *', 'select public.hb_purge_deleted()');
+  perform cron.unschedule('nextar-purge') where exists (select 1 from cron.job where jobname = 'nextar-purge');
+  perform cron.schedule('nextar-purge', '27 3 * * *', 'select public.hb_purge_deleted()');
 exception when others then
   raise notice 'pg_cron indisponible (%) : effacement à lancer à la main.', sqlerrm;
 end $$;

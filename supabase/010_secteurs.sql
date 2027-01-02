@@ -1,4 +1,4 @@
--- HandBase : secteurs (un responsable par département).
+-- Nextar : secteurs (un responsable par département).
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 009_joueurs_proposes.sql.
 --
 -- L'administrateur attribue à chaque membre du staff ses départements (hb_profiles.departments).

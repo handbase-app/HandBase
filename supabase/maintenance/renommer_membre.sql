@@ -1,4 +1,4 @@
--- HandBase : renommer un membre du staff (y compris un administrateur, que l'appli ne peut pas modifier).
+-- Nextar : renommer un membre du staff (y compris un administrateur, que l'appli ne peut pas modifier).
 -- À coller dans Supabase > SQL Editor. Changer les deux noms ci-dessous si besoin, puis « Run ».
 -- Le nom change sur le compte, dans la liste du staff, et sur ses avis et mesures déjà enregistrés
 -- (sinon ses anciens avis apparaîtraient sous un autre observateur).

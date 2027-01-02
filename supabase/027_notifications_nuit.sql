@@ -1,4 +1,4 @@
--- HandBase : « Ne pas déranger la nuit » réglable par chacun.
+-- Nextar : « Ne pas déranger la nuit » réglable par chacun.
 -- À exécuter une fois dans Supabase > SQL Editor, APRÈS 026_notifications.sql,
 -- puis redéployer la fonction d'envoi (supabase/functions/notify/index.ts, nouvelle version).
 --
