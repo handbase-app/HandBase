@@ -15,9 +15,9 @@ C=${CONTENEUR:-hb-essai-mcp}
 IMG=${EDGE_IMAGE:-public.ecr.aws/supabase/edge-runtime:v1.77.4}
 PORT=${PORT:-9707}
 TMP=$(mktemp -d)
-trap 'docker rm -f $C >/dev/null 2>&1 || true; rm -rf "$TMP"' EXIT
+trap 'docker rm -fv $C >/dev/null 2>&1 || true; rm -rf "$TMP"' EXIT
 node "$D/jeton.mjs" "$TMP"
-docker rm -f $C >/dev/null 2>&1 || true
+docker rm -fv $C >/dev/null 2>&1 || true
 docker run -d --name $C --env-file "$TMP/env" -p 127.0.0.1:$PORT:9000 -v "$REPO:/repo:ro" "$IMG" start --main-service /repo/tools/essai-mcp/main >/dev/null
 # Attendre que le serveur réponde (premier lancement : téléchargement des paquets).
 for i in $(seq 1 90); do

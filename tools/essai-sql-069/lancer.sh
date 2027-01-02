@@ -11,8 +11,8 @@ D=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$D/../.." && pwd)
 C=${CONTENEUR:-hbpg-essai-069}
 IMG=${PG_IMAGE:-postgres:16}
-trap 'docker rm -f $C >/dev/null 2>&1 || true; rm -f "$D/.erreur.txt"' EXIT
-docker rm -f $C >/dev/null 2>&1 || true
+trap 'docker rm -fv $C >/dev/null 2>&1 || true; rm -f "$D/.erreur.txt"' EXIT
+docker rm -fv $C >/dev/null 2>&1 || true
 docker run -d --name $C -e POSTGRES_PASSWORD=essai -e POSTGRES_DB=hb "$IMG" -c jit=off >/dev/null
 for i in $(seq 1 30); do docker exec $C pg_isready -U postgres -d hb >/dev/null 2>&1 && break; sleep 1; done
 sleep 2

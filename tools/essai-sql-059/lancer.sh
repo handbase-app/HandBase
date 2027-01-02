@@ -15,8 +15,8 @@ D=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$D/../.." && pwd)
 C=hbpg-essai-059
 IMG=${PG_IMAGE:-postgres:16}
-trap 'docker rm -f $C >/dev/null 2>&1 || true' EXIT
-docker rm -f $C >/dev/null 2>&1 || true
+trap 'docker rm -fv $C >/dev/null 2>&1 || true' EXIT
+docker rm -fv $C >/dev/null 2>&1 || true
 docker run -d --name $C --shm-size=1g -e POSTGRES_PASSWORD=essai -e POSTGRES_DB=hb "$IMG" \
   -c shared_buffers=1GB -c work_mem=16MB -c maintenance_work_mem=512MB -c max_wal_size=8GB -c jit=off >/dev/null
 for i in $(seq 1 30); do docker exec $C pg_isready -U postgres -d hb >/dev/null 2>&1 && break; sleep 1; done
